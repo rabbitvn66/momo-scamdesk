@@ -85,7 +85,7 @@ Nếu hai tài liệu mâu thuẫn: `10_mvp_scope.md` thắng về phạm vi; `0
 
 - Không tự gửi email/công văn, không liên hệ bên ngoài.
 - Không mở rộng sang Precheck đầy đủ, Radar crawler, backtest, dashboard, merchant workflow, app di động.
-- Không đổi stack (Next.js, TypeScript, Drizzle, Neon, Zod, Gemini) khi chưa có xác nhận.
+- Không đổi stack (Next.js, TypeScript, Drizzle, Supabase Postgres, Zod, Gemini) khi chưa có xác nhận.
 - Không xóa hoặc viết lại tài liệu trong `docs/` trừ khi được yêu cầu.
 
 ## 11. Khi bị kẹt

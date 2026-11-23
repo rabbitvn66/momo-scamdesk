@@ -42,8 +42,8 @@ Git/GitHub · VS Code · OBS Studio (quay video) · Google Slides hoặc Canva f
 1. Thời gian chờ tối đa của hàm serverless trên Vercel Hobby (đọc tài liệu hiện hành, **đo thực tế** với một ảnh + Gemini).
 2. Giới hạn tốc độ/ngày hiện hành của **đúng model** dự định dùng (xem trang rate limits trong Google AI Studio).
 3. Điều khoản Vercel Hobby có phù hợp với bản demo dự thi.
-4. Giới hạn dung lượng/tính năng hiện hành của Neon free.
-5. Tên package/phiên bản của SDK Gemini, Drizzle, Neon driver, Next.js tại thời điểm cài.
+4. Giới hạn dung lượng/tính năng hiện hành của Supabase free.
+5. Tên package/phiên bản của SDK Gemini, Drizzle, driver postgres-js, Next.js tại thời điểm cài.
 6. Thể lệ cuộc thi: giới hạn dùng công cụ AI, quy định về dữ liệu, thời điểm chốt nộp chính xác (đến giờ nào 03/12), kênh nộp.
 
 Ghi kết quả vào mục "Kết quả spike" cuối file này khi có.

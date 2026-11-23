@@ -35,7 +35,7 @@ Nguyên tắc: AI đề xuất, con người quyết định; bằng chứng tr�
 
 ## Công nghệ (chi phí 0)
 
-Next.js (App Router) + TypeScript (strict) · Zod · Drizzle ORM · Neon Postgres (free) · Tailwind + shadcn/ui · Gemini API free tier (qua một adapter) · Vitest · Vercel Hobby (deploy).
+Next.js (App Router) + TypeScript (strict) · Zod · Drizzle ORM · Supabase Postgres (free) · Tailwind + shadcn/ui · Gemini API free tier (qua một adapter) · Vitest · Vercel Hobby (deploy).
 
 Chi tiết và các điểm cần xác minh: `docs/09_technical_stack.md`.
 
@@ -46,7 +46,7 @@ Yêu cầu: Node.js LTS (xác nhận phiên bản khi khởi tạo dự án), pn
 ```bash
 pnpm install
 cp .env.example .env.local     # điền biến môi trường bên dưới
-pnpm db:push                   # tạo bảng trên Neon
+pnpm db:push                   # tạo bảng trên Supabase
 pnpm db:seed                   # nạp dữ liệu synthetic (có nhãn)
 pnpm dev                       # http://localhost:3000
 ```
@@ -55,7 +55,7 @@ pnpm dev                       # http://localhost:3000
 
 | Biến | Mô tả |
 |---|---|
-| `DATABASE_URL` | Chuỗi kết nối Neon Postgres |
+| `DATABASE_URL` | Chuỗi kết nối Supabase Postgres (pooler 6543 trên Vercel) |
 | `GEMINI_API_KEY` | Khóa API Gemini (chỉ phía server) |
 | `GEMINI_MODEL` | Tên model dùng cho trích xuất/so sánh (đặt qua biến, không hardcode) |
 | `ANALYST_DEMO_EMAIL` / `ANALYST_DEMO_PASSWORD` | Tài khoản demo cho analyst |

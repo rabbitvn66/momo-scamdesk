@@ -20,7 +20,7 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 
 /**
  * @file schema.ts
- * @description Định nghĩa lược đồ cơ sở dữ liệu Postgres (Neon) bằng Drizzle ORM theo docs/08_data_design.md.
+ * @description Định nghĩa lược đồ cơ sở dữ liệu Postgres (Supabase) bằng Drizzle ORM theo docs/08_data_design.md.
  */
 
 // Bảng ca báo cáo

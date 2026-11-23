@@ -1,22 +1,36 @@
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
 
 /**
- * @file client.ts
- * @description Khởi tạo kết nối Supabase Postgres bằng driver postgres-js tối ưu cho môi trường serverless Next.js.
- * 
- * Lưu ý khi dùng với Supabase trên serverless (Vercel / Next.js):
- * - Sử dụng connection string dạng Pooler (cổng 6543) hoặc Direct (cổng 5432).
- * - Cấu hình max: 1 để tránh cạn kiệt connection pool trong môi trường serverless.
+ * Kết nối Supabase Postgres cho môi trường serverless.
+ * - DATABASE_URL: transaction pooler (cổng 6543) trên Vercel.
+ * - prepare: false bắt buộc với pooler transaction mode.
+ * - max: 1 để mỗi lambda giữ một kết nối.
+ * Kết nối được tạo lười khi dùng lần đầu, không khi import module.
  */
 
-const connectionString = process.env.DATABASE_URL || "";
+type Db = PostgresJsDatabase<typeof schema>;
 
-// Khởi tạo client an toàn cho serverless (max: 1 connection per lambda container)
-const client = postgres(connectionString, {
-  prepare: false,
-  max: 1,
+let _db: Db | undefined;
+
+export function getDb(): Db {
+  if (!_db) {
+    const url = process.env.DATABASE_URL;
+    if (!url) throw new Error("Thiếu DATABASE_URL kết nối Supabase Postgres");
+    _db = drizzle(postgres(url, { prepare: false, max: 1 }), { schema });
+  }
+  return _db;
+}
+
+/**
+ * Proxy giữ tương thích với code import `db` trực tiếp.
+ * Mọi thao tác đều chuyển tiếp tới getDb(), nên kết nối chỉ mở khi thực sự truy vấn.
+ */
+export const db = new Proxy({} as Db, {
+  get(_target, prop) {
+    const instance = getDb();
+    const value = Reflect.get(instance, prop, instance);
+    return typeof value === "function" ? value.bind(instance) : value;
+  },
 });
-
-export const db = drizzle(client, { schema });

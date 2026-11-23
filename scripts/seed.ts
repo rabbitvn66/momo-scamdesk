@@ -1,6 +1,6 @@
 /**
  * @file seed.ts
- * @description Script nạp dữ liệu ca nền synthetic vào Neon DB (W2).
+ * @description Script nạp dữ liệu ca nền synthetic vào Supabase Postgres (W2).
  * 
  * Quy tắc bắt buộc:
  * - Mọi bản ghi nạp vào phải có `is_synthetic = true`.
