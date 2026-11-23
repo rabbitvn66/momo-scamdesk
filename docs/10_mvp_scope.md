@@ -24,7 +24,7 @@ Mỗi việc có tiêu chí **"xong khi"**.
 
 | ID | Việc | Giờ | Xong khi |
 |---|---|---|---|
-| W1 | Dựng repo Next.js + TS strict + lint; deploy trang rỗng lên Vercel; kết nối Neon; biến môi trường; **spike**: gọi Gemini với 1 ảnh, đo thời gian, kiểm tra giới hạn serverless | 3 | URL công khai chạy; `/api/health` đọc được DB; kết quả spike ghi vào `09_technical_stack.md` mục 6 |
+| W1 | Dựng repo Next.js + TS strict + lint; deploy trang rỗng lên Vercel; kết nối Supabase; biến môi trường; **spike**: gọi Gemini với 1 ảnh, đo thời gian, kiểm tra giới hạn serverless | 3 | URL công khai chạy; `/api/health` đọc được DB; kết quả spike ghi vào `09_technical_stack.md` mục 6 |
 | W2 | Schema Drizzle + migration + script seed (synthetic, có nhãn) | 3 | `db:push` và `db:seed` chạy; bảng theo `08_data_design.md`; ca seed có `is_synthetic = true` |
 | W3 | Auth analyst demo (cookie ký), reporter ẩn danh, rate limit lưu DB, giới hạn loại/kích thước tệp | 2 | `/analyst` yêu cầu đăng nhập; vượt hạn mức trả 429; tệp sai loại/quá lớn bị từ chối |
 | W4 | LLM adapter: timeout, retry giới hạn, cache theo hash, chặn vượt hạn mức, ghi usage, `degraded` | 3 | Một hàm `generateStructured`; lỗi trả `degraded` thay vì crash; test với mock |

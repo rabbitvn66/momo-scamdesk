@@ -9,9 +9,9 @@ import { TacticProfile } from "../ai/schemas/tactic-profile";
  * @description Ghép nối luồng: retrieve (K<=5) -> compare (LLM 1 lần/cặp) -> score (hàm thuần) -> tạo case_links (W7).
  */
 
-export async function runMatchingPipeline(caseId: string, profile: TacticProfile) {
+export async function runMatchingPipeline(caseId: string, profile: TacticProfile): Promise<unknown[]> {
   const candidates = await retrieveCandidates(caseId, profile, 5);
-  const results = [];
+  const results: unknown[] = [];
 
   for (const candidate of candidates) {
     // So sánh trường tự do qua LLM

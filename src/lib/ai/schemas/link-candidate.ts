@@ -15,6 +15,7 @@ export const FieldComparisonResultSchema = z.object({
   evidence_a: z.string().nullable(),
   evidence_b: z.string().nullable(),
 });
+export type FieldComparisonResult = z.infer<typeof FieldComparisonResultSchema>;
 
 export const LinkCandidateComparisonSchema = z.object({
   field_results: z.array(FieldComparisonResultSchema),

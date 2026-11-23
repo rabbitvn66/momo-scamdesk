@@ -7,7 +7,7 @@ import { z } from "zod";
  */
 
 const envSchema = z.object({
-  DATABASE_URL: z.string().min(1, "Thiếu DATABASE_URL kết nối Neon"),
+  DATABASE_URL: z.string().min(1, "Thiếu DATABASE_URL kết nối Supabase Postgres"),
   GEMINI_API_KEY: z.string().min(1, "Thiếu GEMINI_API_KEY"),
   GEMINI_MODEL: z.string().default("gemini-1.5-flash"),
   ANALYST_PASSWORD: z.string().min(8, "Mật khẩu analyst demo tối thiểu 8 ký tự"),

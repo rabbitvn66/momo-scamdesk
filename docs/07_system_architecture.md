@@ -2,7 +2,7 @@
 
 ## 1. Tổng quan
 
-Một codebase **Next.js (App Router) + TypeScript** gồm giao diện, API và logic AI/matching; dữ liệu trên **Neon Postgres**; lời gọi AI qua một adapter. Deploy lên Vercel Hobby. Không tách dịch vụ riêng, không worker thường trực, không Redis.
+Một codebase **Next.js (App Router) + TypeScript** gồm giao diện, API và logic AI/matching; dữ liệu trên **Supabase Postgres**; lời gọi AI qua một adapter. Deploy lên Vercel Hobby. Không tách dịch vụ riêng, không worker thường trực, không Redis.
 
 ```text
 [Browser]
@@ -12,7 +12,7 @@ Một codebase **Next.js (App Router) + TypeScript** gồm giao diện, API và 
    │
    ├── lib/ai        → adapter ──► Gemini API (free tier)
    ├── lib/matching  (code xác định: normalize, retrieval, scoring)
-   ├── lib/db        → Drizzle ──► Neon Postgres (free)
+   ├── lib/db        → Drizzle ──► Supabase Postgres (free)
    ├── lib/sim       (scenarios, variants, persona)
    └── lib/eval      (cặp đánh giá, chỉ số)
 

@@ -1,15 +1,22 @@
-import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
 import * as schema from "./schema";
 
 /**
  * @file client.ts
- * @description Khởi tạo kết nối Neon Postgres bằng neon-http driver tối ưu cho môi trường serverless Next.js.
+ * @description Khởi tạo kết nối Supabase Postgres bằng driver postgres-js tối ưu cho môi trường serverless Next.js.
+ * 
+ * Lưu ý khi dùng với Supabase trên serverless (Vercel / Next.js):
+ * - Sử dụng connection string dạng Pooler (cổng 6543) hoặc Direct (cổng 5432).
+ * - Cấu hình max: 1 để tránh cạn kiệt connection pool trong môi trường serverless.
  */
 
 const connectionString = process.env.DATABASE_URL || "";
 
-// Khởi tạo sql client an toàn (tránh vỡ khi build time nếu chưa có DATABASE_URL)
-const sql = neon(connectionString);
+// Khởi tạo client an toàn cho serverless (max: 1 connection per lambda container)
+const client = postgres(connectionString, {
+  prepare: false,
+  max: 1,
+});
 
-export const db = drizzle(sql, { schema });
+export const db = drizzle(client, { schema });

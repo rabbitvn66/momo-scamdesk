@@ -9,7 +9,7 @@ Ràng buộc: **chi phí 0 đồng**, nhóm 3 người, ~3 giờ/ngày/người,
 | Ngôn ngữ | TypeScript (`strict`) | Một ngôn ngữ cho UI, API, script |
 | Framework | Next.js (App Router) | Full-stack trong một repo |
 | Kiểm tra schema | Zod | Schema = nguồn sự thật cho kiểu dữ liệu và đầu ra LLM |
-| Database | Neon Postgres (free) | Truy cập qua driver serverless của Neon |
+| Database | Supabase Postgres (free) | Truy cập qua postgres-js và Drizzle ORM |
 | ORM | Drizzle (`drizzle-orm`, `drizzle-kit`) | Chọn một ORM, không dùng song song Prisma |
 | UI | Tailwind CSS + shadcn/ui | Responsive, tiếng Việt |
 | LLM | Gemini API (free tier), qua SDK chính thức | Tên model qua biến `GEMINI_MODEL`; bọc sau adapter để đổi nhà cung cấp |
@@ -34,7 +34,7 @@ Git/GitHub · VS Code · OBS Studio (quay video) · Google Slides hoặc Canva f
 | Backend miễn phí kiểu "ngủ khi rảnh" (ví dụ Render free) khởi động chậm hàng chục giây | Giám khảo vào đúng lúc server ngủ | Tránh; dùng serverless của Vercel |
 | Một số nền tảng đã bỏ gói miễn phí (ví dụ Railway), một số tính phí từ phút đầu (ví dụ Fly.io) | Phát sinh chi phí | Không dùng |
 | Vercel Hobby dành cho mục đích cá nhân, phi thương mại | Có thể không phù hợp nếu bị xem là dự án thương mại | Xác nhận điều khoản hiện hành và thể lệ cuộc thi |
-| Neon free (dung lượng nhỏ, tự về 0 khi rảnh) | Truy vấn đầu sau thời gian nghỉ chậm hơn | Gọi `GET /api/health` trước khi quay/giám khảo vào; ảnh nén nhỏ, xóa theo hạn |
+| Supabase free (dung lượng nhỏ, kết nối qua pooler 6543) | Đảm bảo connection limit phù hợp với serverless | Sử dụng connection pooler cổng 6543; ảnh nén nhỏ, xóa theo hạn |
 | Thời gian chờ tối đa của hàm serverless (Hobby) | Lời gọi vision dài có thể bị cắt | **Spike ở W1**; nếu ngắn, dùng chạy-sau-phản-hồi hoặc chia nhỏ lời gọi |
 
 ## 3b. Việc phải xác minh trước/trong W1
@@ -52,7 +52,7 @@ Ghi kết quả vào mục "Kết quả spike" cuối file này khi có.
 
 | Biến | Dùng cho |
 |---|---|
-| `DATABASE_URL` | Neon Postgres |
+| `DATABASE_URL` | Supabase Postgres |
 | `GEMINI_API_KEY` | Server-only |
 | `GEMINI_MODEL` | Tên model |
 | `ANALYST_DEMO_EMAIL`, `ANALYST_DEMO_PASSWORD` | Tài khoản demo |
@@ -62,7 +62,7 @@ Ghi kết quả vào mục "Kết quả spike" cuối file này khi có.
 
 ## 5. Quy ước hạ tầng
 
-- Một repo, một project Vercel, một database Neon.
+- Một repo, một project Vercel, một database Supabase.
 - Không thêm dịch vụ trả phí, không cần thẻ tín dụng. Nếu một dịch vụ yêu cầu thẻ, dừng và hỏi.
 - Dependency tối thiểu; mỗi dependency mới ghi vào `README.md`.
 - Không dựng cron/worker thường trực; xử lý ngay trong request hoặc chạy-sau-phản-hồi.
