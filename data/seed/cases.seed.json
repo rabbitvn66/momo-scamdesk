@@ -1,0 +1,57 @@
+[
+  {
+    "id": "c0000000-0000-0000-0000-000000000001",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "scenario_family": "police_impersonation",
+    "raw_text": "Đối tượng gọi điện tự xưng là cán bộ Cục Cảnh sát điều tra DEMO-POLICE-01 thông báo tài khoản ngân hàng của tôi liên quan đến đường dây rửa tiền xuyên quốc gia. Yêu cầu tôi chuyển 50,000,000 VND vào tài khoản tạm giữ DEMO-ACC-0012 tại Ngân hàng DEMO-BANK để chứng minh vô tội. Sau đó gửi link web kiemtra-hoso.example để xem lệnh bắt tạm giam.",
+    "summary": "Mạo danh công an điều tra vụ án rửa tiền, đe dọa lệnh bắt, yêu cầu chuyển 50 triệu vào tài khoản tạm giữ.",
+    "amount_vnd": 50000000,
+    "transaction_time": "2026-11-20T09:30:00Z",
+    "tactic_profile": {
+      "attack_vector": { "value": "call", "provenance": "in_material", "level": "high", "evidence": [] },
+      "impersonated_role": { "value": "police_officer", "provenance": "in_material", "level": "high", "evidence": [] },
+      "impersonated_organization": { "value": "Cục Cảnh sát điều tra DEMO-POLICE-01", "provenance": "in_material", "level": "high", "evidence": [] },
+      "requested_action": { "value": "transfer_money", "provenance": "in_material", "level": "high", "evidence": [] },
+      "requested_tool": { "value": null, "provenance": "in_material", "level": "low", "evidence": [] },
+      "payment_channel": { "value": "bank_transfer", "provenance": "in_material", "level": "high", "evidence": [] },
+      "scenario_steps": { "value": ["Thông báo dính líu rửa tiền", "Đe dọa lệnh bắt", "Yêu cầu chuyển tiền vào tài khoản tạm giữ để thẩm tra"], "provenance": "in_material", "level": "high", "evidence": [] },
+      "url_pattern": { "value": "kiemtra-hoso.example", "provenance": "in_material", "level": "high", "evidence": [] },
+      "distinctive_markers": { "value": ["Lệnh bắt tạm giam số DEMO-WAR-99", "Cục Cảnh sát DEMO-POLICE-01"], "provenance": "in_material", "level": "high", "evidence": [] },
+      "scenario_family": "police_impersonation"
+    },
+    "entities": [
+      { "type": "account", "value_normalized": "DEMO-ACC-0012", "value_masked": "DEMO-ACC-***12", "bank": "DEMO-BANK" },
+      { "type": "phone", "value_normalized": "DEMO-PHONE-0001", "value_masked": "DEMO-PHONE-***01" },
+      { "type": "domain", "value_normalized": "kiemtra-hoso.example", "value_masked": "kiemtra-hoso.example" }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000002",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "scenario_family": "investment_or_job",
+    "raw_text": "Tuyển cộng tác viên online xử lý đơn hàng Shopee/Lazada ảo tại nhà, hoa hồng 10-20% mỗi đơn. Nạp tiền qua tài khoản DEMO-ACC-0088 để kích hoạt nhiệm vụ VIP. Link nhiệm vụ: job-vip-online.example.",
+    "summary": "Tuyển CTV làm nhiệm vụ mua sắm online nạp tiền giật hoa hồng, lừa chiếm đoạt tiền nạp nhiệm vụ VIP.",
+    "amount_vnd": 12000000,
+    "transaction_time": "2026-11-21T14:15:00Z",
+    "tactic_profile": {
+      "attack_vector": { "value": "social_chat", "provenance": "in_material", "level": "high", "evidence": [] },
+      "impersonated_role": { "value": "recruiter", "provenance": "in_material", "level": "high", "evidence": [] },
+      "impersonated_organization": { "value": "Sàn TMĐT DEMO-MALL", "provenance": "in_material", "level": "high", "evidence": [] },
+      "requested_action": { "value": "transfer_money", "provenance": "in_material", "level": "high", "evidence": [] },
+      "requested_tool": { "value": "Telegram", "provenance": "in_material", "level": "high", "evidence": [] },
+      "payment_channel": { "value": "bank_transfer", "provenance": "in_material", "level": "high", "evidence": [] },
+      "scenario_steps": { "value": ["Giao nhiệm vụ nhỏ trả hoa hồng thật", "Yêu cầu nâng cấp nhiệm vụ VIP nạp số tiền lớn", "Khóa rút tiền viện cớ lỗi cú pháp"], "provenance": "in_material", "level": "high", "evidence": [] },
+      "url_pattern": { "value": "job-vip-online.example", "provenance": "in_material", "level": "high", "evidence": [] },
+      "distinctive_markers": { "value": ["Nhiệm vụ nạp VIP cấp 2", "Mã CTV DEMO-CTV-777"], "provenance": "in_material", "level": "high", "evidence": [] },
+      "scenario_family": "investment_or_job"
+    },
+    "entities": [
+      { "type": "account", "value_normalized": "DEMO-ACC-0088", "value_masked": "DEMO-ACC-***88", "bank": "DEMO-BANK" },
+      { "type": "domain", "value_normalized": "job-vip-online.example", "value_masked": "job-vip-online.example" }
+    ]
+  }
+]

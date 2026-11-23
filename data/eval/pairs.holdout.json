@@ -1,0 +1,13 @@
+[
+  {
+    "pair_id": "holdout_pair_01",
+    "case_a_id": "c0000000-0000-0000-0000-000000000004",
+    "case_b_id": "c0000000-0000-0000-0000-000000000005",
+    "label": "same_campaign",
+    "pair_type": "hard_positive",
+    "split": "holdout",
+    "labeled_by": "eval_team_blind",
+    "dataset_version": "v1.0",
+    "notes": "Tập holdout để kiểm định khách quan cuối kỳ, TUYỆT ĐỐI không dùng để tinh chỉnh trọng số"
+  }
+]

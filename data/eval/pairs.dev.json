@@ -1,0 +1,24 @@
+[
+  {
+    "pair_id": "dev_pair_01",
+    "case_a_id": "c0000000-0000-0000-0000-000000000001",
+    "case_b_id": "c0000000-0000-0000-0000-000000000003",
+    "label": "same_campaign",
+    "pair_type": "hard_positive",
+    "split": "dev",
+    "labeled_by": "eval_team_blind",
+    "dataset_version": "v1.0",
+    "notes": "Cùng chiến dịch giả công an, chung URL pattern và phong cách dẫn dắt, khác số tài khoản thụ hưởng"
+  },
+  {
+    "pair_id": "dev_pair_02",
+    "case_a_id": "c0000000-0000-0000-0000-000000000001",
+    "case_b_id": "c0000000-0000-0000-0000-000000000002",
+    "label": "different_campaign",
+    "pair_type": "easy_negative",
+    "split": "dev",
+    "labeled_by": "eval_team_blind",
+    "dataset_version": "v1.0",
+    "notes": "Khác hẳn kịch bản: Giả công an vs Việc làm CTV"
+  }
+]

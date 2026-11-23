@@ -1,0 +1,18 @@
+[
+  {
+    "id": "risk_lead",
+    "title": "Trưởng nhóm Quản trị Rủi ro (Risk Lead)",
+    "department": "Risk & Fraud Prevention",
+    "template_id": "tpl_risk_lead_v1",
+    "label": "illustrative",
+    "description": "Bản nháp khuyến nghị chặn/giới hạn luồng thanh toán và cập nhật danh sách giám sát nội bộ."
+  },
+  {
+    "id": "legal",
+    "title": "Bộ phận Pháp chế & Tuân thủ (Legal & Compliance)",
+    "department": "Legal Affairs",
+    "template_id": "tpl_legal_v1",
+    "label": "illustrative",
+    "description": "Bản nháp tổng hợp bằng chứng phục vụ công văn phối hợp cơ quan điều tra/ngân hàng đối tác."
+  }
+]

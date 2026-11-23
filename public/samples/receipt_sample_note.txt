@@ -1,0 +1,7 @@
+Biên lai chuyển khoản mẫu phục vụ thử nghiệm (Synthetic Demo)
+Mã giao dịch: DEMO-TXN-0012
+Số tiền: 50,000,000 VND
+Người nhận: CỤC CSĐT DEMO
+Tài khoản nhận: DEMO-ACC-0012
+Ngân hàng: DEMO-BANK
+Thời gian: 2026-11-20 09:30:15
