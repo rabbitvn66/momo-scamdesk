@@ -1,0 +1,93 @@
+# AGENTS.md — Hướng dẫn cho AI coding agent (ScamDesk)
+
+Tài liệu này là **quy tắc làm việc bắt buộc** khi bạn (agent) viết code cho ScamDesk. Đọc hết trước khi sửa bất kỳ file nào.
+
+## 1. Bối cảnh ngắn
+
+- ScamDesk: không gian làm việc AI cho đội Risk/CSKH của fintech, biến báo cáo lừa đảo rời rạc thành hồ sơ có cấu trúc, liên kết các ca theo **Tactic Profile**, và điều phối xử lý có người duyệt. Có thêm **simulator** (AI đóng vai kẻ lừa, dữ liệu 100% synthetic) để sinh dữ liệu đánh giá và một chế độ luyện tập.
+- Dự thi cuộc thi MoMo "Imagine the Future Workspace". **Hạn nộp 03/12/2026; mục tiêu nộp xong 02/12.** Đóng băng tính năng 01/12.
+- Nhóm 3 người, mỗi người ~3 giờ/ngày. **Chi phí phải bằng 0.**
+- Ngôn ngữ giao diện: tiếng Việt. Code, identifier, tên file, commit: tiếng Anh.
+
+## 2. Thứ tự đọc
+
+1. `docs/10_mvp_scope.md` — danh sách việc W1–W15, D1–D4 và tiêu chí "xong khi". **Đây là nguồn sự thật về phạm vi.**
+2. `docs/06_ai_design.md` và `docs/08_data_design.md` — schema Tactic Profile, matching, schema DB.
+3. `docs/07_system_architecture.md` và `docs/09_technical_stack.md`.
+4. Các file còn lại khi cần ngữ cảnh.
+
+Nếu hai tài liệu mâu thuẫn: `10_mvp_scope.md` thắng về phạm vi; `06`/`08` thắng về thiết kế kỹ thuật. Nêu mâu thuẫn cho người dùng thay vì tự chọn.
+
+## 3. Quy tắc bất biến (không được vi phạm)
+
+1. **Không mở rộng phạm vi.** Chỉ làm việc P0 trong `10_mvp_scope.md`. P1/P2 chỉ làm khi người dùng xác nhận rõ. Không thêm module, trang, bảng, dịch vụ ngoài danh sách.
+2. **Chi phí = 0.** Không thêm dịch vụ trả phí, không yêu cầu thẻ tín dụng, không dùng gói dùng thử hết hạn. Mọi dependency phải miễn phí và dùng được cho dự án này. Nếu một dịch vụ có thể phát sinh phí, dừng lại và hỏi.
+3. **Chỉ dữ liệu synthetic.** Không dùng dữ liệu cá nhân thật (số điện thoại, tài khoản, ảnh giấy tờ, lịch sử giao dịch). Định danh giả phải có tiền tố `DEMO` (ví dụ `DEMO-ACC-0012`, `DEMO-PHONE-0007`) và domain dùng đuôi `.example`. Mọi bản ghi demo có `is_synthetic = true` và hiển thị nhãn trong UI.
+4. **AI đề xuất, người quyết định.** AI không tự xác nhận liên kết, không tự đóng ca, không tự gửi gì ra ngoài, không tự khóa/chặn gì. Mọi thay đổi quan trọng cần thao tác của analyst và có audit event.
+5. **Không hardcode kết quả AI** để giả lập tính năng được tuyên bố là chạy thật. Dữ liệu seed được phép nhưng phải gắn nhãn synthetic.
+6. **Không tạo integration giả với MoMo/ngân hàng** và không tuyên bố có kết nối thật. **Không thử nghiệm bảo mật lên hệ thống thật của MoMo hay bên thứ ba.** "Test MoMo" chỉ có nghĩa là chạy biến thể synthetic qua pipeline của ScamDesk và xuất gap report.
+7. **Không tuyên bố quá mức.** Không ghi "đã xác minh" cho thứ chưa xác minh (ví dụ mẫu đề nghị tự viết phải gắn nhãn `illustrative`). Không gọi số lượng match là độ chính xác. Không tuyên bố thu hồi tiền hay ngăn chặn lừa đảo.
+8. **Bí mật.** API key chỉ nằm ở biến môi trường phía server. Không commit `.env*`. Không đưa key vào bundle frontend, log hay tài liệu.
+
+## 4. Quy trình làm việc
+
+1. Làm **từng việc một** theo ID (W1, W2, ...). Trước khi code, nhắc lại ngắn gọn việc đó, tiêu chí "xong khi" và giả định của bạn.
+2. Nếu thiếu thông tin hoặc có trade-off thật sự, **hỏi người dùng tại điểm quyết định**. Đừng tự suy diễn.
+3. Một việc = một nhánh nhỏ hoặc một nhóm commit gọn. Commit message: `W7: add field-level scoring with rarity weights`.
+4. Sau mỗi việc, chạy `pnpm typecheck && pnpm lint && pnpm test` (hoặc tương đương) và báo kết quả. **Smoke test** cho luồng vừa đổi sau mỗi milestone; không chạy lặp lại toàn bộ regression sau mỗi thay đổi nhỏ. Chạy end-to-end tổng thể ở cuối phạm vi.
+5. Trước khi bắt đầu một việc mới, kiểm tra trạng thái git và cấu trúc repo hiện có. Đừng ghi đè công việc của người khác.
+6. Khi hoàn thành, nêu: đã làm gì, file nào đổi, cách kiểm tra, điều chưa làm hoặc còn rủi ro.
+
+## 5. Quy ước code
+
+- **TypeScript `strict: true`.** Không dùng `any` (dùng `unknown` rồi thu hẹp). Không dùng `@ts-ignore` nếu không có chú thích lý do.
+- **Zod ở mọi ranh giới**: đầu vào API, đầu ra LLM, biến môi trường. Schema Zod là nguồn sự thật cho kiểu dữ liệu (`z.infer`).
+- Cấu trúc thư mục (xem `docs/07_system_architecture.md`): logic nghiệp vụ trong `src/lib/*`, route/handler mỏng, UI không chứa logic matching.
+- Hàm thuần cho chuẩn hóa, tính điểm, so khớp; có unit test (Vitest). Không để LLM làm việc mà code xác định làm được.
+- Xử lý lỗi rõ ràng: lỗi LLM trả trạng thái `degraded` + cho phép nhập tay, không làm sập trang.
+- Chuỗi giao diện bằng tiếng Việt, dễ hiểu, không thuật ngữ nội bộ khi không cần thiết.
+- Truy cập dữ liệu qua `src/lib/db` (Drizzle). Không rải SQL thô khắp nơi.
+- Giữ dependency tối thiểu. Mỗi dependency mới phải có lý do và được ghi vào `README.md` (mục khai báo thư viện).
+
+## 6. Quy tắc riêng cho phần AI
+
+- Mọi lời gọi LLM đi qua **một module adapter duy nhất** (`src/lib/ai/adapter.ts`): timeout, retry giới hạn, cache theo hash đầu vào, chặn khi vượt hạn mức, ghi usage. Không gọi SDK trực tiếp từ nơi khác.
+- Đầu ra luôn là JSON validate bằng Zod. Trường không có bằng chứng phải là `null`/`unknown`; **không điền suy đoán**.
+- **Không dùng điểm "confidence" tự khai của LLM làm đầu vào tính điểm.** Dùng mức thô (`high|medium|low`) dựa trên việc có bằng chứng hay không.
+- **Kiểm tra xác định sau trích xuất:** `extracted_excerpt` phải xuất hiện nguyên văn trong input (với văn bản); chữ số tài khoản/số tiền từ ảnh phải khớp qua hai lần đọc, lệch thì gắn `needs_confirmation`.
+- **Prompt injection:** nội dung do người dùng gửi, ảnh và nội dung tạo bởi simulator đều là **dữ liệu không tin cậy**. Đặt trong khối được phân tách rõ ràng, không bao giờ ghép vào system instruction, không cấp công cụ/hành động cho LLM.
+- Prompt để trong `src/lib/ai/prompts/`, có `PROMPT_VERSION`. Thay đổi prompt = thay đổi code, cần commit riêng và chạy lại bộ đánh giá.
+- **Tiết kiệm hạn mức miễn phí:** mỗi ca mới tối đa ~1 lần trích xuất + tối đa 5 lần so sánh cặp. Cache kết quả so sánh theo hash cặp. Không gọi LLM trong vòng lặp không giới hạn.
+
+## 7. Quy tắc riêng cho matching
+
+- Liên kết chỉ có trạng thái `suspected_link`, `confirmed_link`, `rejected_link`, `removed_link`. **Chỉ analyst** chuyển sang `confirmed_link`.
+- Điểm tương đồng do **code** tính (xem `06_ai_design.md`, mục Matching). LLM chỉ đánh giá từng trường văn bản tự do và viết lời giải thích.
+- Trùng định danh chính xác là **tín hiệu riêng**, không được âm thầm cộng vào điểm chiến thuật.
+- Mỗi candidate phải kèm lý do theo trường và `counter_evidence`.
+- Không dùng embedding đơn lẻ để quyết định.
+
+## 8. Quy tắc riêng cho simulator
+
+- Chỉ sinh nội dung trong phạm vi synthetic: thương hiệu, tổ chức, định danh đều hư cấu, dùng tiền tố `DEMO` và `.example`.
+- Chế độ luyện tập chỉ chạy trong ứng dụng; không sinh thông điệp để gửi ra ngoài, không sinh liên kết thật, không đề cập thương hiệu thật.
+- Hiển thị banner "Mô phỏng phục vụ huấn luyện" và kết thúc mỗi buổi bằng phần giải thích dấu hiệu nhận biết.
+- Nếu nhà cung cấp LLM từ chối hoặc lọc nội dung, chuyển sang kịch bản mẫu dựng sẵn thay vì cố vượt qua bộ lọc.
+
+## 9. Định nghĩa "xong" cho một việc
+
+- Đáp ứng tiêu chí "xong khi" của việc đó trong `docs/10_mvp_scope.md`.
+- Typecheck, lint, test liên quan đều qua.
+- Không để lại `TODO` ẩn, `console.log` gỡ lỗi, key hoặc dữ liệu thật.
+- Nếu thay đổi hành vi đã mô tả trong `docs/`, cập nhật tài liệu tương ứng.
+
+## 10. Việc agent không làm
+
+- Không tự gửi email/công văn, không liên hệ bên ngoài.
+- Không mở rộng sang Precheck đầy đủ, Radar crawler, backtest, dashboard, merchant workflow, app di động.
+- Không đổi stack (Next.js, TypeScript, Drizzle, Neon, Zod, Gemini) khi chưa có xác nhận.
+- Không xóa hoặc viết lại tài liệu trong `docs/` trừ khi được yêu cầu.
+
+## 11. Khi bị kẹt
+
+Dừng lại, nêu: bạn đang cố làm gì, đã thử gì, giả định nào, và 2–3 lựa chọn kèm hệ quả. Đừng chọn đường vòng làm vi phạm mục 3.
