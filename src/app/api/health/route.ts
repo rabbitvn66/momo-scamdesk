@@ -1,25 +1,37 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db/client";
 import { sql } from "drizzle-orm";
+import { db } from "@/lib/db/client";
 
 /**
  * @file route.ts (/api/health)
- * @description Kiểm tra kết nối cơ sở dữ liệu Neon (W1).
+ * @description Kiểm tra kết nối Supabase Postgres (W1).
+ * Trả 200 khi DB phản hồi, 503 khi không.
  */
 
+// Luôn chạy lúc request, không prerender lúc build (tránh truy vấn DB khi build).
+export const dynamic = "force-dynamic";
+
 export async function GET() {
+  const timestamp = new Date().toISOString();
   try {
-    // Thực hiện truy vấn kiểm tra kết nối DB
+    await db.execute(sql`select 1`);
     return NextResponse.json({
       status: "ok",
       database: "connected",
-      timestamp: new Date().toISOString(),
+      timestamp,
       is_synthetic: true,
     });
   } catch (error) {
+    console.error("[health] db error:", error);
     return NextResponse.json(
-      { status: "error", message: "Không thể kết nối cơ sở dữ liệu", detail: String(error) },
-      { status: 500 }
+      {
+        status: "error",
+        database: "unreachable",
+        message: "Không thể kết nối cơ sở dữ liệu",
+        timestamp,
+        is_synthetic: true,
+      },
+      { status: 503 }
     );
   }
 }
