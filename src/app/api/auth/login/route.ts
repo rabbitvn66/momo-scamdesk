@@ -9,7 +9,10 @@ import { setAnalystSession } from "@/lib/auth/session";
 export async function POST(req: NextRequest) {
   try {
     const { password } = await req.json();
-    const correctPassword = process.env.ANALYST_PASSWORD || "demo_analyst_password_2026";
+    const correctPassword = process.env.ANALYST_PASSWORD;
+    if (!correctPassword) {
+      return NextResponse.json({ error: "Server chưa cấu hình ANALYST_PASSWORD" }, { status: 500 });
+    }
 
     if (password === correctPassword) {
       await setAnalystSession();
