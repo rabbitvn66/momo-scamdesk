@@ -1,6 +1,6 @@
 # TASK 046 — Coder B: Nền dữ liệu + UI (giai đoạn 1)
 
-> Người nhận: **Coder 046**. Đọc trước: `development/CONTRACT.md`, `AGENTS.md`, `docs/08_data_design.md`, `docs/07_system_architecture.md`, `docs/10_mvp_scope.md` (W2, W3).
+> Người nhận: **Coder 046**. Đọc trước: `development/CONTRACT.md`, `AGENTS.md`, `docs/07_system_architecture.md`, `docs/08_data_design.md`, `docs/10_mvp_scope.md`, `docs/11_acceptance_criteria.md` và `docs/12_source_code_audit.md` (đặc biệt các phát hiện về Auth, DB schema, rate limit và seed).
 > Người duyệt và merge: **Integrator**.
 
 ## Tổng quan
@@ -8,12 +8,12 @@
 | Mã | Việc | Ứng với | Ước tính | Nhánh | Phụ thuộc |
 |---|---|---|---|---|---|
 | **046-1** | Layout gốc + `SyntheticBanner` + trang lỗi | UI nền | ~1 giờ | `feat/046-1-layout-banner` | Không |
-| **046-2** | Schema Drizzle đủ bảng lõi, index, RLS, migration | W2 (phần 1) | ~2 giờ | `feat/046-2-drizzle-schema` | Không (chỉ `db:push` cần DB) |
+| **046-2** | Đối chiếu/hoàn thiện schema Drizzle hiện có, index, CHECK, RLS, migration | W2 (phần 1) | ~2 giờ | `feat/046-2-drizzle-schema` | Không (chỉ `db:push` cần DB) |
 | **046-3** | Auth analyst demo: cookie ký, đăng nhập/đăng xuất, bảo vệ `/analyst`, `env.ts` | W3 (phần 1) | ~1,5 giờ | `feat/046-3-auth` | `jose` đã cài (integrator) |
 | **046-4** | Rate limit lưu DB + kiểm tra loại/kích thước tệp + helper lỗi HTTP | W3 (phần 2) | ~1,5 giờ | `feat/046-4-ratelimit-upload` | 046-2 đã merge (bảng `rate_limits`), 046-3 (login) |
 | **046-5** | Script seed synthetic + script kiểm tra DB | W2 (phần 2) | ~1,5 giờ | `feat/046-5-seed` | 046-2 đã `db:push` lên Supabase |
 
-**Thứ tự gợi ý:** 046-2 trước (nhiều việc khác chờ nó) → 046-3 và 046-1 (không cần DB, làm song song được) → 046-4 → 046-5. Mở PR **ngay khi một việc xong**, đừng gom.
+**Thứ tự gợi ý sau audit 26/11:** 046-2 chỉ rà soát/hoàn thiện schema và xác nhận không thêm bảng ngoài scope → 046-3 Auth → 046-5 seed (sau khi schema đã được integrator duyệt/push) → 046-4 rate limit + upload. 046-1 layout có thể làm song song nếu không làm chậm các blocker P0. Mở PR **ngay khi một việc xong**, đừng gom. Ưu tiên Phase 1 (Foundation/Auth/Seed) trước; không tự chuyển sang AI/API/frontend của phase sau khi chưa được xác nhận.
 
 Quy ước chung: mỗi việc **một nhánh** từ `main` mới nhất, PR về `main`, **không tự merge**. Không sửa `package.json` / lockfile. Xem `development/MERGE_GUIDE.md`.
 
@@ -22,7 +22,7 @@ Quy ước chung: mỗi việc **một nhánh** từ `main` mới nhất, PR v�
 ```bash
 git clone https://github.com/rabbitvn66/momo-scamdesk.git && cd momo-scamdesk
 npm install
-cp .env.example .env.local   # DATABASE_URL, SESSION_SECRET, ANALYST_DEMO_* do integrator gửi riêng
+cp .env.example .env.local   # DATABASE_URL, SESSION_SECRET, ANALYST_DEMO_EMAIL/PASSWORD do integrator gửi riêng
 npm run typecheck && npm run lint && npm run test   # xanh trước khi bắt đầu
 ```
 
@@ -83,21 +83,27 @@ Khung giao diện dùng cho mọi trang, luôn hiển thị nhãn dữ liệu sy
 
 `src/lib/db/schema.ts`, `src/lib/db/queries/**` (chỉ khi cần cho khớp schema), `drizzle/**`, `drizzle.config.ts`, mới: `scripts/db-verify.ts`, `src/tests/schema.test.ts`.
 
-### Hiện trạng và khoảng trống đã phát hiện
+### Hiện trạng và khoảng trống đã phát hiện (đối chiếu audit 26/11/2026)
 
-Scaffold có 14 bảng nhưng **chưa đủ**. Rà soát và xử lý các điểm sau:
+Audit xác nhận `src/lib/db/schema.ts` hiện có **12 bảng**: `cases`, `case_files`, `entities`, `evidence_refs`, `case_links`, `owner_action_packages`, `audit_events`, `ai_cache`, `rate_limits`, `sim_campaigns`, `sim_variants`, `eval_pairs`. Không được mô tả scaffold là 14 bảng.
 
-| # | Khoảng trống | Việc cần làm |
+Trong phạm vi MVP hiện tại:
+- **Không thêm `eval_runs`** cho task này. W13 xuất kết quả ra `reports/eval-results.json`; lưu lịch sử evaluation vào DB là thay đổi riêng, chỉ thực hiện khi có quyết định và cập nhật contract.
+- **Không thêm `practice_sessions`** (P1). W14 practice-lite có thể giữ trạng thái trong client cho một buổi giới hạn lượt; persistence không bắt buộc.
+- Không tạo bảng mới hoặc đổi tên/cột hợp đồng chỉ để làm test pass.
+
+Rà soát và xử lý các điểm sau dựa trên `docs/08_data_design.md` và source thực tế:
+
+| # | Khoảng trống cần xác minh | Việc cần làm |
 |---|---|---|
-| 1 | Thiếu bảng **`eval_runs`** (cần cho W13) | Thêm đúng cột như `docs/08` mục 3 |
-| 2 | Thiếu bảng `practice_sessions` | **Không thêm** (P1). Ghi chú trong PR |
-| 3 | Thiếu index `entities (type, value_normalized)` | Thêm — khớp định danh chính xác phụ thuộc nó |
-| 4 | Thiếu `UNIQUE (LEAST(case_a, case_b), GREATEST(case_a, case_b))` trên `case_links` | Thêm. Nếu Drizzle không biểu diễn được index biểu thức, viết SQL migration thủ công trong `drizzle/` và ghi rõ trong PR |
-| 5 | Không có ràng buộc `case_a <> case_b` | Thêm `CHECK` |
-| 6 | Các `CHECK (... IN (...))` trong tài liệu chỉ có ở mức kiểu TypeScript | Quyết định **D-B1** bên dưới |
-| 7 | `updated_at` không tự cập nhật | Dùng `$onUpdate(() => new Date())` hoặc ghi rõ cập nhật ở tầng query |
-| 8 | Chưa có kiểu cho các cột JSONB | Để `jsonb` thuần ở giai đoạn này. **Không** import kiểu từ `src/lib/ai/schemas/*` (đang DRAFT, của 027). Ghi vào PR: gắn `$type<…>()` ở giai đoạn 2 sau khi schema đóng băng |
-| 9 | `evidence_refs.file_id`, các khóa ngoại và `onDelete` | Đối chiếu từng bảng với `docs/08`; xóa ca phải xóa kèm `entities`, `evidence_refs`, `case_files`, `case_links` liên quan (`cascade`), **không** để bản ghi mồ côi |
+| 1 | Index `entities (type, value_normalized)` | Kiểm tra đã tồn tại đúng chưa; bổ sung nếu thiếu — phục vụ khớp định danh chính xác |
+| 2 | `UNIQUE (LEAST(case_a, case_b), GREATEST(case_a, case_b))` trên `case_links` | Kiểm tra đã tồn tại; nếu thiếu, thêm migration SQL nếu Drizzle không biểu diễn được index biểu thức |
+| 3 | Ràng buộc `case_a <> case_b` | Kiểm tra và thêm `CHECK` nếu thiếu |
+| 4 | Các `CHECK (... IN (...))` trong tài liệu | Quyết định **D-B1** bên dưới; chỉ bổ sung ràng buộc tương thích dữ liệu hiện có |
+| 5 | `updated_at` không tự cập nhật | Kiểm tra; dùng `$onUpdate(() => new Date())` hoặc ghi rõ cập nhật ở tầng query |
+| 6 | Các cột JSONB | Giữ `jsonb` thuần trong giai đoạn này. **Không** import kiểu từ `src/lib/ai/schemas/*` khi schema AI chưa đóng băng |
+| 7 | `evidence_refs.file_id`, khóa ngoại và `onDelete` | Đối chiếu từng bảng với `docs/08`; tránh bản ghi mồ côi và chỉ dùng `cascade` đúng quan hệ đã chốt |
+| 8 | RLS | Kiểm tra RLS bật cho tất cả bảng; không tạo policy mở cho `anon`/`authenticated` |
 
 **D-B1. Ràng buộc `CHECK` cho enum.** `AGENTS.md` mục 7 quy định trạng thái liên kết chỉ có 4 giá trị. Đề xuất thêm `CHECK` ở DB cho: `cases.status`, `case_links.status`, `owner_action_packages.status`, `evidence_refs.provenance`, `entities.type`. Quyết định có làm không (chi phí thấp, giá trị cao) và ghi lý do.
 
@@ -123,14 +129,14 @@ Mọi bảng trong schema `public` của Supabase có thể bị truy cập qua 
 ### Test (không cần DB) — `src/tests/schema.test.ts`
 
 Dùng `getTableName` / `getTableColumns` của `drizzle-orm`:
-- Tập tên bảng export **đúng bằng** danh sách kỳ vọng (cases, case_files, entities, evidence_refs, case_links, owner_action_packages, audit_events, ai_cache, rate_limits, sim_campaigns, sim_variants, eval_pairs, eval_runs).
+- Tập tên bảng export **đúng bằng 12 bảng hiện có trong MVP**: `cases`, `case_files`, `entities`, `evidence_refs`, `case_links`, `owner_action_packages`, `audit_events`, `ai_cache`, `rate_limits`, `sim_campaigns`, `sim_variants`, `eval_pairs`. Không thêm `eval_runs` hoặc `practice_sessions` trong task này.
 - Các cột bắt buộc có mặt cho từng bảng quan trọng (ít nhất: `cases`, `entities`, `case_links`, `rate_limits`, `ai_cache`).
 - `cases.is_synthetic` mặc định `true`, `NOT NULL`.
 - Khóa chính của `rate_limits` là cặp `(key, window_start)`.
 
 ### Xong khi
 
-- [ ] Schema khớp `docs/08` mục 3; bảng lệch đã giải thích trong PR.
+- [ ] 12 bảng hiện có được đối chiếu với phần schema MVP trong `docs/08`; mọi sai lệch được giải thích trong PR; không thêm `eval_runs`/`practice_sessions`.
 - [ ] Đủ index, `CHECK`, RLS bật cho **mọi** bảng; có SQL trong `drizzle/`.
 - [ ] `db:push` chạy thành công lên Supabase; `db-verify` PASS toàn bộ (đính kết quả).
 - [ ] `/api/health` vẫn 200 sau khi push.
@@ -174,7 +180,7 @@ Dùng `getTableName` / `getTableColumns` của `drizzle-orm`:
 
 **D. `env.ts`**
 - Schema Zod đúng 8 biến ở `CONTRACT.md` 2.1. `RATE_LIMIT_PER_HOUR` và `MAX_UPLOAD_BYTES` là số (`coerce`) có mặc định (20 và 2097152). `GEMINI_API_KEY` và `GEMINI_MODEL` **tùy chọn** (thiếu key thì ứng dụng vẫn chạy, adapter trả `degraded`).
-- Bỏ `NEXT_PUBLIC_APP_URL` / `NEXT_PUBLIC_IS_DEMO` nếu không có chỗ nào dùng (`grep` để chắc). Báo integrator để cập nhật `.env.example`.
+- Bỏ `NEXT_PUBLIC_APP_URL` / `NEXT_PUBLIC_IS_DEMO` nếu không có chỗ nào dùng (`grep` để chắc). Báo integrator để cập nhật `.env.example`; file `.env.example`, package files và Vercel env thuộc Integrator.
 - Xuất hàm `getEnv()` có **ghi nhớ** (memoize), **gọi lúc chạy** trong handler; **bỏ** `export const env = getEnv()` ở top-level. Cấu hình không hợp lệ → ném lỗi rõ ràng (tên biến thiếu, không in giá trị).
 
 **E. Đăng nhập / đăng xuất**
@@ -347,7 +353,7 @@ Và trong Supabase **Table Editor**: ca có `is_synthetic = true`, `source = see
 - Cài thêm gói, sửa `package.json`, đổi cấu hình lint/TS, sửa `.env.example` (Integrator; báo nếu cần).
 - Schema Zod AI, adapter Gemini, spike (Coder 027).
 - Các route `/api/cases/**`, trang `/report`, `/analyst` (nội dung), matching, simulator, eval, gói đề nghị — giai đoạn 2.
-- Bảng `practice_sessions`, lookup, practice (P1).
+- Bảng `eval_runs` (trừ khi có contract-change được cả nhóm duyệt), `practice_sessions`, lookup, practice (P1).
 - Chạy `db:push` lên DB chung khi chưa được integrator đồng ý.
 
 ## Mẫu mô tả PR

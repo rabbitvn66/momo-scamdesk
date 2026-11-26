@@ -1,7 +1,7 @@
 # TASK C — Coder C: Integrator (giai đoạn 1)
 
 > Người nhận: **Coder C = Integrator** (người giữ `main`, hạ tầng và tài liệu nộp bài).
-> Đọc cùng: `development/CONTRACT.md`, `development/MERGE_GUIDE.md`, `AGENTS.md`, `docs/09_technical_stack.md`, `docs/10_mvp_scope.md`.
+> Đọc cùng: `development/CONTRACT.md`, `development/MERGE_GUIDE.md`, `AGENTS.md`, `docs/07_system_architecture.md`, `docs/08_data_design.md`, `docs/09_technical_stack.md`, `docs/10_mvp_scope.md`, `docs/11_acceptance_criteria.md`, `docs/12_source_code_audit.md`.
 > Hai coder còn lại: `TASK_CODER_A.md` (027), `TASK_CODER_B.md` (046). **Họ bị chặn bởi một số việc của bạn** — làm các việc đánh dấu 🔓 trước.
 
 ## Tổng quan
@@ -18,34 +18,43 @@
 | **C-8** | Rà soát, merge PR, giữ `main` xanh | Liên tục | — | Cả nhóm |
 | **C-9** | Xác nhận cổng giai đoạn 1, gắn tag, chuẩn bị giai đoạn 2 | Cổng | ~0,5 giờ | Giai đoạn 2 |
 
-Thứ tự đề xuất: **C-1 → C-2 → C-3** (mở khóa hai coder) → **C-4 + C-5** (song song) → **C-6, C-7** (chen vào lúc chờ PR) → **C-8** (liên tục) → **C-9**.
+Thứ tự đề xuất: **C-1 → C-2 → C-3** (mở khóa hai coder) → **C-4 + C-5** (song song) → **C-6, C-7** (chen vào lúc chờ PR) → **C-8** (liên tục) → **C-9**. Theo audit 26/11, C-1/C-4 chưa có bằng chứng hoàn tất; C-2 còn các việc cụ thể nêu trong bảng trạng thái.
 
 > Giờ ước tính là tham khảo; ngân sách toàn nhóm xem `docs/10_mvp_scope.md` mục 1.
 
 ---
 
-## Trạng thái hiện tại (theo các bước đã làm — xác nhận lại bằng lệnh trước khi tin)
+## Trạng thái hiện tại (snapshot audit 26/11/2026 — xác nhận lại trên branch trước khi thực hiện)
 
-| Hạng mục | Tình trạng |
-|---|---|
-| Repo trên GitHub (`rabbitvn66/momo-scamdesk`), tài liệu `docs/`, `AGENTS.md` trong repo | Đã có |
-| Scaffold Next.js + TS strict + route stub + test + script | Đã có |
-| Driver đổi sang `postgres`; gỡ `@neondatabase/serverless`; client DB khởi tạo lười; `/api/health` truy vấn DB thật (`select 1`, 503 khi lỗi) | Đã làm |
-| Lỗi lint ở `layout.tsx`; `autoprefixer`; `.next` loại khỏi lint; Neon → Supabase trong docs/README | Đã làm |
-| `@google/genai` đã nâng lên 3.x (bản `^0.1.1` cũ không tồn tại) | Đã làm |
-| **Supabase project** (tạo, lưu mật khẩu, lấy chuỗi kết nối) | **Chưa xác nhận** → C-1 |
-| **Vercel** (import repo, env, deploy) | **Chưa làm** → C-4 |
-| `.env.example` đúng 8 biến, placeholder Supabase | **Chưa** (còn `ANALYST_PASSWORD`, `NEXT_PUBLIC_*`, `neon.tech`) → C-2 |
-| Next.js đã vá lỗ hổng (npm báo `next@15.1.7` có CVE) | **Chưa** → C-2 |
-| `jose`, component shadcn, script đọc `.env.local` | **Chưa** → C-2 |
-| `tsconfig.tsbuildinfo`, `next-env.d.ts` còn bị track | **Chưa dọn** → C-2 |
+Các trạng thái dưới đây lấy từ `docs/12_source_code_audit.md` và snapshot repo được audit; đây **không** phải bằng chứng rằng hạ tầng đã được triển khai. Chạy các lệnh xác nhận bên dưới trước khi đánh dấu hoàn thành.
 
-Xác nhận nhanh:
+| Hạng mục | Tình trạng theo snapshot | Việc của Integrator |
+|---|---|---|
+| Repo, tài liệu `docs/`, `AGENTS.md` | Đã có | Giữ nguyên; cập nhật task docs theo trạng thái thực tế |
+| Next.js 15 + TypeScript strict + Drizzle + postgres-js + Zod + route/test/script scaffold | Đã có | Không dựng lại; chỉ sửa phần cấu hình cần thiết |
+| Database client và `/api/health` | Có lazy Drizzle client; health route có truy vấn DB thật | Chưa đồng nghĩa Supabase production đã kết nối thành công |
+| Supabase project và `DATABASE_URL` dùng chung | Chưa có bằng chứng xác nhận | C-1: xác minh/tạo project, kiểm tra local |
+| Vercel import, environment variables và deployment | Chưa có bằng chứng URL deploy | C-4: triển khai và xác minh `/api/health` trên production |
+| `.env.example` | Chưa khớp contract: còn tên biến cũ và biến `NEXT_PUBLIC_*` | C-2: chuẩn hóa đúng 8 biến; không đưa secret thật vào file |
+| `src/lib/config/env.ts` | Chưa khớp đủ 8 biến trong contract | Thuộc Coder B; Integrator chỉ phối hợp và cập nhật `.env.example` |
+| Auth/session | Cookie hiện là giá trị cố định, chưa ký/xác minh bằng `SESSION_SECRET`; chưa có bảo vệ middleware đầy đủ | C-2 cài `jose`; Coder B thực hiện 046-3 |
+| `jose` | Audit xác nhận chưa có trong dependencies | C-2: Integrator cài trên `main` trước khi Coder B dùng |
+| Gemini | `@google/genai` đã có; adapter vẫn là stub/degraded | Không nhận là đã tích hợp; Coder A phụ trách phase AI |
+| Case API/persistence, matching, practice, lookup | Còn stub/mock theo audit | Không tự triển khai thay Coder; giao theo phase và ownership trong CONTRACT |
+| Seed | `scripts/seed.ts` hiện là stub | Coder B phụ trách 046-5; Integrator cấp DB và chỉ cho phép seed sau khi duyệt |
+| README/package manager | `package-lock.json` và npm scripts có; README còn lệnh `pnpm` | C-2.7: đồng bộ README sang npm |
+| Next.js security patch | Audit ghi nhận snapshot đang dùng `next@15.1.7`; cần xác minh advisory/bản vá tương thích hiện hành | C-2.2: cập nhật bản vá tương thích, không nâng major tùy tiện |
+| File sinh tự động | Chưa xác minh trạng thái tracking trong snapshot audit | C-2.1: kiểm tra bằng `git ls-files`; chỉ untrack nếu thực sự đang được Git track |
+| shadcn/ui và script đọc `.env.local` | Chưa được audit xác nhận đầy đủ | C-2.4/C-2.5: kiểm tra trước, chỉ bổ sung phần còn thiếu |
+
+Lệnh xác nhận nhanh:
 
 ```bash
 git status && git log --oneline -8
-grep -n "neon\|ANALYST_PASSWORD\|NEXT_PUBLIC" .env.example
-npm ls next jose zod tailwindcss vitest drizzle-orm postgres @google/genai 2>/dev/null | head -30
+git ls-files tsconfig.tsbuildinfo next-env.d.ts
+grep -nE 'neon|ANALYST_PASSWORD|NEXT_PUBLIC_' .env.example
+npm ls next jose zod tailwindcss vitest drizzle-orm postgres @google/genai 2>/dev/null | head -40
+npm run typecheck && npm run lint && npm run test && npm run build
 ```
 
 ---
@@ -86,14 +95,19 @@ Mục tiêu: hai coder **không bao giờ** phải sửa `package.json`, lockfil
 ### C-2.1. Dọn file sinh tự động
 
 ```bash
-git rm --cached tsconfig.tsbuildinfo next-env.d.ts 2>/dev/null
+# Chỉ untrack từng file nếu Git thực sự đang theo dõi file đó.
+for f in tsconfig.tsbuildinfo next-env.d.ts; do
+  if git ls-files --error-unmatch "$f" >/dev/null 2>&1; then
+    git rm --cached "$f"
+  fi
+done
 printf '\n# generated\nnext-env.d.ts\n*.tsbuildinfo\n' >> .gitignore
 git add .gitignore && git commit -m "chore: untrack generated files"
 ```
 
 ### C-2.2. Vá Next.js và chốt phiên bản
 
-- npm đã cảnh báo `next@15.1.7` có lỗ hổng bảo mật (CVE-2025-66478). Nâng lên bản vá **trong nhánh 15.x**, và nâng `eslint-config-next` cùng phiên bản:
+- Snapshot audit ngày 26/11 ghi nhận `next@15.1.7` và cảnh báo bảo mật. Trước khi cập nhật, xác minh advisory chính thức và phiên bản vá tương thích mới nhất trong nhánh **15.x**; nâng `next` và `eslint-config-next` cùng phiên bản. Không dựa vào số CVE/phiên bản ghi trong task cũ nếu advisory đã thay đổi:
   ```bash
   npm view next@15 version | tail -3          # chọn bản 15.x mới nhất đã vá
   npm install next@<bản-15.x> eslint-config-next@<bản-15.x> --save-exact
@@ -121,7 +135,7 @@ Các script chạy bằng `tsx` và `drizzle-kit` **không tự đọc** `.env.l
 
 ### C-2.5. shadcn/ui
 
-Thêm sẵn các component sẽ dùng để 046 không cần đụng dependency: `button`, `input`, `label`, `textarea`, `card`, `badge`, `table`, `dialog`, `tabs`, `sonner`/`toast` (hoặc tương đương), `separator`, `skeleton`. Dùng `npx shadcn@latest add …` (đã có `components.json`), commit cùng `package.json`/lockfile. Kiểm tra `build`.
+Kiểm tra `components.json`, cấu hình Tailwind và `src/components/ui/**` trước. Chỉ thêm những component còn thiếu mà 046 thực sự cần: `button`, `input`, `label`, `textarea`, `card`, `badge`, `table`, `dialog`, `tabs`, `sonner`/`toast` (hoặc tương đương), `separator`, `skeleton`. Không tạo component trùng hoặc thay đổi giao diện ngoài scope. Dùng CLI tương thích với phiên bản hiện tại; commit component cùng dependency/lockfile nếu CLI có thay đổi. Kiểm tra `build` sau khi thêm.
 
 ### C-2.6. `.env.example` (đúng 8 biến, placeholder, không giá trị thật)
 
@@ -228,7 +242,7 @@ Chốt: kênh báo cáo hằng ngày (xong / vướng / cần ai quyết), giờ
 8. Điền **URL production** vào: `README.md` (đầu file), nháp tờ A4 (D3), mục kết quả của `docs/09_technical_stack.md` nếu cần.
 9. Bản Preview của PR dùng chung Supabase với Production (dữ liệu synthetic). Nếu Preview bị chặn bởi bảo vệ triển khai (yêu cầu đăng nhập Vercel), điều chỉnh khi 027 cần đo (task 027-2).
 
-### Xong khi (cổng 1)
+### Xong khi (cổng triển khai)
 
 - [ ] URL công khai chạy; `/api/health` **200 connected** trên bản Production.
 - [ ] Mọi biến môi trường đã đặt (Production + Preview); `SESSION_SECRET` Production khác dev.
@@ -322,6 +336,21 @@ Cuối file thêm 1 đoạn **"Điểm chung và khác giữa 3 họ"** (để `
 - [ ] Không có định danh thật, không có đoạn sao chép nguyên văn.
 - [ ] Phần "dấu hiệu phổ biến / hiếm" và "biến thể / họ gần giống" đủ cụ thể để người viết W12 sinh được `hard_positive` và `hard_negative` mà không cần tra thêm.
 - [ ] Đã gửi cho nhóm (nhất là người sẽ làm W12/W13) và đã đối chiếu với `src/lib/sim/scenarios/*.ts` và `data/seed/cases.seed.json` (ghi chỗ lệch nếu có).
+
+---
+
+## Cách phối hợp với lộ trình triển khai sau audit 26/11
+
+Các mã việc `C-1…C-9`, `046-1…046-5`, `027-*` và quyền sở hữu trong `CONTRACT.md` **vẫn là cơ chế phân công**; không đổi owner chỉ vì lộ trình audit chia công việc thành các phase.
+
+Thứ tự triển khai sản phẩm sau audit:
+1. **Foundation/Auth/Seed:** Integrator hoàn tất phần C-2 cần thiết (đặc biệt `jose`, `.env.example`, scripts); Coder B xử lý Auth và seed, đồng thời chỉ rà soát/hoàn thiện schema hiện có theo 046-2. Không thêm `eval_runs` hoặc `practice_sessions` trong scope hiện tại.
+2. **AI Adapter/Extraction:** Coder A thực hiện theo `TASK_CODER_A.md` và contract; chỉ chuyển tiếp khi Phase Foundation có cấu hình cần thiết.
+3. **Case APIs/Persistence/Matching:** giao đúng owner theo `CONTRACT.md`/kế hoạch giai đoạn 2; không để Coder B hoặc A tự sửa module chưa được giao.
+4. **Frontend Integration:** thực hiện sau khi API và persistence tương ứng sẵn sàng.
+5. **Evaluation, smoke test và deployment readiness:** ưu tiên luồng P0; W14/W15 chỉ làm sau khi P0 ổn định và còn thời gian.
+
+Đây là **thứ tự phụ thuộc**, không phải thay đổi hợp đồng, không cấp thêm quyền sửa file và không cho phép coder tự chuyển sang phase tiếp theo khi chưa được Integrator xác nhận.
 
 ---
 
