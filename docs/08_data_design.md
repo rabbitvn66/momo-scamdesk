@@ -27,7 +27,11 @@ sim_campaigns ─ sim_variants     eval_pairs ─ eval_runs
 practice_sessions (P1)
 ```
 
-## 3. Schema (rút gọn; hiện thực bằng Drizzle trong `src/lib/db/schema.ts`)
+## 3. Schema mục tiêu (rút gọn)
+
+Schema dưới đây là **thiết kế dữ liệu mục tiêu**, không khẳng định mọi bảng đã được hiện thực. Đối chiếu repo ngày 26/11/2026: `src/lib/db/schema.ts` hiện có `cases`, `case_files`, `entities`, `evidence_refs`, `case_links`, `owner_action_packages`, `audit_events`, `ai_cache`, `rate_limits`, `sim_campaigns`, `sim_variants`, `eval_pairs`; **chưa khai báo `eval_runs` và `practice_sessions`**. `scripts/eval-run.ts` hiện cũng chưa có logic ghi kết quả vào DB.
+
+Không sửa schema Drizzle hoặc hợp đồng DB chỉ bằng cách sửa tài liệu. Nếu cần persistence cho W14 hoặc lưu `eval_runs`, phải tạo thay đổi code/schema/migration riêng, rà soát quyền sở hữu file và cập nhật contract nếu ảnh hưởng hợp đồng.
 
 ```sql
 -- Ca
@@ -172,3 +176,21 @@ practice_sessions(id UUID PK, campaign_id TEXT, turns JSONB, summary JSONB NULL,
 **Che dữ liệu:** `value_masked` cho hiển thị; analyst xem đầy đủ; gói đề nghị liệt kê `redactions`. Trước khi gửi LLM, che các trường không cần thiết nếu có thể (dữ liệu demo vốn là synthetic).
 
 **Tách dữ liệu:** mọi bản ghi demo `is_synthetic = true`. Nếu sau này có dữ liệu thật, phải tách môi trường và có rà soát pháp lý trước.
+
+
+## 5. Đối chiếu triển khai hiện tại
+
+| Nhóm dữ liệu | Bảng trong thiết kế | Trạng thái `schema.ts` |
+|---|---|---|
+| Case và tệp | `cases`, `case_files` | Có khai báo |
+| Định danh và bằng chứng | `entities`, `evidence_refs` | Có khai báo |
+| Matching và quyết định | `case_links` | Có khai báo |
+| Điều phối và audit | `owner_action_packages`, `audit_events` | Có khai báo |
+| Cache và giới hạn | `ai_cache`, `rate_limits` | Có khai báo |
+| Simulator | `sim_campaigns`, `sim_variants` | Có khai báo |
+| Evaluation | `eval_pairs`, `eval_runs` | Chỉ `eval_pairs` có khai báo; `eval_runs` chưa có |
+| Staff Security Training / Practice-lite | `practice_sessions` | Chưa có khai báo; W14 hiện cần quyết định rõ lưu phiên hay chỉ giữ trạng thái phía client |
+
+**Phạm vi W14:** acceptance hiện yêu cầu một buổi luyện tập giới hạn lượt và tổng kết dựa trên danh sách dấu hiệu có sẵn. Không tự động mở rộng thành hệ thống LMS, quản lý tiến độ dài hạn hoặc bảng điểm phức tạp. Nếu nhóm quyết định lưu lịch sử phiên, bổ sung schema sau khi thống nhất trường dữ liệu tối thiểu.
+
+**Phạm vi W13:** theo `docs/10_mvp_scope.md`, kết quả đánh giá được xuất ra `reports/eval-results.json`. Bảng `eval_runs` chỉ cần triển khai nếu nhóm quyết định lưu lịch sử đánh giá trong DB; hiện không được mô tả như đã hoạt động.

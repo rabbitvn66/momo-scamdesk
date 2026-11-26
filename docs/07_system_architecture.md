@@ -2,7 +2,17 @@
 
 ## 1. Tổng quan
 
-Một codebase **Next.js (App Router) + TypeScript** gồm giao diện, API và logic AI/matching; dữ liệu trên **Supabase Postgres**; lời gọi AI qua một adapter. Deploy lên Vercel Hobby. Không tách dịch vụ riêng, không worker thường trực, không Redis.
+Kiến trúc mục tiêu là **modular monolith**: một codebase **Next.js (App Router) + TypeScript** gồm giao diện, API và logic AI/matching; dữ liệu trên **Supabase Postgres**; lời gọi AI đi qua một adapter duy nhất. Deploy mục tiêu là Vercel Hobby. Không tách microservices, không worker thường trực, không Redis.
+
+Đây là kiến trúc mục tiêu, không đồng nghĩa mọi luồng đã hoàn thiện. Khi rà soát repo ngày 26/11/2026:
+
+- Đã có khung Next.js, Route Handlers, các module `src/lib/*`, Drizzle schema/client, trang report/analyst/practice/lookup và bộ test Vitest.
+- `src/lib/ai/adapter.ts` hiện vẫn trả `degraded`; chưa tích hợp gọi Gemini thật.
+- `src/lib/sim/variants.ts` hiện trả mảng rỗng; `src/lib/sim/persona.ts` là stub.
+- Một số Route Handler (đặc biệt tạo/cập nhật case, practice, lookup) chưa thực hiện đầy đủ nghiệp vụ và persistence.
+- Chưa có bằng chứng trong repo để kết luận deployment công khai, Supabase production hay kết quả spike W1 đã hoàn tất.
+
+Vì vậy, sơ đồ dưới đây mô tả ranh giới kiến trúc cần đạt; trạng thái triển khai phải được xác nhận riêng bằng smoke test và acceptance criteria.
 
 ```text
 [Browser]
@@ -14,7 +24,8 @@ Một codebase **Next.js (App Router) + TypeScript** gồm giao diện, API và 
    ├── lib/matching  (code xác định: normalize, retrieval, scoring)
    ├── lib/db        → Drizzle ──► Supabase Postgres (free)
    ├── lib/sim       (scenarios, variants, persona)
-   └── lib/eval      (cặp đánh giá, chỉ số)
+   ├── lib/eval      (cặp đánh giá, chỉ số)
+   └── lib/triage    (điểm ưu tiên xử lý hồ sơ; không phải rủi ro tài khoản)
 
 [Scripts (chạy local bằng tsx)]  seed · sim:variants · eval:run · gap:report
 ```
@@ -34,16 +45,20 @@ project/
 └── src/
     ├── app/
     │   ├── (public)/report/page.tsx
+    │   ├── (public)/report/[id]/page.tsx     # xem lại ca
     │   ├── (public)/practice/page.tsx        # P1
     │   ├── (public)/lookup/page.tsx          # P1
     │   ├── analyst/page.tsx                  # hàng đợi
     │   ├── analyst/cases/[id]/page.tsx       # chi tiết ca
+    │   ├── analyst/audit/page.tsx            # audit
     │   └── api/
     │       ├── cases/route.ts                # POST tạo ca, GET danh sách (analyst)
     │       ├── cases/[id]/route.ts           # GET/PATCH (xác nhận trường, trạng thái)
     │       ├── cases/[id]/links/route.ts     # GET ứng viên, POST quyết định
-    │       ├── cases/[id]/packages/route.ts  # POST tạo bản nháp, PATCH duyệt
+    │       ├── cases/[id]/packages/route.ts  # POST tạo bản nháp
+    │       ├── cases/[id]/packages/[pid]/route.ts # PATCH duyệt/xuất
     │       ├── auth/login/route.ts
+    │       ├── auth/logout/route.ts
     │       ├── practice/route.ts             # P1
     │       ├── lookup/route.ts               # P1
     │       └── health/route.ts
@@ -84,13 +99,13 @@ project/
 
 **API.** Route handlers mỏng: validate Zod → gọi hàm trong `lib/*` → trả JSON. Không chứa logic nghiệp vụ.
 
-**Xử lý bất đồng bộ.** Tạo ca trả về ngay `id` với `status = processing`; trình duyệt poll `GET /api/cases/:id`. Phần AI chạy sau phản hồi bằng cơ chế của Next.js (ví dụ `after`) hoặc chia thành các lời gọi nhỏ. **Cách chọn phụ thuộc kết quả spike W1** về thời gian chờ tối đa của hàm serverless và độ trễ vision. Không dùng hàng đợi/worker thường trực.
+**Xử lý bất đồng bộ.** Luồng mục tiêu: tạo ca trả về `id` với `status = processing`; trình duyệt poll `GET /api/cases/:id`. Phần AI có thể chạy trong request, chạy-sau-phản-hồi bằng cơ chế Next.js được nền tảng hỗ trợ, hoặc chia thành các lời gọi nhỏ. **Chưa chốt cơ chế chạy nền** cho đến khi có kết quả spike W1 về thời gian chờ serverless và độ trễ vision. Không dùng hàng đợi/worker thường trực trong MVP. Không được giả định tác vụ nền sẽ tiếp tục nếu nền tảng kết thúc invocation.
 
 **AI adapter.** Timeout, retry giới hạn, cache (bảng `ai_cache` theo hash), ghi usage, chặn vượt hạn mức, trả `degraded` khi lỗi.
 
 **Matching.** Hàm thuần xác định, test bằng Vitest.
 
-**Auth.** Một tài khoản analyst demo; cookie phiên có chữ ký (httpOnly, secure). Reporter ẩn danh. Hai vai: `analyst`, `anonymous`.
+**Auth.** Một tài khoản analyst demo; cookie phiên có chữ ký (httpOnly, secure). Reporter không cần đăng nhập nhưng phải dùng access token ngẫu nhiên để truy cập lại đúng ca của mình. Hai vai trong session: `analyst`, `anonymous`. Tên biến môi trường và hợp đồng session theo `docs/development/CONTRACT.md`; không tự tạo biến thứ chín.
 
 **Rate limit.** Bảng `rate_limits` theo (hash IP, giờ); không dựa vào bộ nhớ tiến trình (serverless không giữ trạng thái).
 
@@ -108,8 +123,8 @@ project/
 | POST | `/api/cases/:id/links` | analyst | `confirm` / `reject` / `remove` + lý do |
 | POST | `/api/cases/:id/packages` | analyst | Tạo bản nháp gói đề nghị |
 | PATCH | `/api/cases/:id/packages/:pid` | analyst | `reviewed` / `exported` |
-| POST | `/api/practice` | anonymous | Một lượt hội thoại luyện tập (P1) |
-| POST | `/api/lookup` | anonymous | Tra cứu chính xác chỉ báo đã xác nhận (P1) |
+| POST | `/api/practice` | anonymous | Một lượt hội thoại luyện tập (P1/W14); giới hạn số lượt, chỉ synthetic |
+| POST | `/api/lookup` | anonymous | Tra cứu chính xác chỉ báo `lookup_eligible` (P1/W15); không gọi LLM |
 | GET | `/api/health` | — | Kiểm tra DB |
 
 Mọi route ghi audit event cho hành động quan trọng và áp rate limit cho các route gọi AI.
@@ -129,3 +144,18 @@ Mọi route ghi audit event cho hành động quan trọng và áp rate limit ch
 - Nếu LLM lỗi/hết hạn mức: ca vẫn lưu, trạng thái `degraded`, cho nhập tay các trường chính; analyst vẫn xem được ca và bằng chứng đã lưu.
 - Nếu DB lỗi: trang thông báo rõ ràng, không lộ chi tiết nội bộ.
 - Mọi lời gọi LLM có timeout và số lần retry giới hạn.
+
+
+## 7. Trạng thái triển khai và nguyên tắc cập nhật
+
+| Thành phần | Thiết kế mục tiêu | Trạng thái repo đã rà soát |
+|---|---|---|
+| Next.js UI/API | Một ứng dụng App Router | Có trang và Route Handler; từng luồng cần kiểm tra acceptance riêng |
+| Database | Supabase Postgres + Drizzle | Có client/schema/query modules; chưa xác nhận DB production qua repo |
+| AI | Gemini qua `generateStructured` | Adapter hiện degraded stub, chưa gọi provider thật |
+| Matching | Normalize/retrieve/score xác định + LLM compare | Có các module; cần kiểm tra pipeline end-to-end và persistence |
+| Simulator | Scenario, variants, persona | Scenario có; variant generator và persona hiện là stub |
+| Practice / Lookup | W14/W15 P1 | Route tồn tại nhưng hiện chưa hoàn thiện nghiệp vụ |
+| Evaluation | Script + file kết quả | Script còn stub; không có bằng chứng ghi `eval_runs` vào DB |
+
+Khi cập nhật kiến trúc, giữ nguyên nguyên tắc: Route Handler mỏng; logic nghiệp vụ ở `src/lib/*`; truy cập DB trong `src/lib/db/**`; AI chỉ gọi qua adapter; không thêm dịch vụ hạ tầng nếu MVP chưa chứng minh cần thiết.

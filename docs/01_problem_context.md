@@ -25,7 +25,8 @@ Các điểm nghẽn ScamDesk nhắm tới (phía đội vận hành):
 2. **Khó nhìn ra mối liên hệ.** Nhiều báo cáo riêng lẻ có thể thuộc cùng một chiến dịch, nhưng việc tìm và đối chiếu làm thủ công.
 3. **Thiếu luồng xử lý xuyên suốt.** Bằng chứng, người phụ trách, hành động đã duyệt và trạng thái nằm rải rác.
 4. **Thủ đoạn đổi định danh nhưng giữ kịch bản.** Số điện thoại, tài khoản, domain thay đổi liên tục; chỉ dựa vào danh sách định danh dễ bỏ sót cách thức lặp lại.
-5. **Khó học từ kết quả.** Kết quả xử lý ít khi trở thành tín hiệu có cấu trúc.
+5. **Tín hiệu rủi ro nằm ở nhiều nguồn.** Dấu hiệu trong nội dung báo cáo, định danh và hành vi tài khoản/giao dịch có thể bổ trợ cho nhau, nhưng thường không được xem xét trong cùng một quy trình. Đây là khoảng phát triển dài hạn; repo hiện chưa có dữ liệu giao dịch thật để triển khai phát hiện hành vi.
+6. **Khó học từ kết quả.** Kết quả xử lý ít khi trở thành tín hiệu có cấu trúc hoặc được chuyển thành tình huống đào tạo cho nhân viên.
 
 ## 3. Hiện trạng và khoảng trống
 
@@ -35,15 +36,19 @@ Kết quả tra cứu công khai cho thấy:
 - Các công cụ cộng đồng kiểm tra link/ảnh (ví dụ chatbot trên Zalo/Telegram của chongluadao.vn) đã phổ biến. Mảng "dán link để kiểm tra" đã bão hòa.
 - Một số cuộc thi quốc tế về chống lừa đảo (ví dụ hackathon ở Đài Loan) tập trung vào phát hiện và cảnh báo phía người dùng, và vào việc cập nhật thủ đoạn mới từ nguồn công khai.
 
-**Khoảng trống ScamDesk nhắm tới:** khâu **sau khi có báo cáo** — chuẩn hóa hồ sơ, **liên kết ca theo thủ đoạn (không chỉ theo định danh)**, và điều phối xử lý có người chịu trách nhiệm — cùng một simulator để tạo dữ liệu đánh giá và đào tạo.
+**Khoảng trống ScamDesk nhắm tới trong MVP:** khâu **sau khi có báo cáo** — chuẩn hóa hồ sơ, **liên kết ca theo thủ đoạn (không chỉ theo định danh)**, và điều phối xử lý có người chịu trách nhiệm — cùng simulator để đánh giá năng lực matching và đào tạo analyst/CSKH.
+
+**Định hướng phát triển của sản phẩm:** tiến tới kết hợp threat intelligence với tín hiệu rủi ro từ tài khoản/giao dịch để hỗ trợ phát hiện sớm và phòng ngừa. Đây chưa phải năng lực được triển khai trong MVP: hiện nhóm chỉ dùng dữ liệu synthetic, không có quyền truy cập hệ thống hay dữ liệu nội bộ MoMo/ngân hàng.
 
 > Cần kiểm chứng trước khi nói trong slide: MoMo đã có tính năng tương tự nào chưa (xem ứng dụng/trang an toàn bảo mật chính thức của MoMo). Không trình bày giả định về hệ thống nội bộ của MoMo như sự thật.
 
 ## 4. Đối tượng bị ảnh hưởng
 
-- **Đội Risk/CSKH của fintech** (người dùng chính): chịu tải xử lý báo cáo rời rạc.
-- **Người báo cáo/nạn nhân:** cần gửi thông tin một lần, theo cấu trúc rõ ràng.
-- **Người dùng cuối nói chung:** hưởng lợi gián tiếp khi tín hiệu đã xác nhận quay lại phía người dùng (lookup-lite, P1).
+- **Đội Risk/Security của tổ chức tài chính** (người dùng chính): phân tích threat intelligence, điều tra cảnh báo và điều phối phản ứng.
+- **Đội CS/Operations:** tiếp nhận thông tin và phối hợp xử lý theo phân quyền.
+- **Security Manager / Risk Manager:** theo dõi tình hình đe dọa, tiến độ xử lý và năng lực phòng vệ.
+- **Người báo cáo/nạn nhân:** cung cấp thông tin đầu vào; không phải persona vận hành chính.
+- **Người dùng cuối:** là đối tượng được tổ chức bảo vệ; trong MVP chỉ có thể tiếp cận gián tiếp qua dữ liệu tra cứu đã được analyst xác nhận nếu P1 kịp triển khai.
 
 ## 5. Ràng buộc dự án
 

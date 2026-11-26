@@ -16,7 +16,7 @@ Ràng buộc: **chi phí 0 đồng**, nhóm 3 người, ~3 giờ/ngày/người,
 | Kiểm thử | Vitest (unit), Playwright (một smoke test) | Playwright chỉ cho một luồng đầu-cuối |
 | Chạy script | `tsx` | `seed`, `sim:variants`, `eval:run`, `gap:report` |
 | Deploy | Vercel Hobby | Xem lưu ý bên dưới |
-| Quản lý gói | pnpm | |
+| Quản lý gói | **npm** | Theo `docs/development/CONTRACT.md` và `package-lock.json`; các tài liệu/README cũ ghi pnpm là chưa cập nhật |
 | Session | Cookie ký (ví dụ `jose`) | Không dùng thư viện auth nặng |
 
 > Tên package, phiên bản chính xác: xác nhận khi cài đặt ở W1 (đừng dựa vào bản ghi nhớ).
@@ -50,15 +50,20 @@ Ghi kết quả vào mục "Kết quả spike" cuối file này khi có.
 
 ## 4. Biến môi trường
 
+Danh sách hợp đồng chính thức gồm đúng **8 biến** theo `docs/development/CONTRACT.md` mục 2.1:
+
 | Biến | Dùng cho |
 |---|---|
 | `DATABASE_URL` | Supabase Postgres |
-| `GEMINI_API_KEY` | Server-only |
-| `GEMINI_MODEL` | Tên model |
-| `ANALYST_DEMO_EMAIL`, `ANALYST_DEMO_PASSWORD` | Tài khoản demo |
-| `SESSION_SECRET` | Ký cookie |
-| `RATE_LIMIT_PER_HOUR` | Giới hạn gọi AI/IP/giờ |
-| `MAX_UPLOAD_BYTES` | Giới hạn kích thước ảnh sau nén |
+| `GEMINI_API_KEY` | Server-only; không có tiền tố `NEXT_PUBLIC_` |
+| `GEMINI_MODEL` | Tên model, không hardcode |
+| `SESSION_SECRET` | Ký cookie, tối thiểu 32 ký tự |
+| `ANALYST_DEMO_EMAIL` | Email tài khoản analyst demo |
+| `ANALYST_DEMO_PASSWORD` | Mật khẩu tài khoản analyst demo |
+| `RATE_LIMIT_PER_HOUR` | Giới hạn lượt gọi AI theo IP/giờ |
+| `MAX_UPLOAD_BYTES` | Kích thước tối đa ảnh sau nén |
+
+**Lệch triển khai cần xử lý theo quyền sở hữu trong CONTRACT:** `src/lib/config/env.ts` và `.env.example` hiện vẫn dùng `ANALYST_PASSWORD` cùng `NEXT_PUBLIC_APP_URL` / `NEXT_PUBLIC_IS_DEMO`, thay vì hợp đồng 8 biến. Đây là việc cần integrator/046 xử lý theo contract; không tự thêm các biến này vào danh sách chuẩn.
 
 ## 5. Quy ước hạ tầng
 
@@ -68,7 +73,9 @@ Ghi kết quả vào mục "Kết quả spike" cuối file này khi có.
 - Không dựng cron/worker thường trực; xử lý ngay trong request hoặc chạy-sau-phản-hồi.
 - Mọi key ở biến môi trường server; không commit `.env*`.
 
-## 6. Kết quả spike (điền ở W1)
+## 6. Kết quả spike và xác minh triển khai
+
+Tại lần rà soát repo ngày 26/11/2026, bảng spike W1 dưới đây **chưa có kết quả được ghi nhận trong tài liệu**. Không suy diễn rằng các giới hạn hoặc deployment đã được kiểm chứng chỉ từ việc có package/cấu hình trong repo.
 
 | Mục | Kết quả | Ngày |
 |---|---|---|
@@ -76,3 +83,18 @@ Ghi kết quả vào mục "Kết quả spike" cuối file này khi có.
 | Độ trễ trích xuất 1 ảnh qua Gemini | _(điền)_ | |
 | Giới hạn tốc độ của model đã chọn | _(điền)_ | |
 | Quyết định mô hình xử lý bất đồng bộ | _(điền)_ | |
+
+
+## 7. Trạng thái thực tế trong repo (26/11/2026)
+
+| Hạng mục | Bằng chứng trong repo | Kết luận |
+|---|---|---|
+| Package manager | Có `package-lock.json`; `package.json` có scripts npm | Dùng npm theo contract. README còn hướng dẫn pnpm và cần đồng bộ riêng |
+| Next.js / TypeScript / Drizzle / postgres-js / Zod | Có trong `package.json` và source | Đã có dependency và khung tích hợp |
+| Supabase | `db/client.ts` cấu hình postgres-js, pooler transaction, `prepare: false`, `max: 1` | Cấu hình kết nối đã có; chưa chứng minh deployment/DB production đang hoạt động |
+| Gemini | Có `@google/genai` trong dependencies, nhưng `src/lib/ai/adapter.ts` vẫn trả `degraded` | Chưa tích hợp gọi Gemini thật trong code hiện tại |
+| Vitest / Playwright | Có dependency, config và test files | Có nền tảng kiểm thử; phải chạy test để xác nhận trạng thái xanh |
+| Vercel | Được chọn làm nền tảng deploy trong tài liệu | Chưa có bằng chứng URL deploy hoặc kết quả `/api/health` trong repo |
+| Spike W1 | Mục 6 chưa được điền | Chưa xác nhận timeout, độ trễ, quota hoặc cơ chế async |
+
+**Việc đồng bộ tài liệu còn lại:** `README.md` vẫn hướng dẫn `pnpm install`, `pnpm db:push`, `pnpm dev` và ghi `pnpm` là yêu cầu. Theo contract, integrator cần đổi các lệnh này sang `npm` trước khi đóng gói bài nộp. Không thay đổi `package.json`/lockfile để quay lại pnpm.

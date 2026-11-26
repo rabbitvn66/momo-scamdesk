@@ -6,6 +6,10 @@
 
 ## 1. Danh sách chức năng
 
+Các chức năng được nhóm theo bốn năng lực sản phẩm và một lớp dashboard hỗ trợ quản trị. **Detection đa tín hiệu từ tài khoản/giao dịch là định hướng phát triển, chưa phải tính năng MVP** vì nhóm không có dữ liệu hoặc tích hợp hệ thống thật.
+
+### A. Threat Intelligence
+
 | ID | Chức năng | Mô tả | Ưu tiên | Việc |
 |---|---|---|---|---|
 | F1 | Intake báo cáo | Form `/report` nhận văn bản và/hoặc ảnh (nén phía client, giới hạn kích thước/loại tệp). Không cần đăng nhập. Có lưu ý chỉ dùng dữ liệu synthetic | P0 | W9, W3 |
@@ -20,14 +24,37 @@
 | F10 | Audit log | Ghi hành động quan trọng của AI và người (tạo ca, sửa trường, xác nhận liên kết, sinh/duyệt gói) | P0 | W2, W11 |
 | F11 | Auth tối giản + giới hạn | Tài khoản analyst demo (cookie phiên), reporter ẩn danh; giới hạn tốc độ theo IP lưu trong DB; giới hạn tệp | P0 | W3 |
 | F12 | LLM adapter | Một điểm gọi LLM: timeout, retry, cache, chặn vượt hạn mức, chế độ `degraded` + nhập tay | P0 | W4 |
-| F13 | Simulator: thư viện kịch bản + trình sinh biến thể | 3 họ kịch bản; sinh hard positive/negative synthetic có nhãn | P0 | W12 |
-| F14 | Bộ đánh giá + gap report | ~20 cặp có nhãn (viết mù), chạy đánh giá, xuất ma trận nhầm lẫn và gap report | P0 | W13 |
-| F15 | Chế độ luyện tập (practice-lite) | Hội thoại với persona kẻ lừa mô phỏng; chấm/giải thích cuối buổi | P1 | W14 |
-| F16 | Lookup-lite | Endpoint + panel tra cứu chính xác chỉ báo đã xác nhận (không LLM) | P1 | W15 |
-| F17 | Radar dán nguồn | Dán URL/văn bản cảnh báo công khai → Threat Pattern (cùng schema Tactic Profile) | P2 | — |
-| F18 | Precheck đầy đủ | API chấm rủi ro trước chuyển tiền + màn chuyển tiền mô phỏng | P2 | — |
-| F19 | Backtest quy tắc, dashboard metric | Chạy quy tắc trên dữ liệu có nhãn, thống kê | P2 | — |
-| F20 | Merchant workflow, cảnh báo người thân, chia sẻ tín hiệu liên tổ chức | Mở rộng | P2 | — |
+
+### B. Detection & Incident Management
+
+| ID | Chức năng | Mô tả | Ưu tiên | Việc |
+|---|---|---|---|---|
+| F13 | Multi-signal account / transaction detection | Kết hợp threat indicators với tín hiệu đăng nhập, tài khoản và chuỗi giao dịch để đánh giá bất thường; chỉ triển khai khi có dữ liệu và tích hợp được cấp quyền | P2 | — |
+| F14 | Incident response orchestration | Quản lý incident, đề xuất hành động, phân công và theo dõi trạng thái; tích hợp can thiệp hệ thống thật cần quyền và đối tác phù hợp | P2 | — |
+
+### C. Response & Prevention
+
+| ID | Chức năng | Mô tả | Ưu tiên | Việc |
+|---|---|---|---|---|
+| F15 | Lookup-lite | Endpoint + panel tra cứu chính xác chỉ báo đã xác nhận (không LLM) | P1 | W15 |
+| F16 | User warning / response guidance | Cung cấp cảnh báo và hướng dẫn đã được tổ chức duyệt; không tự ý thực hiện giao dịch hoặc khóa tài khoản | P2 | — |
+
+### D. Security Training & Simulation
+
+| ID | Chức năng | Mô tả | Ưu tiên | Việc |
+|---|---|---|---|---|
+| F17 | Simulator: thư viện kịch bản + trình sinh biến thể | 3 họ kịch bản; sinh hard positive/negative synthetic có nhãn để kiểm tra matching | P0 | W12 |
+| F18 | Bộ đánh giá + gap report | ~20 cặp có nhãn (viết mù), chạy đánh giá, xuất ma trận nhầm lẫn và gap report | P0 | W13 |
+| F19 | Staff Security Training (practice-lite) | Nhân viên luyện nhận diện, điều tra và chọn bước phản ứng trong tình huống mô phỏng; chấm/giải thích cuối buổi | P1 | W14 |
+| F20 | User Awareness Training | Chiến dịch mô phỏng nhận thức cho người dùng cuối do tổ chức triển khai | P2 | — |
+
+### E. Organization Dashboard
+
+| ID | Chức năng | Mô tả | Ưu tiên | Việc |
+|---|---|---|---|---|
+| F21 | Organization risk dashboard | Tổng hợp threat trends, alert/incident status và kết quả đào tạo cho quản lý | P2 | — |
+| F22 | Radar dán nguồn | Dán URL/văn bản cảnh báo công khai → Threat Pattern (cùng schema Tactic Profile) | P2 | — |
+| F23 | Precheck / merchant workflow / chia sẻ liên tổ chức | Các luồng tích hợp và mở rộng theo tổ chức | P2 | — |
 
 ## 2. Chi tiết các chức năng cốt lõi
 
@@ -48,13 +75,20 @@
 - Nội dung nháp: tóm tắt sự việc, dữ kiện kèm bằng chứng, ca liên quan đã xác nhận, thông tin còn thiếu, phần cần che, hành động đề nghị.
 - Trạng thái: `draft` → `reviewed` → `exported`. Không có chức năng gửi.
 
-### F13/F14 Simulator và đánh giá
+### F17/F18 Simulator và đánh giá
 - Xem chi tiết ở `06_ai_design.md` (mục 6–8).
+
+### F19 Staff Security Training
+- Đối tượng: analyst/CSKH/nhân viên vận hành mới hoặc cần cập nhật kiến thức.
+- Dùng tình huống synthetic được xây dựng từ threat intelligence; nhân viên nhận diện dấu hiệu, đặt câu hỏi và chọn bước xử lý.
+- Cuối buổi hiển thị giải thích dựa trên rubric/kết quả mong đợi đã định nghĩa; AI không tự đánh giá tùy ý nếu thiếu tiêu chí.
+- Không tạo hoặc thực thi hướng dẫn tấn công vào hệ thống thật.
 
 ## 3. Không làm trong MVP (ngoài phạm vi)
 
 - Tích hợp hệ thống thật của MoMo/ngân hàng; dữ liệu giao dịch thật; khóa/chặn tài khoản tự động.
 - Phát hiện mule bằng hành vi giao dịch.
 - Ứng dụng di động gốc; chặn cuộc gọi/SMS.
-- Radar crawler, backtest quy tắc, dashboard, merchant workflow, cảnh báo người thân.
+- Phát hiện bất thường tài khoản/giao dịch thật; tích hợp dữ liệu real-time; tự động can thiệp giao dịch/tài khoản.
+- User Awareness Training, dashboard quản trị đầy đủ, Radar crawler, backtest quy tắc, merchant workflow, cảnh báo người thân và chia sẻ tín hiệu liên tổ chức.
 - Thử nghiệm người dùng quy mô (thay bằng mô tả trung thực trong slide).

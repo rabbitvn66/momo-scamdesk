@@ -7,12 +7,12 @@
 | Đọc ảnh/văn bản → dữ kiện | Trích xuất, tạo Tactic Profile | Validate Zod, kiểm tra đoạn trích nguyên văn, đọc chữ số hai lần | Reporter/analyst xác nhận |
 | Chuẩn hóa định danh | — | Chuẩn hóa chuỗi, tách domain | — |
 | So khớp ca | Đánh giá từng trường văn bản tự do; viết giải thích | Chọn ứng viên, tính điểm, trọng số độ hiếm, ngưỡng | **Quyết định liên kết** |
-| Gói đề nghị | Soạn bản nháp từ mẫu | Điền trường cố định, kiểm tra trường bắt buộc | Duyệt, che dữ liệu, **tự gửi** |
+| Gói đề nghị | Soạn bản nháp từ mẫu | Điền trường cố định, kiểm tra trường bắt buộc | **Duyệt**, chỉnh sửa và quyết định gửi; MVP không tự gửi |
 | Phân loại ưu tiên | — (quy tắc đơn giản) | Chấm theo thời gian, số tiền, số ca liên kết | Quyết định cuối |
 | Sinh kịch bản mô phỏng | Sinh biến thể/persona | Gắn nhãn, định danh giả `DEMO`/`.example` | Gán nhãn đánh giá, duyệt |
-| Luyện tập (P1) | Đóng vai persona; tổng kết | Giới hạn lượt, banner, kịch bản dự phòng | — |
+| Staff Security Training (P1) | Đóng vai tình huống mô phỏng an toàn; đưa phản hồi dựa trên rubric | Giới hạn lượt, kiểm tra câu trả lời theo đáp án/rubric đã định nghĩa, banner, kịch bản dự phòng | Nhân viên thực hiện lựa chọn; quản lý/đào tạo viên xem kết quả |
 
-Nếu bỏ AI: không đọc được ảnh/chat tự do, không so được thủ đoạn viết khác nhau, không soạn được hồ sơ, không sinh được biến thể. Nếu bỏ code xác định: không giải thích/đánh giá/kiểm tra được.
+Nếu bỏ AI: khó đọc ảnh/chat tự do, so sánh các cách diễn đạt khác nhau, soạn bản nháp và tạo biến thể đa dạng. Nếu bỏ code xác định: không thể kiểm tra schema, bằng chứng, tính điểm nhất quán hoặc chấm bài theo cùng một rubric. AI chỉ đề xuất; quyết định liên kết, xử lý ca và gửi thông tin thuộc về con người.
 
 ## 2. Mô hình và hạ tầng AI
 
@@ -153,10 +153,13 @@ Từ một campaign gốc sinh các ca văn bản (và tùy chọn ảnh chat d�
 Mỗi biến thể có metadata: `campaign_id`, `variant_type`, `generator_version`, `seed`, `is_synthetic = true`.
 
 ### 6.3 Chế độ luyện tập (P1 — practice-lite)
-- Persona đóng vai kẻ lừa theo một campaign trong thư viện; người dùng trả lời; giới hạn số lượt.
-- Kết thúc: LLM tổng kết (dấu hiệu đã xuất hiện, thời điểm nên dừng, cách xác minh qua kênh chính thức), dựa trên danh sách dấu hiệu **có sẵn** của kịch bản (không bịa quy trình).
-- Giới hạn an toàn: chỉ trong ứng dụng; banner mô phỏng; không sinh link/số thật; không đề cập thương hiệu thật; không xuất nội dung dạng "kịch bản sẵn để gửi".
-- Nếu LLM từ chối/lọc nội dung → dùng kịch bản mẫu dựng sẵn.
+- Staff Security Training là luồng P1 dành cho nhân viên nội bộ, không phải chiến dịch User Awareness Training cho khách hàng. Cả hai nếu được phát triển sau này đều dùng thư viện Threat Intelligence synthetic làm nguồn kịch bản, nhưng có mục tiêu và hành trình riêng.
+- Persona mô phỏng một tình huống đáng ngờ trong campaign synthetic; học viên phải nhận diện dấu hiệu, đặt câu hỏi kiểm tra và chọn cách xử lý an toàn. Giới hạn số lượt.
+- Không yêu cầu AI tạo một thông điệp lừa đảo có thể tái sử dụng. Persona chỉ cung cấp ngữ cảnh tối thiểu, dấu hiệu cảnh báo và phản hồi mô phỏng đã được giới hạn; không hướng dẫn cách chiếm đoạt tài khoản, né phát hiện hoặc thuyết phục nạn nhân.
+- Kết thúc: phản hồi dựa trên danh sách dấu hiệu **có sẵn** của kịch bản và rubric đã định nghĩa: dấu hiệu nhận ra, bằng chứng được viện dẫn, bước xác minh qua kênh chính thức và lựa chọn báo cáo/escalate. Không chấm chỉ dựa trên nhận xét tự do của LLM.
+- Code xác định đối chiếu câu trả lời với rubric/đáp án tham chiếu; LLM có thể diễn đạt phản hồi dễ hiểu nhưng không tự đặt ground truth hoặc tự quyết định điểm cuối. Trường hợp câu trả lời không khớp rubric cần được đánh dấu để người phụ trách xem lại.
+- Giới hạn an toàn: chỉ trong ứng dụng; banner mô phỏng; chỉ dùng định danh giả `DEMO-...`, domain `.example`; không dùng thương hiệu, tài khoản, số điện thoại hoặc URL thật; không xuất nội dung dạng "kịch bản sẵn để gửi".
+- Nếu LLM từ chối/lọc nội dung hoặc gặp lỗi → dùng kịch bản mẫu dựng sẵn; không làm gián đoạn bài thực hành.
 
 ### 6.4 Gap report (`pnpm gap:report`)
 Chạy các biến thể qua pipeline và liệt kê:
@@ -166,6 +169,8 @@ Chạy các biến thể qua pipeline và liệt kê:
 Đầu ra là Markdown. **Không** thử nghiệm lên hệ thống thật của MoMo.
 
 ## 7. Bộ đánh giá
+
+Bộ đánh giá matching ở mục này không thay thế đánh giá Staff Security Training. Hai mục tiêu cần được báo cáo riêng: chất lượng liên kết ca và mức độ hoàn thành nhiệm vụ học tập.
 
 ### 7.1 Mục tiêu
 Kiểm chứng matching **phân biệt được** hard negative và **nhận ra** hard positive, thay vì chỉ báo số ca khớp.
@@ -187,6 +192,14 @@ Kiểm chứng matching **phân biệt được** hard negative và **nhận ra*
 - Danh sách ca sai kèm phân tích nguyên nhân.
 - Không tuyên bố hiệu quả ngoài tập này.
 
+## 7.5 Đánh giá Staff Security Training (P1)
+
+- Mỗi kịch bản có rubric phiên bản hóa, xác định trước các dấu hiệu cần nhận ra, bằng chứng liên quan, hành động an toàn được chấp nhận và lỗi nghiêm trọng cần tránh.
+- Điểm được tính bằng code theo rubric; ví dụ nhóm tiêu chí gồm nhận diện dấu hiệu, viện dẫn bằng chứng, xác minh qua kênh chính thức và chọn bước báo cáo/escalate. Trọng số và ngưỡng đạt phải được chốt trước khi chạy thử, không điều chỉnh tùy theo câu trả lời của từng học viên.
+- LLM chỉ hỗ trợ hội thoại trong phạm vi kịch bản và diễn đạt feedback; không tự tạo đáp án chuẩn, không tự kết luận học viên đạt/không đạt nếu thiếu kết quả đối chiếu xác định.
+- Lưu phiên bản kịch bản, rubric, câu trả lời, kết quả từng tiêu chí và phiên bản model/prompt để có thể giải thích kết quả. Chỉ dùng dữ liệu học viên synthetic hoặc dữ liệu thử nghiệm được phép; không đưa thông tin khách hàng thật vào prompt.
+- Báo cáo P1 nên phản ánh kết quả trên các kịch bản thử nghiệm nội bộ; không suy rộng thành bằng chứng rằng nhân viên hoặc tổ chức đã an toàn trước lừa đảo thực tế.
+
 ## 8. Giới hạn của AI (phải nói rõ trong sản phẩm và slide)
 
 - Không chứng minh biên lai giả chỉ bằng hình ảnh; chỉ nêu dấu hiệu.
@@ -194,5 +207,8 @@ Kiểm chứng matching **phân biệt được** hard negative và **nhận ra*
 - LLM có thể bịa chi tiết → structured output, bằng chứng bắt buộc, kiểm tra nguyên văn.
 - Hai ca giống nhau chưa chắc cùng chiến dịch → mặc định `suspected_link`, kèm `counter_evidence`.
 - Bản miễn phí có thể bị giới hạn tốc độ → `degraded` + nhập tay, cache, ca mẫu dựng sẵn.
+- Điểm urgency/priority hiện tại chỉ là mức ưu tiên xử lý hồ sơ theo quy tắc; **không phải** xác suất tài khoản bị chiếm đoạt, điểm rủi ro giao dịch hoặc kết quả phát hiện bất thường đa tín hiệu. Các năng lực đó cần dữ liệu và tích hợp riêng, nằm ngoài MVP.
+- AI persona trong bài tập chỉ mô phỏng dấu hiệu để học viên luyện nhận diện; không tạo nội dung tấn công có thể triển khai ngoài đời.
+- Kết quả đào tạo chỉ phản ánh việc hoàn thành rubric trên bộ kịch bản synthetic; không phải chứng nhận năng lực an ninh thực tế.
 - Prompt injection qua ảnh/văn bản người dùng → dữ liệu không tin cậy, không công cụ, chỉ xuất JSON.
 - Mẫu gói đề nghị chỉ là **minh họa**, chưa được tổ chức nào xác minh.

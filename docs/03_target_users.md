@@ -4,10 +4,12 @@
 
 | Vai trò | Nhu cầu | Vai trò trong ScamDesk | Ưu tiên |
 |---|---|---|---|
-| **Analyst (Risk / CSKH)** | Xem hồ sơ, đối chiếu ca, quyết định ưu tiên, phân công, theo dõi xử lý | **Người dùng chính**, làm việc hằng ngày trên workspace | P0 |
+| **Risk / Security Analyst** | Xem hồ sơ, đối chiếu ca, đánh giá cảnh báo, điều tra, phân công và theo dõi xử lý | **Người dùng vận hành chính**, làm việc hằng ngày trên workspace | P0 |
+| **CS / Operations Staff** | Tiếp nhận thông tin, phối hợp xác minh và thực hiện các bước được phân quyền | Người dùng phối hợp trong quy trình xử lý | P0 (workflow cơ bản) |
+| **Security / Risk Manager** | Theo dõi tình hình đe dọa, chất lượng xử lý và năng lực đội ngũ | Người giám sát; dashboard quản trị đầy đủ nằm ngoài MVP | P2 |
 | **Reporter (người báo cáo)** | Gửi báo cáo dễ dàng, biết thông tin nào còn thiếu | Nguồn tạo ca; không phải persona vận hành chính. Không cần đăng nhập | P0 (intake tối giản) |
-| **Trainee (analyst/CSKH mới, giám khảo)** | Luyện nhận diện thủ đoạn qua kịch bản mô phỏng | Người dùng chế độ luyện tập | P1 |
-| **Lookup user (người dùng cuối)** | Tra cứu chỉ báo đã được xác nhận | Kênh mở rộng qua lookup-lite | P1 |
+| **Staff Trainee (analyst/CSKH)** | Luyện nhận diện thủ đoạn, điều tra và chọn bước phản ứng | Người dùng Staff Security Training | P1 |
+| **Lookup user (người dùng cuối)** | Tra cứu chỉ báo đã được xác nhận | Đối tượng được tổ chức bảo vệ; kênh lookup-lite | P1 |
 | **Admin** | Quản lý tài khoản demo, taxonomy, cấu hình | Quản trị bản demo (gộp vào tài khoản analyst) | P2 |
 | **Sender / Merchant** | Cảnh báo trước giao dịch; biên lai giả | Precheck đầy đủ và merchant workflow: ngoài MVP | P2 |
 
@@ -43,11 +45,13 @@ Khi nhận một báo cáo mới, analyst cần:
 - Nhận hướng dẫn an toàn ban đầu mang tính chung (không tư vấn pháp lý, không tự bịa số hotline/quy trình).
 - Không phải người dùng vận hành chính, nên luồng này giữ tối giản.
 
-## 4. Trainee (P1)
+## 4. Staff Trainee (P1)
 
-- Chơi một buổi hội thoại với persona kẻ lừa đảo mô phỏng.
-- Nhận phần giải thích: bước nào là dấu hiệu, lẽ ra nên làm gì.
+- Tham gia một tình huống mô phỏng được tạo từ threat intelligence synthetic.
+- Thực hành nhận diện dấu hiệu, đặt câu hỏi điều tra và lựa chọn bước xử lý phù hợp.
+- Nhận giải thích về bằng chứng, dấu hiệu bị bỏ sót và lựa chọn phản ứng.
 - Dữ liệu hoàn toàn synthetic, có banner "Mô phỏng phục vụ huấn luyện".
+- User Awareness Training cho khách hàng/người dùng cuối là roadmap, không thuộc P1 đã chọn.
 
 ## 5. Lookup user (P1)
 
@@ -58,4 +62,6 @@ Khi nhận một báo cáo mới, analyst cần:
 ## 6. Giả định về người dùng
 
 - Analyst quen thao tác với hàng đợi/ticket; giao diện không cần giải thích thuật ngữ nghiệp vụ cơ bản nhưng phải giải thích thuật ngữ AI (confidence, provenance).
+- CS/Operations chỉ được xem và thực hiện các bước phù hợp với quyền được cấp; không mặc định có quyền quyết định kết luận threat intelligence.
+- Security/Risk Manager cần số liệu tổng hợp và auditability; dashboard đầy đủ là hướng phát triển, không phải MVP.
 - Giám khảo MoMo là người trong nghề: sẽ hỏi "AI sai thì sao", "dữ liệu từ đâu", "khác gì case management thường". Sản phẩm phải trả lời được bằng thiết kế và demo.
