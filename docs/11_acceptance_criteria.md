@@ -59,10 +59,17 @@
 
 Thứ tự ưu tiên đã chốt: **W14 – Staff Security Training trước W15 – Lookup-lite**. W15 chỉ được thực hiện nếu W14 hoàn tất, P0 vẫn đạt và còn đủ thời gian; các tiêu chí P1 không được dùng để trì hoãn hoặc hạ tiêu chuẩn P0.
 
-**Staff Security Training – Practice-lite (W14)**
-- [ ] Một buổi luyện tập hoạt động với persona synthetic; banner "Mô phỏng phục vụ huấn luyện" hiển thị.
-- [ ] Tổng kết dựa trên danh sách dấu hiệu có sẵn của kịch bản, không bịa số hotline/quy trình.
-- [ ] Không sinh link/số thật, không đề cập thương hiệu thật; có kịch bản dự phòng khi LLM từ chối/lỗi.
+**Staff Security Training – Controlled Blind Simulation (W14)**
+- [ ] Chỉ áp dụng cho Staff nội bộ; User Awareness cho khách hàng vẫn nằm ngoài MVP (P2).
+- [ ] Có thông báo cấp tổ chức trước chương trình: mục đích đào tạo, phạm vi dữ liệu được ghi nhận, cách sử dụng kết quả và đầu mối liên hệ. Không tiết lộ trước thời điểm hoặc nội dung của từng tình huống.
+- [ ] Một buổi luyện tập hoạt động với persona/kịch bản synthetic trong ứng dụng; giới hạn số lượt.
+- [ ] Trước khi học viên hoàn tất lựa chọn hoặc chủ động kết thúc lượt, giao diện không hiển thị banner/nhãn tiết lộ đây là mô phỏng. Ngay sau đó phải reveal rõ đây là bài diễn tập và chuyển sang phần giải thích.
+- [ ] `Scenario Generator` chỉ chọn/tạo biến thể từ template và thư viện synthetic đã duyệt; `Behavior Evaluator` đối chiếu phản ứng với rubric phiên bản hóa. Hai vai trò có thể là hai bước logic trong cùng pipeline, không yêu cầu hai model độc lập.
+- [ ] Điểm cuối do code tính theo rubric đã chốt trước; LLM không tự đặt đáp án chuẩn hoặc tự quyết định kết quả. Feedback nêu dấu hiệu, bằng chứng và hành động an toàn.
+- [ ] Ghi phiên bản kịch bản/rubric, phản ứng, kết quả từng tiêu chí và phiên bản model/prompt; chỉ lưu dữ liệu tối thiểu cần thiết cho mục tiêu đào tạo.
+- [ ] Không gửi email/SMS giả ra bên ngoài; không dùng thương hiệu/tổ chức/người thật, số điện thoại/tài khoản/link thật; không yêu cầu hoặc thu thập mật khẩu, OTP hay thông tin thanh toán.
+- [ ] Kết quả không được dùng để bêu tên, kỷ luật hoặc xếp hạng công khai cá nhân.
+- [ ] Có kịch bản mẫu dự phòng khi LLM từ chối/lỗi; tổng kết dựa trên dấu hiệu và rubric có sẵn, không bịa số hotline/quy trình.
 
 **Lookup-lite (W15)**
 - [ ] `/api/lookup` trả đúng một trong `known_confirmed_indicator` / `no_confirmed_match` / `temporarily_unavailable`, **không dùng LLM**.

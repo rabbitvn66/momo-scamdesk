@@ -197,3 +197,29 @@ Tại thời điểm kiểm toán, các lệnh kiểm tra không phá hủy đã
 4. **Production Build (`npm run build`):**
    - **Kết quả: PASSED.**
    - Biên dịch thành công toàn bộ 15 routes tĩnh và động của Next.js App Router mà không gặp lỗi cấu hình hay lỗi cú pháp.
+
+
+---
+
+## 8. Addendum — Quyết định thiết kế sau kiểm toán (26/11/2026)
+
+> Phần này ghi nhận quyết định sản phẩm được chốt sau khi lập audit. Đây **không phải** kết quả kiểm tra code mới và không thay đổi các phát hiện lịch sử ở các mục 1–7.
+
+### 8.1 Staff Security Training P1 — Controlled Blind Simulation
+
+- Nhân viên được thông báo ở cấp tổ chức rằng có chương trình đào tạo/diễn tập an ninh định kỳ, nhưng không biết trước thời điểm và nội dung của từng tình huống.
+- Tình huống chỉ chạy trong ứng dụng bằng dữ liệu synthetic. Không gửi email/SMS giả ra ngoài, không dùng thương hiệu/định danh thật, không yêu cầu mật khẩu, OTP hoặc thông tin thanh toán.
+- Không hiển thị nhãn mô phỏng trước khi người tham gia hoàn tất lựa chọn hoặc kết thúc lượt; sau đó phải reveal rõ và cung cấp giải thích/đào tạo.
+- User Awareness cho khách hàng vẫn là P2; không triển khai Blind Simulation trên người dùng tài chính thực tế trong MVP.
+
+### 8.2 AI Dual-Agent — hai vai trò logic
+
+- `Scenario Generator`: tạo/chọn biến thể từ template và thư viện synthetic đã được duyệt, theo schema giới hạn.
+- `Behavior Evaluator`: đánh giá phản ứng theo rubric phiên bản hóa; điểm cuối do code xác định, LLM chỉ hỗ trợ diễn giải/feedback.
+- Hai vai trò không bắt buộc là hai model hoặc hai agent độc lập. Không được mô tả là đã triển khai nếu code chưa hiện thực.
+
+### 8.3 Tác động đến audit và implementation
+
+- Các phát hiện về code stub, database persistence, authentication, matching, simulator và UI tại thời điểm kiểm toán vẫn giữ nguyên cho đến khi được kiểm tra lại bằng code.
+- W14 vẫn là P1 tùy chọn, giữ giới hạn 5 giờ và chỉ được thực hiện sau khi P0 ổn định. Không mở rộng sang delivery ngoài ứng dụng, campaign automation hoặc adaptive learning nâng cao.
+- Cần kiểm tra implementation riêng cho: thông báo cấp tổ chức, trạng thái reveal sau tương tác, rubric/code scoring, lưu metadata phục vụ giải thích và giới hạn dữ liệu. Không coi việc cập nhật tài liệu là bằng chứng các tiêu chí này đã được triển khai.

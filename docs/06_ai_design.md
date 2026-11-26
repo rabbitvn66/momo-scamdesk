@@ -152,14 +152,20 @@ Từ một campaign gốc sinh các ca văn bản (và tùy chọn ảnh chat d�
 
 Mỗi biến thể có metadata: `campaign_id`, `variant_type`, `generator_version`, `seed`, `is_synthetic = true`.
 
-### 6.3 Chế độ luyện tập (P1 — practice-lite)
-- Staff Security Training là luồng P1 dành cho nhân viên nội bộ, không phải chiến dịch User Awareness Training cho khách hàng. Cả hai nếu được phát triển sau này đều dùng thư viện Threat Intelligence synthetic làm nguồn kịch bản, nhưng có mục tiêu và hành trình riêng.
-- Persona mô phỏng một tình huống đáng ngờ trong campaign synthetic; học viên phải nhận diện dấu hiệu, đặt câu hỏi kiểm tra và chọn cách xử lý an toàn. Giới hạn số lượt.
-- Không yêu cầu AI tạo một thông điệp lừa đảo có thể tái sử dụng. Persona chỉ cung cấp ngữ cảnh tối thiểu, dấu hiệu cảnh báo và phản hồi mô phỏng đã được giới hạn; không hướng dẫn cách chiếm đoạt tài khoản, né phát hiện hoặc thuyết phục nạn nhân.
-- Kết thúc: phản hồi dựa trên danh sách dấu hiệu **có sẵn** của kịch bản và rubric đã định nghĩa: dấu hiệu nhận ra, bằng chứng được viện dẫn, bước xác minh qua kênh chính thức và lựa chọn báo cáo/escalate. Không chấm chỉ dựa trên nhận xét tự do của LLM.
-- Code xác định đối chiếu câu trả lời với rubric/đáp án tham chiếu; LLM có thể diễn đạt phản hồi dễ hiểu nhưng không tự đặt ground truth hoặc tự quyết định điểm cuối. Trường hợp câu trả lời không khớp rubric cần được đánh dấu để người phụ trách xem lại.
-- Giới hạn an toàn: chỉ trong ứng dụng; banner mô phỏng; chỉ dùng định danh giả `DEMO-...`, domain `.example`; không dùng thương hiệu, tài khoản, số điện thoại hoặc URL thật; không xuất nội dung dạng "kịch bản sẵn để gửi".
+### 6.3 Staff Security Training — Controlled Blind Simulation (P1)
+
+- Đây là luồng P1 dành cho **nhân viên nội bộ (Staff)**; không phải chiến dịch User Awareness Training cho khách hàng. User Awareness tiếp tục là P2 và có hành trình riêng.
+- **Thông báo ở cấp chương trình:** tổ chức phải thông báo trước rằng nhân viên có thể tham gia hoạt động diễn tập an ninh định kỳ, nêu mục đích đào tạo, phạm vi dữ liệu, cách sử dụng kết quả và đầu mối liên hệ. Không thông báo trước thời điểm, nội dung hoặc dấu hiệu cụ thể của từng tình huống.
+- **Blind Simulation có kiểm soát:** nhân viên tương tác với tình huống synthetic trong ứng dụng. Không hiển thị nhãn/banner tiết lộ đó là mô phỏng trước khi nhân viên hoàn tất lựa chọn hoặc chủ động kết thúc lượt. Sau đó, hệ thống reveal rõ đây là bài diễn tập và chuyển sang phần giải thích. Không giả mạo thương hiệu, tổ chức, người thật hoặc dịch vụ bên ngoài; không gửi email/SMS giả, không tạo link có thể truy cập, không yêu cầu mật khẩu hay thông tin thanh toán.
+- **AI Dual-Agent là hai vai trò trong một pipeline, không bắt buộc là hai model/agent độc lập:**
+  1. `Scenario Generator`: chọn và tạo biến thể từ thư viện campaign/template synthetic đã được duyệt; chỉ điền các trường an toàn theo schema, định danh `DEMO-...` và domain `.example`. Không tạo nội dung hướng dẫn chiếm đoạt, né phát hiện hoặc thông điệp có thể tái sử dụng để tấn công ngoài đời.
+  2. `Behavior Evaluator`: diễn giải phản ứng theo rubric phiên bản hóa. Điểm cuối do code xác định đối chiếu với rubric; LLM chỉ hỗ trợ phân loại/diễn đạt feedback trong giới hạn đã định, không tự đặt ground truth hoặc tự quyết định đạt/không đạt.
+- Học viên cần nhận diện dấu hiệu, viện dẫn bằng chứng, chọn cách xác minh qua kênh chính thức và quyết định báo cáo/escalate. Giới hạn số lượt và chỉ ghi nhận hành vi cần thiết cho mục tiêu đào tạo.
+- Mỗi kịch bản có rubric xác định trước: dấu hiệu cần nhận ra, bằng chứng liên quan, hành động an toàn được chấp nhận và lỗi nghiêm trọng cần tránh. Trọng số/ngưỡng đạt phải được chốt trước khi chạy thử, không điều chỉnh tùy theo câu trả lời của từng học viên.
+- **Reveal & Instant Learning:** sau khi hoàn tất, hiển thị thông báo mô phỏng, giải thích dấu hiệu, đối chiếu phản ứng với rubric và gợi ý hành động an toàn. Trường hợp câu trả lời không khớp rubric phải được đánh dấu để người phụ trách xem lại.
+- Lưu phiên bản kịch bản, rubric, câu trả lời, kết quả từng tiêu chí và phiên bản model/prompt để có thể giải thích kết quả. Chỉ dùng dữ liệu synthetic hoặc dữ liệu thử nghiệm được phép; không đưa thông tin khách hàng thật vào prompt.
 - Nếu LLM từ chối/lọc nội dung hoặc gặp lỗi → dùng kịch bản mẫu dựng sẵn; không làm gián đoạn bài thực hành.
+- Kết quả chỉ phục vụ đào tạo và cải thiện chương trình; không dùng để bêu tên, kỷ luật hoặc xếp hạng công khai cá nhân.
 
 ### 6.4 Gap report (`pnpm gap:report`)
 Chạy các biến thể qua pipeline và liệt kê:
@@ -194,11 +200,12 @@ Kiểm chứng matching **phân biệt được** hard negative và **nhận ra*
 
 ## 7.5 Đánh giá Staff Security Training (P1)
 
+- Báo cáo riêng hai vai trò AI: `Scenario Generator` (tạo biến thể từ thư viện synthetic đã duyệt) và `Behavior Evaluator` (hỗ trợ diễn giải phản ứng theo rubric). Không tuyên bố có hai agent/model độc lập nếu implementation chỉ là hai bước trong cùng pipeline.
 - Mỗi kịch bản có rubric phiên bản hóa, xác định trước các dấu hiệu cần nhận ra, bằng chứng liên quan, hành động an toàn được chấp nhận và lỗi nghiêm trọng cần tránh.
-- Điểm được tính bằng code theo rubric; ví dụ nhóm tiêu chí gồm nhận diện dấu hiệu, viện dẫn bằng chứng, xác minh qua kênh chính thức và chọn bước báo cáo/escalate. Trọng số và ngưỡng đạt phải được chốt trước khi chạy thử, không điều chỉnh tùy theo câu trả lời của từng học viên.
-- LLM chỉ hỗ trợ hội thoại trong phạm vi kịch bản và diễn đạt feedback; không tự tạo đáp án chuẩn, không tự kết luận học viên đạt/không đạt nếu thiếu kết quả đối chiếu xác định.
-- Lưu phiên bản kịch bản, rubric, câu trả lời, kết quả từng tiêu chí và phiên bản model/prompt để có thể giải thích kết quả. Chỉ dùng dữ liệu học viên synthetic hoặc dữ liệu thử nghiệm được phép; không đưa thông tin khách hàng thật vào prompt.
-- Báo cáo P1 nên phản ánh kết quả trên các kịch bản thử nghiệm nội bộ; không suy rộng thành bằng chứng rằng nhân viên hoặc tổ chức đã an toàn trước lừa đảo thực tế.
+- Điểm được tính bằng code theo rubric; tiêu chí gồm nhận diện dấu hiệu, viện dẫn bằng chứng, xác minh qua kênh chính thức và chọn bước báo cáo/escalate. Trọng số và ngưỡng đạt phải được chốt trước khi chạy thử, không điều chỉnh tùy theo câu trả lời của từng học viên.
+- LLM có thể hỗ trợ hội thoại trong phạm vi kịch bản và diễn đạt feedback; không tự tạo đáp án chuẩn, không tự quyết định điểm cuối nếu thiếu đối chiếu xác định.
+- Lưu phiên bản kịch bản, rubric, câu trả lời, kết quả từng tiêu chí và phiên bản model/prompt để có thể giải thích kết quả. Chỉ dùng dữ liệu synthetic hoặc dữ liệu thử nghiệm được phép; không đưa thông tin khách hàng thật vào prompt.
+- Báo cáo P1 phản ánh kết quả trên các kịch bản thử nghiệm nội bộ; không suy rộng thành bằng chứng rằng nhân viên hoặc tổ chức đã an toàn trước lừa đảo thực tế.
 
 ## 8. Giới hạn của AI (phải nói rõ trong sản phẩm và slide)
 
@@ -208,7 +215,7 @@ Kiểm chứng matching **phân biệt được** hard negative và **nhận ra*
 - Hai ca giống nhau chưa chắc cùng chiến dịch → mặc định `suspected_link`, kèm `counter_evidence`.
 - Bản miễn phí có thể bị giới hạn tốc độ → `degraded` + nhập tay, cache, ca mẫu dựng sẵn.
 - Điểm urgency/priority hiện tại chỉ là mức ưu tiên xử lý hồ sơ theo quy tắc; **không phải** xác suất tài khoản bị chiếm đoạt, điểm rủi ro giao dịch hoặc kết quả phát hiện bất thường đa tín hiệu. Các năng lực đó cần dữ liệu và tích hợp riêng, nằm ngoài MVP.
-- AI persona trong bài tập chỉ mô phỏng dấu hiệu để học viên luyện nhận diện; không tạo nội dung tấn công có thể triển khai ngoài đời.
+- AI persona trong bài tập chỉ mô phỏng dấu hiệu để học viên luyện nhận diện; Scenario Generator chỉ tạo biến thể synthetic trong schema/template đã duyệt, không tạo nội dung tấn công có thể triển khai ngoài đời. Blind Simulation không che giấu sự tồn tại của chương trình đào tạo: tổ chức phải thông báo trước ở cấp chương trình và reveal tình huống sau khi hoàn tất.
 - Kết quả đào tạo chỉ phản ánh việc hoàn thành rubric trên bộ kịch bản synthetic; không phải chứng nhận năng lực an ninh thực tế.
 - Prompt injection qua ảnh/văn bản người dùng → dữ liệu không tin cậy, không công cụ, chỉ xuất JSON.
 - Mẫu gói đề nghị chỉ là **minh họa**, chưa được tổ chức nào xác minh.

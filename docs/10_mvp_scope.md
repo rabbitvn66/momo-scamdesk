@@ -44,8 +44,10 @@ Thứ tự đã chốt: **W14 – Staff Security Training trước; W15 – Look
 
 | ID | Việc | Giờ | Xong khi |
 |---|---|---|---|
-| W14 | Staff Security Training – practice-lite: chat với persona mô phỏng + tổng kết dấu hiệu | 5 | Một buổi ≤ N lượt; banner mô phỏng; tổng kết dựa trên danh sách dấu hiệu có sẵn; có kịch bản dự phòng khi LLM từ chối/lỗi |
+| W14 | Staff Security Training – Controlled Blind Simulation: tình huống synthetic trong ứng dụng + reveal và feedback sau tương tác | 5 | Nhân viên đã được thông báo về chương trình đào tạo ở cấp tổ chức nhưng không biết trước thời điểm/kịch bản; một buổi ≤ N lượt; không tiết lộ nhãn mô phỏng trước khi hoàn tất; sau đó reveal và tổng kết theo rubric có sẵn; có kịch bản dự phòng khi LLM từ chối/lỗi |
 | W15 | Lookup-lite: endpoint + panel, tra cứu chính xác chỉ báo `lookup_eligible`, không LLM | 3 | Trả `known_confirmed_indicator` / `no_confirmed_match` / `temporarily_unavailable`; rate limit; không lộ thông tin ca; có lưu ý "không có kết quả ≠ an toàn" |
+
+**Ranh giới W14:** chỉ triển khai trong ứng dụng với dữ liệu/kịch bản synthetic; không gửi email/SMS giả ra bên ngoài, không dùng thương hiệu hoặc định danh thật, không yêu cầu mật khẩu/thông tin thanh toán. Tổ chức thông báo trước về chương trình, nhưng không tiết lộ lịch và kịch bản cụ thể. `Scenario Generator` và `Behavior Evaluator` là hai vai trò logic; điểm cuối được tính bằng code theo rubric. User Awareness vẫn là P2, không triển khai Blind Simulation cho khách hàng trong MVP.
 
 ## 4. Tài liệu nộp bài (bắt buộc)
 
