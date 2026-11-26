@@ -4,13 +4,13 @@
 
 | Nguồn | Loại | Ghi chú |
 |---|---|---|
-| Ca do reporter/giám khảo gửi | Đầu vào thật của luồng chạy thật | Dữ liệu synthetic theo hướng dẫn; luồng chính phải chạy thật với đầu vào bất kỳ |
+| Ca do reporter/giám khảo gửi | Đầu vào của luồng chạy thật | Trong MVP chỉ dùng dữ liệu synthetic; có thể thử nhiều nội dung mô phỏng khác nhau, không nhập thông tin cá nhân/tài khoản/giao dịch thật |
 | Ca seed (kho nền để so khớp) | **Synthetic** | `is_synthetic = true`, hiển thị nhãn trong UI |
 | Biến thể do simulator sinh | **Synthetic**, có nhãn campaign | Dùng cho bộ đánh giá và gap report |
 | Ảnh/chat mẫu cho giám khảo | Synthetic | Kèm hướng dẫn 1 trang |
 | Mẫu Owner Action Package | Tự viết, gắn nhãn `illustrative` | Không ghi "đã xác minh" |
 
-**Quy ước định danh giả:** tiền tố `DEMO` (ví dụ `DEMO-ACC-0012`, `DEMO-PHONE-0007`), domain đuôi `.example`; không trùng số/tài khoản/link thật. **Không** có dữ liệu cá nhân thật, dữ liệu giao dịch hay dữ liệu nội bộ MoMo.
+**Quy ước định danh giả:** tiền tố `DEMO` (ví dụ `DEMO-ACC-0012`, `DEMO-PHONE-0007`), domain đuôi `.example`; không trùng số/tài khoản/link thật. **Không** có dữ liệu cá nhân thật, dữ liệu giao dịch hay dữ liệu nội bộ MoMo. Người dùng thử sản phẩm cũng chỉ nhập dữ liệu mô phỏng; việc luồng API chạy thật không đồng nghĩa được phép đưa dữ liệu thật vào hệ thống.
 
 **Pháp lý (nhắc lại):** Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP có hiệu lực từ 01/01/2026; số điện thoại, hình ảnh cá nhân, thông tin tài khoản số... có thể thuộc dữ liệu cá nhân. Nhóm cần tự đối chiếu văn bản chính thức. Dùng dữ liệu thật cần rà soát pháp lý riêng; tài liệu này không phải tư vấn pháp lý.
 
@@ -191,6 +191,15 @@ practice_sessions(id UUID PK, campaign_id TEXT, turns JSONB, summary JSONB NULL,
 | Evaluation | `eval_pairs`, `eval_runs` | Chỉ `eval_pairs` có khai báo; `eval_runs` chưa có |
 | Staff Security Training / Practice-lite | `practice_sessions` | Chưa có khai báo; W14 hiện cần quyết định rõ lưu phiên hay chỉ giữ trạng thái phía client |
 
-**Phạm vi W14:** acceptance hiện yêu cầu một buổi luyện tập giới hạn lượt và tổng kết dựa trên danh sách dấu hiệu có sẵn. Không tự động mở rộng thành hệ thống LMS, quản lý tiến độ dài hạn hoặc bảng điểm phức tạp. Nếu nhóm quyết định lưu lịch sử phiên, bổ sung schema sau khi thống nhất trường dữ liệu tối thiểu.
+**Phạm vi W14:** acceptance hiện yêu cầu một buổi luyện tập giới hạn lượt và tổng kết dựa trên danh sách dấu hiệu có sẵn. Không tự động mở rộng thành hệ thống LMS, quản lý tiến độ dài hạn hoặc bảng điểm phức tạp. Với scope hiện tại, có thể giữ trạng thái phiên trong client trong một buổi; không bắt buộc thêm `practice_sessions`. Nếu cần lưu lịch sử phiên hoặc tiếp tục buổi tập giữa các lần truy cập, phải bổ sung schema/API riêng sau khi thống nhất trường dữ liệu tối thiểu.
 
 **Phạm vi W13:** theo `docs/10_mvp_scope.md`, kết quả đánh giá được xuất ra `reports/eval-results.json`. Bảng `eval_runs` chỉ cần triển khai nếu nhóm quyết định lưu lịch sử đánh giá trong DB; hiện không được mô tả như đã hoạt động.
+
+
+## 6. Ranh giới lưu trữ và trạng thái thực tế
+
+- Database là **Supabase PostgreSQL**, truy cập qua `postgres` (postgres-js) + Drizzle. Contract quy định không dùng Supabase Auth, Storage hoặc Realtime trong MVP.
+- Ảnh đã nén lưu trực tiếp trong cột `bytea` của `case_files`; không có bucket/Object Storage trong kiến trúc hiện tại. Vì vậy phải giữ giới hạn dung lượng chặt và chính sách `delete_after`.
+- `src/lib/db/schema.ts` hiện khai báo 12 bảng: `cases`, `case_files`, `entities`, `evidence_refs`, `case_links`, `owner_action_packages`, `audit_events`, `ai_cache`, `rate_limits`, `sim_campaigns`, `sim_variants`, `eval_pairs`. Chưa có `eval_runs` và `practice_sessions`.
+- `scripts/eval-run.ts` hiện chưa thực hiện đánh giá và ghi kết quả DB; W13 theo scope xuất file `reports/eval-results.json`. Không mô tả `eval_runs` là tính năng đang hoạt động.
+- `POST /api/cases` hiện chưa insert vào `cases`; do đó các bảng/schema đã khai báo không đồng nghĩa luồng nghiệp vụ đã persistence. Việc bổ sung bảng không thay thế việc hoàn thiện query và API.

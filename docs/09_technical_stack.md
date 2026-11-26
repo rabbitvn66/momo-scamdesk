@@ -17,7 +17,7 @@ Ràng buộc: **chi phí 0 đồng**, nhóm 3 người, ~3 giờ/ngày/người,
 | Chạy script | `tsx` | `seed`, `sim:variants`, `eval:run`, `gap:report` |
 | Deploy | Vercel Hobby | Xem lưu ý bên dưới |
 | Quản lý gói | **npm** | Theo `docs/development/CONTRACT.md` và `package-lock.json`; các tài liệu/README cũ ghi pnpm là chưa cập nhật |
-| Session | Cookie ký (ví dụ `jose`) | Không dùng thư viện auth nặng |
+| Session | Cookie ký/xác minh bằng secret (theo CONTRACT) | Không dùng thư viện auth nặng; package triển khai phải được xác nhận và không tự ý thêm dependency |
 
 > Tên package, phiên bản chính xác: xác nhận khi cài đặt ở W1 (đừng dựa vào bản ghi nhớ).
 
@@ -63,7 +63,7 @@ Danh sách hợp đồng chính thức gồm đúng **8 biến** theo `docs/deve
 | `RATE_LIMIT_PER_HOUR` | Giới hạn lượt gọi AI theo IP/giờ |
 | `MAX_UPLOAD_BYTES` | Kích thước tối đa ảnh sau nén |
 
-**Lệch triển khai cần xử lý theo quyền sở hữu trong CONTRACT:** `src/lib/config/env.ts` và `.env.example` hiện vẫn dùng `ANALYST_PASSWORD` cùng `NEXT_PUBLIC_APP_URL` / `NEXT_PUBLIC_IS_DEMO`, thay vì hợp đồng 8 biến. Đây là việc cần integrator/046 xử lý theo contract; không tự thêm các biến này vào danh sách chuẩn.
+**Lệch triển khai cần xử lý theo quyền sở hữu trong CONTRACT:** `src/lib/config/env.ts` và `.env.example` hiện vẫn dùng `ANALYST_PASSWORD` cùng `NEXT_PUBLIC_APP_URL` / `NEXT_PUBLIC_IS_DEMO`, thay vì hợp đồng 8 biến. `env.ts` hiện cũng không khai báo `ANALYST_DEMO_EMAIL`, `ANALYST_DEMO_PASSWORD`, `RATE_LIMIT_PER_HOUR`, `MAX_UPLOAD_BYTES` theo contract. Đây là việc cần integrator/046 xử lý theo contract; không tự thêm các biến này vào danh sách chuẩn. `src/lib/auth/session.ts` chưa dùng `SESSION_SECRET` để ký cookie, cần xử lý cùng phần auth.
 
 ## 5. Quy ước hạ tầng
 
@@ -89,12 +89,26 @@ Tại lần rà soát repo ngày 26/11/2026, bảng spike W1 dưới đây **ch�
 
 | Hạng mục | Bằng chứng trong repo | Kết luận |
 |---|---|---|
-| Package manager | Có `package-lock.json`; `package.json` có scripts npm | Dùng npm theo contract. README còn hướng dẫn pnpm và cần đồng bộ riêng |
+| Package manager | Có `package-lock.json`; `package.json` có scripts npm | Dùng npm theo contract. README và comment trong scripts còn hướng dẫn/ghi pnpm; integrator cần đồng bộ riêng |
 | Next.js / TypeScript / Drizzle / postgres-js / Zod | Có trong `package.json` và source | Đã có dependency và khung tích hợp |
 | Supabase | `db/client.ts` cấu hình postgres-js, pooler transaction, `prepare: false`, `max: 1` | Cấu hình kết nối đã có; chưa chứng minh deployment/DB production đang hoạt động |
 | Gemini | Có `@google/genai` trong dependencies, nhưng `src/lib/ai/adapter.ts` vẫn trả `degraded` | Chưa tích hợp gọi Gemini thật trong code hiện tại |
+| Auth | Có `src/lib/auth/session.ts` | Cookie hiện dùng chuỗi cố định, chưa ký/xác minh bằng `SESSION_SECRET`; chưa đạt yêu cầu an toàn để deploy công khai |
+| API/persistence | Có Route Handlers và Drizzle queries | Case POST chưa lưu DB; case PATCH chưa cập nhật; practice echo; lookup trả mặc định; cần hoàn thiện và kiểm thử đầu-cuối |
 | Vitest / Playwright | Có dependency, config và test files | Có nền tảng kiểm thử; phải chạy test để xác nhận trạng thái xanh |
 | Vercel | Được chọn làm nền tảng deploy trong tài liệu | Chưa có bằng chứng URL deploy hoặc kết quả `/api/health` trong repo |
 | Spike W1 | Mục 6 chưa được điền | Chưa xác nhận timeout, độ trễ, quota hoặc cơ chế async |
 
 **Việc đồng bộ tài liệu còn lại:** `README.md` vẫn hướng dẫn `pnpm install`, `pnpm db:push`, `pnpm dev` và ghi `pnpm` là yêu cầu. Theo contract, integrator cần đổi các lệnh này sang `npm` trước khi đóng gói bài nộp. Không thay đổi `package.json`/lockfile để quay lại pnpm.
+
+
+## 8. Các sai lệch cần xử lý trước khi coi stack là sẵn sàng
+
+1. **Auth là blocker bảo mật:** `src/lib/auth/session.ts` hiện chấp nhận cookie có tiền tố `valid_analyst_` và đặt một giá trị cố định; chưa ký/xác minh chữ ký. Không đưa bản hiện tại lên môi trường công khai có dữ liệu hoặc người dùng thật.
+2. **Environment contract chưa khớp:** `env.ts` và `.env.example` chưa dùng đúng 8 biến đã chốt tại `docs/development/CONTRACT.md`. Sửa theo đúng quyền sở hữu file, không tự mở rộng contract.
+3. **API chưa đồng nghĩa persistence:** case POST/PATCH, practice và lookup còn stub; cần hoàn thiện query, validation, authorization và audit trước khi demo các luồng này như chức năng chạy thật.
+4. **Gemini chưa hoạt động:** có SDK không chứng minh đã tích hợp. Chỉ xác nhận sau khi adapter gọi model thật qua `generateStructured`, validate Zod, xử lý timeout/quota/degraded và có test.
+5. **README chưa thống nhất package manager:** đổi các lệnh `pnpm` sang `npm` theo `package-lock.json` và contract trước khi đóng gói.
+6. **Hạ tầng chưa được xác minh:** chưa có bằng chứng deploy URL, DB production, quota/latency spike hay smoke test trên deploy. Ghi kết quả thực tế vào mục 6; không suy diễn từ dependency hoặc config.
+
+Các điểm trên là phát hiện từ snapshot repo ngày 26/11/2026, không phải xác nhận rằng chúng đã được sửa sau snapshot.

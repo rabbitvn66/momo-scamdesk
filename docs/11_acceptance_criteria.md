@@ -6,8 +6,11 @@
 
 - [ ] Có URL công khai; giám khảo dùng được mà không cần cài gì trên máy local.
 - [ ] Có tài khoản demo cho analyst, ghi trong tờ hướng dẫn A4; đăng nhập được.
+- [ ] Cookie phiên analyst được ký và xác minh bằng `SESSION_SECRET`; cookie giả mạo hoặc hết hạn bị từ chối (không dùng token cố định).
 - [ ] Reporter dùng `/report` không cần đăng nhập.
 - [ ] `GET /api/health` trả OK và đọc được DB.
+- [ ] `npm run db:push` và `npm run db:seed` chạy thành công trên DB demo sạch; dữ liệu seed có `is_synthetic = true` và được gắn nhãn.
+- [ ] Kết quả spike Gemini với một ảnh (thời gian phản hồi, giới hạn và khả năng chạy trên serverless) được ghi trong `09_technical_stack.md` mục 6.
 - [ ] **Không** có dịch vụ trả phí; không cần thẻ tín dụng để chạy sản phẩm.
 - [ ] README nêu cách chạy, công nghệ, và **danh sách tài sản có sẵn, thư viện mã nguồn mở, công cụ AI đã dùng**.
 
@@ -19,6 +22,7 @@
 - [ ] **Kiểm tra xác định hoạt động:** excerpt không có nguyên văn trong input bị loại hoặc hạ `level` (có unit test); chữ số tài khoản/số tiền từ ảnh lệch giữa hai lần đọc → `needs_confirmation`.
 - [ ] Reporter xem và **sửa/xác nhận** số tài khoản, số tiền, thời gian trước khi lưu vào sổ định danh.
 - [ ] Khi LLM lỗi/hết hạn mức: ca vẫn lưu, trạng thái `degraded`, cho phép nhập tay, analyst vẫn xem được ca và bằng chứng đã lưu.
+- [ ] LLM adapter có timeout, retry giới hạn, cache theo hash, chặn vượt hạn mức và ghi usage; kiểm thử bằng mock.
 - [ ] Giới hạn loại/kích thước tệp và rate limit hoạt động (vượt giới hạn → từ chối/429 với thông báo rõ).
 
 ## 3. Tactic Profile và matching
@@ -43,17 +47,19 @@
 
 ## 5. Simulator và đánh giá
 
-- [ ] `pnpm sim:variants` sinh biến thể `hard_positive` / `hard_negative` / `easy_negative` có metadata (`campaign_id`, `variant_type`, `generator_version`, `seed`).
+- [ ] `npm run sim:variants` sinh biến thể `hard_positive` / `hard_negative` / `easy_negative` có metadata (`campaign_id`, `variant_type`, `generator_version`, `seed`).
 - [ ] Mọi định danh sinh ra có tiền tố `DEMO` và domain `.example`; không có số/tài khoản/link/thương hiệu thật.
 - [ ] Bộ đánh giá ~20 cặp có nhãn, `labeled_by`, `dataset_version`; có chia tập phát triển/holdout; cặp positive viết **mù** (người viết không xem schema/trọng số) — ghi lại trong tài liệu.
-- [ ] `pnpm eval:run` in **ma trận nhầm lẫn** trên holdout ở `t_suspect`, số cặp `uncertain` bị loại, **baseline chỉ-khớp-định-danh**, và danh sách ca sai kèm nguyên nhân.
+- [ ] `npm run eval:run` in **ma trận nhầm lẫn** trên holdout ở `t_suspect`, số cặp `uncertain` bị loại, **baseline chỉ-khớp-định-danh**, và danh sách ca sai kèm nguyên nhân.
 - [ ] Không chỉnh trọng số/ngưỡng trên holdout.
-- [ ] `pnpm gap:report` xuất Markdown: hard_positive bị bỏ sót, hard_negative bị gộp nhầm, trường hay `unknown`. Báo cáo nêu rõ "nhãn do nhóm tự gán; không đại diện cho thực tế".
+- [ ] `npm run gap:report` xuất Markdown: hard_positive bị bỏ sót, hard_negative bị gộp nhầm, trường hay `unknown`. Báo cáo nêu rõ "nhãn do nhóm tự gán; không đại diện cho thực tế".
 - [ ] Không có thao tác nào nhắm vào hệ thống thật của MoMo hay bên thứ ba.
 
 ## 6. P1 (nếu làm)
 
-**Practice-lite (W14)**
+Thứ tự ưu tiên đã chốt: **W14 – Staff Security Training trước W15 – Lookup-lite**. W15 chỉ được thực hiện nếu W14 hoàn tất, P0 vẫn đạt và còn đủ thời gian; các tiêu chí P1 không được dùng để trì hoãn hoặc hạ tiêu chuẩn P0.
+
+**Staff Security Training – Practice-lite (W14)**
 - [ ] Một buổi luyện tập hoạt động với persona synthetic; banner "Mô phỏng phục vụ huấn luyện" hiển thị.
 - [ ] Tổng kết dựa trên danh sách dấu hiệu có sẵn của kịch bản, không bịa số hotline/quy trình.
 - [ ] Không sinh link/số thật, không đề cập thương hiệu thật; có kịch bản dự phòng khi LLM từ chối/lỗi.
@@ -75,7 +81,7 @@
 
 ## 8. Chất lượng mã
 
-- [ ] `typecheck`, `lint`, `test` qua.
+- [ ] `npm run typecheck`, `npm run lint`, `npm run test` qua.
 - [ ] Mọi lời gọi LLM đi qua `src/lib/ai/adapter.ts`.
 - [ ] Smoke test đầu-cuối (Playwright hoặc kịch bản thủ công có ghi lại) qua trên bản deploy.
 

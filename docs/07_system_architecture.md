@@ -9,7 +9,10 @@ Kiến trúc mục tiêu là **modular monolith**: một codebase **Next.js (App
 - Đã có khung Next.js, Route Handlers, các module `src/lib/*`, Drizzle schema/client, trang report/analyst/practice/lookup và bộ test Vitest.
 - `src/lib/ai/adapter.ts` hiện vẫn trả `degraded`; chưa tích hợp gọi Gemini thật.
 - `src/lib/sim/variants.ts` hiện trả mảng rỗng; `src/lib/sim/persona.ts` là stub.
-- Một số Route Handler (đặc biệt tạo/cập nhật case, practice, lookup) chưa thực hiện đầy đủ nghiệp vụ và persistence.
+- `POST /api/cases` hiện chỉ sinh UUID, access token và ghi audit; chưa lưu case, chưa lưu access token và chưa chạy pipeline xử lý. `PATCH /api/cases/:id` hiện chỉ trả success; chưa cập nhật dữ liệu.
+- `GET /api/cases/:id` hiện chưa kiểm tra session analyst hoặc access token reporter trước khi trả dữ liệu.
+- `POST /api/practice` hiện chỉ echo nội dung người dùng; `POST /api/lookup` hiện luôn trả `no_confirmed_match`; cả hai chưa thực hiện nghiệp vụ W14/W15.
+- `src/lib/auth/session.ts` hiện dùng chuỗi cookie cố định có tiền tố `valid_analyst_`, chưa ký/xác minh chữ ký bằng `SESSION_SECRET`. Không xem đây là auth an toàn để deploy công khai.
 - Chưa có bằng chứng trong repo để kết luận deployment công khai, Supabase production hay kết quả spike W1 đã hoàn tất.
 
 Vì vậy, sơ đồ dưới đây mô tả ranh giới kiến trúc cần đạt; trạng thái triển khai phải được xác nhận riêng bằng smoke test và acceptance criteria.
@@ -105,7 +108,7 @@ project/
 
 **Matching.** Hàm thuần xác định, test bằng Vitest.
 
-**Auth.** Một tài khoản analyst demo; cookie phiên có chữ ký (httpOnly, secure). Reporter không cần đăng nhập nhưng phải dùng access token ngẫu nhiên để truy cập lại đúng ca của mình. Hai vai trong session: `analyst`, `anonymous`. Tên biến môi trường và hợp đồng session theo `docs/development/CONTRACT.md`; không tự tạo biến thứ chín.
+**Auth (thiết kế mục tiêu).** Một tài khoản analyst demo; cookie phiên phải được ký/xác minh bằng secret (httpOnly, secure ở production). Reporter không cần đăng nhập nhưng phải dùng access token ngẫu nhiên đã lưu an toàn và được kiểm tra khi truy cập lại đúng ca. Hai vai trong session: `analyst`, `anonymous`. **Hiện trạng:** `src/lib/auth/session.ts` đang dùng token cố định, chưa ký; route GET chi tiết ca cũng chưa kiểm tra quyền. Đây là khoảng trống bảo mật cần khắc phục trước deploy công khai. Tên biến môi trường và hợp đồng session theo `docs/development/CONTRACT.md`; không tự tạo biến thứ chín.
 
 **Rate limit.** Bảng `rate_limits` theo (hash IP, giờ); không dựa vào bộ nhớ tiến trình (serverless không giữ trạng thái).
 
@@ -115,16 +118,16 @@ project/
 
 | Method | Route | Vai | Mô tả |
 |---|---|---|---|
-| POST | `/api/cases` | anonymous | Tạo ca (văn bản/ảnh) |
-| GET | `/api/cases/:id` | anonymous (chỉ ca vừa tạo, token) / analyst | Trạng thái, trường đã trích |
-| PATCH | `/api/cases/:id` | anonymous (xác nhận) / analyst | Sửa/xác nhận trường, owner, trạng thái |
+| POST | `/api/cases` | anonymous | **Mục tiêu:** tạo ca (văn bản/ảnh synthetic), lưu và khởi chạy pipeline. **Hiện tại:** chỉ sinh ID/token và ghi audit, chưa persistence. |
+| GET | `/api/cases/:id` | anonymous (chỉ ca vừa tạo, token) / analyst | **Mục tiêu:** trả trạng thái/trường đã trích sau khi xác thực quyền. **Hiện tại:** chưa kiểm tra session/access token. |
+| PATCH | `/api/cases/:id` | anonymous (xác nhận) / analyst | **Mục tiêu:** sửa/xác nhận trường, owner, trạng thái. **Hiện tại:** chỉ trả success, chưa persistence. |
 | GET | `/api/cases` | analyst | Hàng đợi |
 | GET | `/api/cases/:id/links` | analyst | Ứng viên liên kết + giải thích |
 | POST | `/api/cases/:id/links` | analyst | `confirm` / `reject` / `remove` + lý do |
 | POST | `/api/cases/:id/packages` | analyst | Tạo bản nháp gói đề nghị |
 | PATCH | `/api/cases/:id/packages/:pid` | analyst | `reviewed` / `exported` |
-| POST | `/api/practice` | anonymous | Một lượt hội thoại luyện tập (P1/W14); giới hạn số lượt, chỉ synthetic |
-| POST | `/api/lookup` | anonymous | Tra cứu chính xác chỉ báo `lookup_eligible` (P1/W15); không gọi LLM |
+| POST | `/api/practice` | anonymous | **Mục tiêu:** một lượt hội thoại luyện tập (P1/W14), giới hạn lượt, chỉ synthetic. **Hiện tại:** echo message, chưa có persona/scoring. |
+| POST | `/api/lookup` | anonymous | **Mục tiêu:** tra cứu chính xác chỉ báo `lookup_eligible` (P1/W15), không gọi LLM. **Hiện tại:** luôn trả `no_confirmed_match`, chưa query DB. |
 | GET | `/api/health` | — | Kiểm tra DB |
 
 Mọi route ghi audit event cho hành động quan trọng và áp rate limit cho các route gọi AI.
@@ -153,9 +156,11 @@ Mọi route ghi audit event cho hành động quan trọng và áp rate limit ch
 | Next.js UI/API | Một ứng dụng App Router | Có trang và Route Handler; từng luồng cần kiểm tra acceptance riêng |
 | Database | Supabase Postgres + Drizzle | Có client/schema/query modules; chưa xác nhận DB production qua repo |
 | AI | Gemini qua `generateStructured` | Adapter hiện degraded stub, chưa gọi provider thật |
-| Matching | Normalize/retrieve/score xác định + LLM compare | Có các module; cần kiểm tra pipeline end-to-end và persistence |
+| Matching | Normalize/retrieve/score xác định + LLM compare | Có module; chưa có bằng chứng pipeline end-to-end/persistence hoàn chỉnh |
+| Case API | CRUD và pipeline xử lý | POST chưa lưu case; GET detail thiếu kiểm tra quyền; PATCH chưa cập nhật |
+| Auth | Cookie analyst và access token reporter | Cookie hiện là chuỗi cố định, chưa ký; reporter token chưa được kiểm tra ở route detail |
 | Simulator | Scenario, variants, persona | Scenario có; variant generator và persona hiện là stub |
-| Practice / Lookup | W14/W15 P1 | Route tồn tại nhưng hiện chưa hoàn thiện nghiệp vụ |
-| Evaluation | Script + file kết quả | Script còn stub; không có bằng chứng ghi `eval_runs` vào DB |
+| Practice / Lookup | W14/W15 P1 | Practice đang echo message; lookup đang trả kết quả mặc định |
+| Evaluation | Script + file kết quả | `eval-run.ts` và `gap-report.ts` còn stub; không có bằng chứng ghi `eval_runs` vào DB |
 
 Khi cập nhật kiến trúc, giữ nguyên nguyên tắc: Route Handler mỏng; logic nghiệp vụ ở `src/lib/*`; truy cập DB trong `src/lib/db/**`; AI chỉ gọi qua adapter; không thêm dịch vụ hạ tầng nếu MVP chưa chứng minh cần thiết.

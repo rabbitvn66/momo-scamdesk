@@ -16,7 +16,7 @@
 | **Tổng bắt buộc** | **83** |
 | Còn lại cho P1 (W14, W15) | ~7 |
 
-Chỉ một trong hai việc P1 có thể kịp một cách thoải mái. Nếu P0 chưa ổn đến 30/11, **cắt hết P1**.
+Chỉ một trong hai việc P1 có thể kịp một cách thoải mái. Ưu tiên đã chốt: **W14 – Staff Security Training trước W15 – Lookup-lite**. Chỉ bắt đầu W15 nếu W14 đã hoàn tất, P0 vẫn ổn định và còn đủ thời gian thực tế; không đảo thứ tự nếu chưa có quyết định mới của nhóm. Nếu P0 chưa ổn đến 30/11, **cắt hết P1**.
 
 ## 2. Việc bắt buộc (P0)
 
@@ -40,11 +40,11 @@ Mỗi việc có tiêu chí **"xong khi"**.
 
 ## 3. Việc P1 (chỉ làm khi P0 ổn định)
 
-Thứ tự mặc định: **W14 trước, W15 sau**, hoặc đảo nếu nhóm đồng ý.
+Thứ tự đã chốt: **W14 – Staff Security Training trước; W15 – Lookup-lite sau**. W15 là phần có thể cắt, không được làm ảnh hưởng P0 hoặc W14.
 
 | ID | Việc | Giờ | Xong khi |
 |---|---|---|---|
-| W14 | Practice-lite: chat với persona mô phỏng + tổng kết dấu hiệu | 5 | Một buổi ≤ N lượt; banner mô phỏng; tổng kết dựa trên danh sách dấu hiệu có sẵn; có kịch bản dự phòng khi LLM từ chối/lỗi |
+| W14 | Staff Security Training – practice-lite: chat với persona mô phỏng + tổng kết dấu hiệu | 5 | Một buổi ≤ N lượt; banner mô phỏng; tổng kết dựa trên danh sách dấu hiệu có sẵn; có kịch bản dự phòng khi LLM từ chối/lỗi |
 | W15 | Lookup-lite: endpoint + panel, tra cứu chính xác chỉ báo `lookup_eligible`, không LLM | 3 | Trả `known_confirmed_indicator` / `no_confirmed_match` / `temporarily_unavailable`; rate limit; không lộ thông tin ca; có lưu ý "không có kết quả ≠ an toàn" |
 
 ## 4. Tài liệu nộp bài (bắt buộc)
@@ -65,8 +65,8 @@ Precheck đầy đủ và màn chuyển tiền mô phỏng · Radar crawler · b
 
 | Ngày | Mục tiêu |
 |---|---|
-| 23–24/11 | Chốt quyết định; W1–W3; **chốt schema Tactic Profile**; bắt đầu W12 (không phụ thuộc code) |
-| 25–28/11 | W4–W11 chạy song song theo 3 luồng; viết đề cương slide |
+| 23–24/11 | Mốc khởi động đã qua: chốt quyết định; W1–W3; **chốt schema Tactic Profile**; bắt đầu W12 (không phụ thuộc code). Nhóm phải đối chiếu trạng thái thực tế, không mặc định các việc đã hoàn thành. |
+| 25–28/11 | Giai đoạn đang diễn ra tại thời điểm rà soát 26/11: W4–W11 chạy song song theo 3 luồng; viết đề cương slide. Ưu tiên xử lý phần còn thiếu theo phụ thuộc, không coi lịch là bằng chứng hoàn thành. |
 | 29/11 | **Nối đầu-cuối lần 1 + smoke test** |
 | 30/11 | Xong W13; quyết định có làm P1 hay không (chỉ làm nếu smoke test qua) |
 | 01/12 | **Đóng băng tính năng**; quay video; hoàn thiện slide, A4, README |
