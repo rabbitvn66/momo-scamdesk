@@ -1,19 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/auth/session";
-import { getCasesList } from "@/lib/db/queries/cases";
+import crypto from "crypto";
+import { requireAnalyst } from "@/lib/auth/session";
+import { getCasesList, insertCase } from "@/lib/db/queries/cases";
+import { insertCaseFile } from "@/lib/db/queries/caseFiles";
+import { processCase } from "@/lib/cases/process";
+import { buildReporterReview } from "@/lib/cases/review";
+import { hashIp, checkRateLimit } from "@/lib/ratelimit";
+import { validateImageUpload, createUploadErrorResponse } from "@/lib/uploads/validate";
+import { createErrorResponse, createRateLimitResponse } from "@/lib/http/errors";
 import { audit } from "@/lib/audit";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const TEXT_MAX_CHARS = 5000;
 
 /**
  * @file route.ts (/api/cases)
- * @description 
- * - POST: Anonymous tạo ca mới (văn bản/ảnh synthetic) -> trả về id + access_token, status = 'processing'.
- * - GET: Analyst xem danh sách hàng đợi các ca.
+ * @description
+ * - POST: Anonymous tạo ca mới (văn bản và/hoặc ảnh synthetic) -> trả về id + access_token, status, review.
+ * - GET: Analyst xem danh sách ca trong hàng đợi sắp theo urgency_score DESC, created_at DESC.
  */
 
 export async function GET() {
-  const session = await getSession();
-  if (session.role !== "analyst") {
-    return NextResponse.json({ error: "Yêu cầu quyền truy cập của Analyst" }, { status: 403 });
+  const analystGuard = await requireAnalyst();
+  if (analystGuard instanceof NextResponse) {
+    return analystGuard;
   }
 
   const casesList = await getCasesList();
@@ -21,24 +33,123 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const newCaseId = crypto.randomUUID();
-    const accessToken = crypto.randomUUID();
+  // 1. Rate limiting theo IP
+  const clientIp =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip") ||
+    "127.0.0.1";
 
-    await audit({
-      actor: "reporter",
-      action: "create_case",
-      targetType: "case",
-      targetId: newCaseId,
-    });
-
-    return NextResponse.json({
-      id: newCaseId,
-      access_token: accessToken,
-      status: "processing",
-    });
-  } catch {
-    return NextResponse.json({ error: "Lỗi tạo ca" }, { status: 500 });
+  const ipHash = hashIp(clientIp);
+  const rateLimitResult = await checkRateLimit(`report:${ipHash}`);
+  if (!rateLimitResult.allowed) {
+    const retryAfter = Math.max(1, Math.ceil((rateLimitResult.resetAt.getTime() - Date.now()) / 1000));
+    return createRateLimitResponse(retryAfter);
   }
+
+  // 2. Parse form-data
+  let formData: FormData;
+  try {
+    formData = await req.formData();
+  } catch {
+    return createErrorResponse("invalid_input", "Dữ liệu gửi lên không đúng định dạng multipart/form-data");
+  }
+
+  const textEntry = formData.get("text");
+  const imageEntry = formData.get("image");
+
+  const rawText = typeof textEntry === "string" ? textEntry.trim() : "";
+  const hasText = rawText.length > 0;
+  const hasImage = imageEntry instanceof Blob && imageEntry.size > 0;
+
+  if (!hasText && !hasImage) {
+    return createErrorResponse("invalid_input", "Vui lòng cung cấp nội dung báo cáo dạng văn bản hoặc tệp ảnh đính kèm");
+  }
+
+  if (hasText && rawText.length > TEXT_MAX_CHARS) {
+    return createErrorResponse("invalid_input", `Nội dung văn bản vượt quá giới hạn cho phép (${TEXT_MAX_CHARS} ký tự)`);
+  }
+
+  // 3. Xử lý ảnh nếu có
+  let imageBuffer: Buffer | null = null;
+  let imageMime: string | null = null;
+  let imageSize = 0;
+
+  if (hasImage && imageEntry instanceof Blob) {
+    const arrayBuffer = await imageEntry.arrayBuffer();
+    imageBuffer = Buffer.from(arrayBuffer);
+    const declaredMime = imageEntry.type || undefined;
+
+    const validation = validateImageUpload({
+      declaredMime,
+      bytes: imageBuffer,
+    });
+
+    if (!validation.ok) {
+      return createUploadErrorResponse(validation);
+    }
+
+    imageMime = validation.mimeType;
+    imageSize = validation.sizeBytes;
+  }
+
+  // 4. Sinh access_token và lưu SHA-256 hash
+  const rawAccessToken = crypto.randomBytes(32).toString("base64url");
+  const hashedToken = crypto.createHash("sha256").update(rawAccessToken).digest("hex");
+
+  // 5. Lưu case vào DB
+  let newCaseId: string;
+  try {
+    newCaseId = await insertCase({
+      source: "reporter",
+      is_synthetic: true,
+      status: "processing",
+      raw_text: hasText ? rawText : undefined,
+      access_token: hashedToken,
+    });
+
+    if (imageBuffer && imageMime) {
+      const deleteAfter = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 giờ sau
+      await insertCaseFile({
+        case_id: newCaseId,
+        mime_type: imageMime,
+        size_bytes: imageSize,
+        data: imageBuffer,
+        delete_after: deleteAfter,
+      });
+    }
+  } catch (error) {
+    console.error("[Create Case DB Error]:", error);
+    return createErrorResponse("db_unavailable", "Không thể lưu hồ sơ ca vào cơ sở dữ liệu");
+  }
+
+  // 6. Ghi nhật ký audit
+  const inputType = hasText && hasImage ? "text+image" : hasImage ? "image" : "text";
+  await audit({
+    actor: "reporter",
+    action: "create_case",
+    targetType: "case",
+    targetId: newCaseId,
+    detail: { inputType },
+  });
+
+  // 7. Chạy xử lý trích xuất AI
+  try {
+    await processCase(newCaseId);
+  } catch (err) {
+    console.error("[ProcessCase Error]:", err);
+    // processCase có cơ chế degraded nội bộ, không throw
+  }
+
+  // 8. Tạo review object cho reporter
+  const review = await buildReporterReview(newCaseId);
+
+  return NextResponse.json(
+    {
+      id: newCaseId,
+      access_token: rawAccessToken, // Chỉ trả về 1 lần duy nhất lúc tạo
+      status: review.status,
+      review,
+    },
+    { status: 201 }
+  );
 }
