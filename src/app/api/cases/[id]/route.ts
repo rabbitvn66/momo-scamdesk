@@ -25,6 +25,7 @@ import { CASE_STATUSES, CASE_OUTCOMES, ENTITY_TYPES } from "@/lib/db/schema";
 import type { CaseStatus } from "@/lib/db/schema";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 /**
  * Thẩm tra token của reporter:

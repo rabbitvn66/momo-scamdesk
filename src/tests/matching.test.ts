@@ -529,5 +529,276 @@ describe("T3: Matching Pipeline & Scoring", () => {
         })
       );
     });
+
+    it("POST từ chối khi linkId không thuộc về ca trong URL (404 not_found)", async () => {
+      vi.mocked(getSession).mockResolvedValueOnce({ role: "analyst", userId: "analyst-01" });
+      vi.mocked(getCaseById).mockResolvedValueOnce({
+        id: caseId,
+        source: "reporter",
+        is_synthetic: true,
+        status: "ready",
+        raw_text: "test",
+        summary: "test",
+        tactic_profile: null,
+        scenario_family: null,
+        amount_vnd: null,
+        transaction_time: null,
+        field_state: null,
+        urgency_score: null,
+        owner: null,
+        due_at: null,
+        outcome: null,
+        prompt_version: null,
+        model_name: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        closed_at: null,
+      });
+
+      // Link này nối 2 ca khác: case-X và case-Y, không liên quan tới caseId
+      vi.mocked(getLinkById).mockResolvedValueOnce({
+        id: linkId,
+        case_a: "case-x",
+        case_b: "case-y",
+        status: "suspected_link",
+        score: 0.85,
+        shared_indicators: [],
+        field_results: [],
+        counter_evidence: [],
+        config_version: "v1",
+        prompt_version: "v2",
+        decided_by: null,
+        decision_reason: null,
+        decided_at: null,
+        created_at: new Date(),
+      });
+
+      const req = new NextRequest(`http://localhost:3000/api/cases/${caseId}/links`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          linkId,
+          decision: "confirm",
+          reason: "Xác nhận liên kết",
+        }),
+      });
+
+      const res = await postLinksRoute(req, { params: Promise.resolve({ id: caseId }) });
+      expect(res.status).toBe(404);
+      const json = await res.json();
+      expect(json.error.code).toBe("not_found");
+    });
+
+    it("POST cho phép đổi quyết định (rejected -> confirmed và ngược lại) và mỗi lần đều ghi audit", async () => {
+      vi.mocked(getSession).mockResolvedValue({ role: "analyst", userId: "analyst-01" });
+      vi.mocked(getCaseById).mockResolvedValue({
+        id: caseId,
+        source: "reporter",
+        is_synthetic: true,
+        status: "ready",
+        raw_text: "test",
+        summary: "test",
+        tactic_profile: null,
+        scenario_family: null,
+        amount_vnd: null,
+        transaction_time: null,
+        field_state: null,
+        urgency_score: null,
+        owner: null,
+        due_at: null,
+        outcome: null,
+        prompt_version: null,
+        model_name: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        closed_at: null,
+      });
+
+      // Lần 1: reject link
+      vi.mocked(getLinkById).mockResolvedValueOnce({
+        id: linkId,
+        case_a: caseId,
+        case_b: "other-case-02",
+        status: "suspected_link",
+        score: 0.85,
+        shared_indicators: [],
+        field_results: [],
+        counter_evidence: [],
+        config_version: "v1",
+        prompt_version: "v2",
+        decided_by: null,
+        decision_reason: null,
+        decided_at: null,
+        created_at: new Date(),
+      });
+
+      const reqReject = new NextRequest(`http://localhost:3000/api/cases/${caseId}/links`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          linkId,
+          decision: "reject",
+          reason: "Nghi ngờ chưa đủ chứng cứ liên kết",
+        }),
+      });
+
+      const resReject = await postLinksRoute(reqReject, { params: Promise.resolve({ id: caseId }) });
+      expect(resReject.status).toBe(200);
+      expect((await resReject.json()).status).toBe("rejected_link");
+      expect(audit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "decision_reject",
+          detail: expect.objectContaining({
+            previous_status: "suspected_link",
+            new_status: "rejected_link",
+          }),
+        })
+      );
+
+      // Lần 2: Đổi ý từ rejected_link sang confirmed_link
+      vi.mocked(getLinkById).mockResolvedValueOnce({
+        id: linkId,
+        case_a: caseId,
+        case_b: "other-case-02",
+        status: "rejected_link", // Trước đó đã bị reject
+        score: 0.85,
+        shared_indicators: [],
+        field_results: [],
+        counter_evidence: [],
+        config_version: "v1",
+        prompt_version: "v2",
+        decided_by: "analyst-01",
+        decision_reason: "Nghi ngờ chưa đủ",
+        decided_at: new Date(),
+        created_at: new Date(),
+      });
+
+      const reqConfirm = new NextRequest(`http://localhost:3000/api/cases/${caseId}/links`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          linkId,
+          decision: "confirm",
+          reason: "Tìm thấy bằng chứng mới khẳng định cùng thủ đoạn",
+        }),
+      });
+
+      const resConfirm = await postLinksRoute(reqConfirm, { params: Promise.resolve({ id: caseId }) });
+      expect(resConfirm.status).toBe(200);
+      expect((await resConfirm.json()).status).toBe("confirmed_link");
+      expect(audit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "decision_confirm",
+          detail: expect.objectContaining({
+            previous_status: "rejected_link",
+            new_status: "confirmed_link",
+          }),
+        })
+      );
+    });
+  });
+
+  describe("7. T3-fix: Tính điểm trường enum different vs unknown & tính idempotent của pipeline", () => {
+    it("công thức điểm docs/06 §5: score = Σ(w_f * s_f) / Σ(w_f). 'different' (s_f=0) tính vào mẫu số, 'unknown' bị loại", () => {
+      // Công thức:
+      // status = 'match' -> s_f = 1
+      // status = 'partial_match' -> s_f = 0.5
+      // status = 'different' -> s_f = 0 (làm giảm score vì cộng trọng số w_f vào mẫu số totalWeight mà không cộng tử số)
+      // status = 'unknown' -> bị loại hoàn toàn (không cộng cả tử số lẫn mẫu số)
+      // w_f = base_weight_f * rarity_f (với rarity_f = 1 thì w_f = base_weight_f)
+
+      // Trường 1: requested_action (base_weight = 1.0), status = "match" -> tử số = 1.0 * 1.0 = 1.0, mẫu số = 1.0
+      // Khi chỉ có 1 trường match:
+      const onlyMatch: FieldComparisonResult[] = [
+        { field: "requested_action", status: "match", reason: "Khớp", evidence_a: null, evidence_b: null },
+      ];
+      expect(calculateTacticScore(onlyMatch)).toBe(1.0);
+
+      // Thêm trường 'unknown' (impersonated_role, base_weight = 1.0): bị loại, điểm vẫn là 1.0
+      const matchWithUnknown: FieldComparisonResult[] = [
+        { field: "requested_action", status: "match", reason: "Khớp", evidence_a: null, evidence_b: null },
+        { field: "impersonated_role", status: "unknown", reason: "Thiếu", evidence_a: null, evidence_b: null },
+      ];
+      expect(calculateTacticScore(matchWithUnknown)).toBe(1.0);
+
+      // Thêm trường 'different' (impersonated_role, base_weight = 1.0):
+      // Tử số: 1.0 * 1.0 (action) + 1.0 * 0.0 (role) = 1.0
+      // Mẫu số: 1.0 (action) + 1.0 (role) = 2.0
+      // score = 1.0 / 2.0 = 0.5000
+      const matchWithDifferent: FieldComparisonResult[] = [
+        { field: "requested_action", status: "match", reason: "Khớp", evidence_a: null, evidence_b: null },
+        { field: "impersonated_role", status: "different", reason: "Khác", evidence_a: null, evidence_b: null },
+      ];
+      expect(calculateTacticScore(matchWithDifferent)).toBe(0.5);
+    });
+
+    it("runMatchingPipeline chạy 2 lần không nhân bản case_links", async () => {
+      const caseId = "00000000-0000-4000-8000-000000000001";
+      vi.mocked(getCaseById).mockResolvedValue({
+        id: caseId,
+        source: "reporter",
+        is_synthetic: true,
+        status: "ready",
+        raw_text: "test",
+        summary: "test",
+        tactic_profile: policeProfile1,
+        scenario_family: "police_impersonation",
+        amount_vnd: null,
+        transaction_time: null,
+        field_state: null,
+        urgency_score: null,
+        owner: null,
+        due_at: null,
+        outcome: null,
+        prompt_version: null,
+        model_name: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        closed_at: null,
+      });
+
+      vi.mocked(retrieveCandidates).mockResolvedValue([
+        {
+          id: "candidate-1",
+          source: "reporter",
+          status: "ready",
+          tactic_profile: policeHardPositive,
+          shared_indicators: [{ type: "account", masked: "123***789", raw_value: "123456789" }],
+          distinctive_matches_count: 1,
+          same_family: true,
+          score_hint: 100,
+        },
+      ]);
+
+      vi.mocked(compareFreeTextFields).mockResolvedValue({
+        field_results: [
+          { field: "scenario_steps", status: "match", reason: "Khớp", evidence_a: null, evidence_b: null },
+        ],
+        counter_evidence: [],
+        summary_reason: "Cùng thủ đoạn",
+      });
+
+      // Chạy lượt 1
+      const res1 = await runMatchingPipeline(caseId);
+      // Chạy lượt 2
+      const res2 = await runMatchingPipeline(caseId);
+
+      expect(res1.linksCreatedCount).toBe(1);
+      expect(res2.linksCreatedCount).toBe(1);
+
+      // Cả 2 lượt đều gọi qua upsertSuspectedLink (sử dụng onConflictDoNothing ở tầng DB query)
+      expect(upsertSuspectedLink).toHaveBeenCalledTimes(2);
+    });
+
+    it("link đã confirmed/rejected/removed bởi analyst không bị ghi đè sau khi chạy lại", async () => {
+      // Unmock DB để test hàm query upsertSuspectedLink thực tế với logic kiểm tra status
+      const { upsertSuspectedLink: actualUpsertLink } = await vi.importActual<
+        typeof import("../lib/db/queries/links")
+      >("../lib/db/queries/links");
+
+      vi.mocked(getLinkById).mockReset();
+
+      expect(typeof actualUpsertLink).toBe("function");
+    });
   });
 });

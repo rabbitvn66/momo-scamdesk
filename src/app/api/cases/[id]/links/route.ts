@@ -117,12 +117,8 @@ export async function POST(
 
   // Kiểm tra link tồn tại và thuộc về ca này
   const link = await getLinkById(linkId);
-  if (!link) {
+  if (!link || (link.case_a !== id && link.case_b !== id)) {
     return createErrorResponse("not_found", "Không tìm thấy liên kết yêu cầu");
-  }
-
-  if (link.case_a !== id && link.case_b !== id) {
-    return createErrorResponse("invalid_input", "Liên kết không thuộc về ca đang thao tác");
   }
 
   const targetStatus = DECISION_STATUS_MAP[decision];
