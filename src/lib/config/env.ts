@@ -21,6 +21,43 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
+const sessionSecretSchema = z.string().min(32, "SESSION_SECRET phải có độ dài tối thiểu 32 ký tự");
+
+/**
+ * Đọc riêng SESSION_SECRET mà không yêu cầu các biến môi trường khác.
+ */
+export function getSessionSecret(source: Record<string, string | undefined> = process.env): string {
+  const secret = source.SESSION_SECRET;
+  const parsed = sessionSecretSchema.safeParse(secret);
+  if (!parsed.success) {
+    throw new Error(`Cấu hình SESSION_SECRET không hợp lệ: [${parsed.error.issues[0]?.message}]`);
+  }
+  return parsed.data;
+}
+
+const authEnvSchema = z.object({
+  SESSION_SECRET: sessionSecretSchema,
+  ANALYST_DEMO_EMAIL: z.string().min(1, "Thiếu ANALYST_DEMO_EMAIL"),
+  ANALYST_DEMO_PASSWORD: z.string().min(8, "ANALYST_DEMO_PASSWORD tối thiểu 8 ký tự"),
+});
+
+export type AuthEnv = z.infer<typeof authEnvSchema>;
+
+/**
+ * Đọc chỉ các biến môi trường phục vụ xác thực người dùng.
+ * Không phụ thuộc vào DATABASE_URL hay GEMINI_*.
+ */
+export function getAuthEnv(source: Record<string, string | undefined> = process.env): AuthEnv {
+  const parsed = authEnvSchema.safeParse(source);
+  if (!parsed.success) {
+    const errorDetails = parsed.error.issues
+      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+      .join(", ");
+    throw new Error(`Cấu hình biến môi trường Auth không hợp lệ: [${errorDetails}]`);
+  }
+  return parsed.data;
+}
+
 /**
  * Đọc và validate biến môi trường khi được gọi (lazy evaluation).
  * Ném lỗi nếu biến môi trường không hợp lệ khi chạy thực tế.

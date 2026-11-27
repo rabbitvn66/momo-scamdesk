@@ -1,26 +1,63 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import crypto from "crypto";
 import { setAnalystSession } from "@/lib/auth/session";
+import { getAuthEnv } from "@/lib/config/env";
+import { createErrorResponse } from "@/lib/http/errors";
+
+export const runtime = "nodejs";
 
 /**
  * @file route.ts (/api/auth/login)
- * @description Xử lý đăng nhập Analyst demo và đặt cookie phiên (W3).
+ * @description Xử lý đăng nhập Analyst demo bằng constant-time comparison và đặt cookie JWT.
  */
+
+const loginSchema = z.object({
+  email: z.string().min(1, "Email không được để trống"),
+  password: z.string().min(1, "Mật khẩu không được để trống"),
+});
+
+/**
+ * So sánh chuỗi an toàn thời gian hằng (timing-safe equal)
+ */
+function safeCompare(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) {
+    // Để tránh rò rỉ độ dài qua thời gian thực thi, vẫn thực hiện so sánh giả lập
+    crypto.timingSafeEqual(bufA, bufA);
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 export async function POST(req: NextRequest) {
   try {
-    const { password } = await req.json();
-    const correctPassword = process.env.ANALYST_PASSWORD;
-    if (!correctPassword) {
-      return NextResponse.json({ error: "Server chưa cấu hình ANALYST_PASSWORD" }, { status: 500 });
+    const body = await req.json();
+    const parsed = loginSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return createErrorResponse("invalid_input", "Dữ liệu đăng nhập không hợp lệ");
     }
 
-    if (password === correctPassword) {
-      await setAnalystSession();
-      return NextResponse.json({ success: true, message: "Đăng nhập thành công" });
+    const { email, password } = parsed.data;
+    const authEnv = getAuthEnv();
+
+    const isEmailValid = safeCompare(email.trim().toLowerCase(), authEnv.ANALYST_DEMO_EMAIL.trim().toLowerCase());
+    const isPasswordValid = safeCompare(password, authEnv.ANALYST_DEMO_PASSWORD);
+
+    // Không tiết lộ trường nào sai
+    if (!isEmailValid || !isPasswordValid) {
+      return createErrorResponse("unauthorized", "Email hoặc mật khẩu không chính xác");
     }
 
-    return NextResponse.json({ success: false, message: "Mật khẩu không chính xác" }, { status: 401 });
-  } catch {
-    return NextResponse.json({ success: false, message: "Lỗi xử lý yêu cầu" }, { status: 400 });
+    await setAnalystSession("demo-analyst-01");
+    return NextResponse.json({
+      success: true,
+      message: "Đăng nhập thành công",
+    });
+  } catch (error) {
+    console.error("[Login Error]:", error);
+    return createErrorResponse("degraded", "Lỗi xử lý yêu cầu đăng nhập");
   }
 }
