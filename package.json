@@ -19,8 +19,7 @@
     "eval:run": "tsx --env-file=.env.local scripts/eval-run.ts",
     "gap:report": "tsx --env-file=.env.local scripts/gap-report.ts",
     "cleanup:files": "tsx --env-file=.env.local scripts/cleanup-files.ts",
-    "spike:gemini": "tsx --env-file=.env.local scripts/spike-gemini.ts",
-    "spike:fixtures": "tsx scripts/create-spike-fixtures.ts"
+    "spike:gemini": "tsx --env-file=.env.local scripts/spike-gemini.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

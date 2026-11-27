@@ -1,48 +1,66 @@
 /**
- * scripts/spike-gemini.ts — T6 Spike: Đo hiệu năng Gemini API
+ * scripts/spike-gemini.ts — TASK T6: Đo hiệu năng Gemini API (Spike)
  *
  * Chạy: npm run spike:gemini
+ * (Tương đương: tsx --env-file=.env.local scripts/spike-gemini.ts)
  *
- * Phép đo:
- *   (a) Văn bản ngắn → JSON structured output
- *   (b) Ảnh + văn bản → JSON extraction
- *   (c) Ảnh chỉ đọc số tài khoản / số tiền / thời gian
- *
- * Mỗi phép đo chạy 3 lần liên tiếp.
- * In bảng tóm tắt min / avg / max và loại lỗi.
- *
- * KHÔNG import file này vào src/.
- * KHÔNG đọc / in nội dung .env.local.
- * KHÔNG hardcode API key.
+ * Yêu cầu:
+ *   - Yêu cầu cả GEMINI_API_KEY và GEMINI_MODEL (không có giá trị mặc định cho model).
+ *   - Thiếu biến nào in thông báo rõ và thoát mã khác 0.
+ *   - Không đọc, in hoặc sao chép nội dung .env.local.
+ *   - 3 phép đo, mỗi phép 3 lần liên tiếp:
+ *       (a) Văn bản ngắn → JSON structured output
+ *       (b) Ảnh + văn bản → JSON extraction
+ *       (c) Ảnh → đọc số tài khoản / số tiền / thời gian
+ *   - Ghi nhận thời gian phản hồi và trạng thái parse JSON cho từng lần.
+ *   - Phân loại lỗi: 429, 503, timeout, parse_error và lỗi khác.
+ *   - Che mọi chuỗi có dạng API key trong thông báo lỗi.
+ *   - Bảng tóm tắt min / avg / max và số lỗi theo loại.
+ *   - Không in toàn văn response.
+ *   - Không import vào src/.
  */
 
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 
 // ---------------------------------------------------------------------------
-// 1. Validate env vars TRƯỚC khi import SDK (tránh SDK crash trước khi báo lỗi)
+// 1. Kiểm tra biến môi trường (không có default value, không đọc file .env)
 // ---------------------------------------------------------------------------
 const GEMINI_API_KEY = process.env["GEMINI_API_KEY"];
-const GEMINI_MODEL = process.env["GEMINI_MODEL"] ?? "gemini-1.5-flash";
+const GEMINI_MODEL = process.env["GEMINI_MODEL"];
 
+let hasEnvError = false;
 if (!GEMINI_API_KEY) {
+  console.error("❌ Thiếu biến môi trường GEMINI_API_KEY.");
+  hasEnvError = true;
+}
+if (!GEMINI_MODEL) {
+  console.error("❌ Thiếu biến môi trường GEMINI_MODEL.");
+  hasEnvError = true;
+}
+if (hasEnvError || !GEMINI_API_KEY || !GEMINI_MODEL) {
   console.error(
-    "❌ Thiếu biến môi trường GEMINI_API_KEY.\n" +
-      "   Chạy với: tsx --env-file=.env.local scripts/spike-gemini.ts",
+    "   Vui lòng cung cấp cả GEMINI_API_KEY và GEMINI_MODEL (ví dụ: qua .env.local).\n" +
+      "   Chạy: npm run spike:gemini",
   );
   process.exit(1);
 }
 
+// Type narrowing cho TypeScript strict
+const MODEL_NAME: string = GEMINI_MODEL;
+const API_KEY: string = GEMINI_API_KEY;
+
 // ---------------------------------------------------------------------------
-// 2. Import SDK (đã xác nhận @google/genai v3.6.1 có export này)
+// 2. Import SDK chính thức @google/genai (v3.6.1)
 // ---------------------------------------------------------------------------
 import { GoogleGenAI, createPartFromBase64 } from "@google/genai";
 
 // ---------------------------------------------------------------------------
-// 3. Helpers
+// 3. Helpers: che API key & phân loại lỗi
 // ---------------------------------------------------------------------------
 
-/** Che chuỗi dài ≥ 20 ký tự trông như API key khỏi thông điệp lỗi */
+/** Che chuỗi dài ≥ 20 ký tự trông giống API key khỏi thông điệp lỗi */
 function redactKey(msg: string): string {
   return msg.replace(/[A-Za-z0-9_-]{20,}/g, "[REDACTED]");
 }
@@ -60,83 +78,113 @@ function extractHttpStatus(err: unknown): number | null {
   return null;
 }
 
-/** Phân loại lỗi thành nhãn ngắn gọn */
-function classifyError(err: unknown): string {
+/** Phân loại lỗi theo tiêu chuẩn TASK T6 */
+function classifyError(err: unknown): { code: string; message: string } {
   const status = extractHttpStatus(err);
-  if (status === 429) return "rate_limited(429)";
-  if (status === 503) return "unavailable(503)";
-  if (status !== null) return `http_${status}`;
-  if (err instanceof Error) {
-    if (err.message.includes("timeout")) return "timeout";
-    if (err.message.includes("parse") || err.message.includes("JSON"))
-      return "parse_error";
-    return `error:${redactKey(err.message.slice(0, 60))}`;
+  if (status === 429) {
+    return { code: "429 (rate limited)", message: "HTTP 429 Too Many Requests" };
   }
-  return "unknown";
+  if (status === 503) {
+    return { code: "503 (unavailable)", message: "HTTP 503 Service Unavailable" };
+  }
+  if (status !== null) {
+    return { code: `http_${status}`, message: `HTTP ${status}` };
+  }
+  if (err instanceof Error) {
+    const msg = err.message.toLowerCase();
+    if (msg.includes("timeout") || msg.includes("deadline")) {
+      return { code: "timeout", message: "Request timed out" };
+    }
+    if (msg.includes("json") || msg.includes("parse") || msg.includes("syntaxerror")) {
+      return { code: "parse_error", message: redactKey(err.message.slice(0, 80)) };
+    }
+    return { code: "other_error", message: redactKey(err.message.slice(0, 80)) };
+  }
+  return { code: "unknown_error", message: "Unknown error occurred" };
 }
 
-interface RunResult {
+// ---------------------------------------------------------------------------
+// 4. Kết quả & đo lường
+// ---------------------------------------------------------------------------
+interface SingleRunResult {
+  runIndex: number;
   durationMs: number;
-  ok: boolean;
-  errorLabel?: string;
+  callOk: boolean;
+  parseOk: boolean;
+  errorCode?: string;
+  errorMessage?: string;
 }
 
-async function timedRun(fn: () => Promise<void>): Promise<RunResult> {
+async function executeSingleRun(
+  runIndex: number,
+  taskFn: () => Promise<void>,
+): Promise<SingleRunResult> {
   const start = Date.now();
   try {
-    await fn();
-    return { durationMs: Date.now() - start, ok: true };
-  } catch (err) {
+    await taskFn();
+    const durationMs = Date.now() - start;
     return {
-      durationMs: Date.now() - start,
-      ok: false,
-      errorLabel: classifyError(err),
+      runIndex,
+      durationMs,
+      callOk: true,
+      parseOk: true,
+    };
+  } catch (err) {
+    const durationMs = Date.now() - start;
+    const classified = classifyError(err);
+    const isParseErr = classified.code === "parse_error";
+    return {
+      runIndex,
+      durationMs,
+      callOk: !isParseErr,
+      parseOk: false,
+      errorCode: classified.code,
+      errorMessage: classified.message,
     };
   }
 }
 
-function summarize(label: string, results: RunResult[]): void {
-  const durations = results.map((r) => r.durationMs);
-  const errors = results.filter((r) => !r.ok);
+function summarizeResults(label: string, runs: SingleRunResult[]): void {
+  const durations = runs.map((r) => r.durationMs);
   const min = Math.min(...durations);
   const max = Math.max(...durations);
   const avg = Math.round(durations.reduce((a, b) => a + b, 0) / durations.length);
 
-  const errorSummary =
-    errors.length === 0
-      ? "—"
-      : errors.map((e) => e.errorLabel ?? "unknown").join(", ");
+  const errorCounts = new Map<string, number>();
+  let totalErrors = 0;
+  for (const r of runs) {
+    if (!r.callOk || !r.parseOk) {
+      totalErrors++;
+      const code = r.errorCode ?? "unknown";
+      errorCounts.set(code, (errorCounts.get(code) ?? 0) + 1);
+    }
+  }
+
+  const errorBreakdown =
+    totalErrors === 0
+      ? "0 lỗi"
+      : Array.from(errorCounts.entries())
+          .map(([code, count]) => `${count}× [${code}]`)
+          .join(", ");
 
   console.log(
-    `  ${label.padEnd(44)} | min ${min}ms | avg ${avg}ms | max ${max}ms | lỗi: ${errors.length}/${results.length} ${errorSummary}`,
+    `  ${label.padEnd(42)} | min: ${String(min).padStart(5)}ms | avg: ${String(avg).padStart(5)}ms | max: ${String(max).padStart(5)}ms | ${errorBreakdown}`,
   );
 }
 
 // ---------------------------------------------------------------------------
-// 4. JSON schema objects cho SDK (không dùng Zod ở đây; validate sau JSON.parse)
+// 5. JSON Schemas cho Structured Output (JSON Schema object cho SDK)
 // ---------------------------------------------------------------------------
-
-/** Schema (a): phân loại ngắn gọn */
 const SCHEMA_A = {
   type: "OBJECT",
   properties: {
-    tactic_type: {
-      type: "STRING",
-      description: "Loại tactic phát hiện được",
-    },
-    confidence_level: {
-      type: "STRING",
-      enum: ["high", "medium", "low"],
-    },
-    summary_vi: {
-      type: "STRING",
-      description: "Tóm tắt bằng tiếng Việt",
-    },
+    tactic_type: { type: "STRING", description: "Loại tactic nhận diện được" },
+    confidence_level: { type: "STRING", enum: ["high", "medium", "low"] },
+    summary_vi: { type: "STRING", description: "Tóm tắt ngắn gọn bằng tiếng Việt" },
   },
   required: ["tactic_type", "confidence_level", "summary_vi"],
 };
 
-/** Schema (b): trích xuất từ ảnh + văn bản */
 const SCHEMA_B = {
   type: "OBJECT",
   properties: {
@@ -157,7 +205,6 @@ const SCHEMA_B = {
   ],
 };
 
-/** Schema (c): chỉ đọc số tài khoản / số tiền / thời gian */
 const SCHEMA_C = {
   type: "OBJECT",
   properties: {
@@ -172,81 +219,272 @@ const SCHEMA_C = {
 };
 
 // ---------------------------------------------------------------------------
-// 5. Khởi tạo SDK
+// 6. Tạo & đảm bảo ảnh synthetic (100% synthetic, không thương hiệu, không tên người)
 // ---------------------------------------------------------------------------
-const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+const SPIKE_DIR = path.join(process.cwd(), "data", "samples", "spike");
+const IMAGE_PATH = path.join(SPIKE_DIR, "fake-transfer-screenshot.png");
 
-// ---------------------------------------------------------------------------
-// 6. Đọc ảnh synthetic
-// ---------------------------------------------------------------------------
-const IMAGE_PATH = path.join(
-  process.cwd(),
-  "data",
-  "samples",
-  "spike",
-  "fake-transfer-screenshot.png",
-);
+// Minimal font bitmap 5×7 cho ASCII printable
+const FONT: Record<string, number[]> = {
+  " ": [0, 0, 0, 0, 0, 0, 0],
+  "-": [0, 0, 0, 31, 0, 0, 0],
+  ":": [0, 4, 0, 0, 0, 4, 0],
+  "[": [14, 8, 8, 8, 8, 8, 14],
+  "]": [14, 2, 2, 2, 2, 2, 14],
+  "=": [0, 0, 31, 0, 31, 0, 0],
+  ".": [0, 0, 0, 0, 0, 0, 4],
+  ",": [0, 0, 0, 0, 0, 4, 8],
+  "0": [14, 17, 19, 21, 25, 17, 14],
+  "1": [4, 12, 4, 4, 4, 4, 14],
+  "2": [14, 17, 1, 6, 8, 16, 31],
+  "3": [31, 1, 2, 6, 1, 17, 14],
+  "4": [2, 6, 10, 18, 31, 2, 2],
+  "5": [31, 16, 30, 1, 1, 17, 14],
+  "6": [6, 8, 16, 30, 17, 17, 14],
+  "7": [31, 1, 2, 4, 8, 8, 8],
+  "8": [14, 17, 17, 14, 17, 17, 14],
+  "9": [14, 17, 17, 15, 1, 2, 12],
+  A: [4, 10, 17, 17, 31, 17, 17],
+  B: [30, 17, 17, 30, 17, 17, 30],
+  C: [14, 17, 16, 16, 16, 17, 14],
+  D: [30, 9, 9, 9, 9, 9, 30],
+  E: [31, 16, 16, 30, 16, 16, 31],
+  F: [31, 16, 16, 30, 16, 16, 16],
+  G: [14, 17, 16, 23, 17, 17, 14],
+  H: [17, 17, 17, 31, 17, 17, 17],
+  I: [14, 4, 4, 4, 4, 4, 14],
+  J: [7, 2, 2, 2, 2, 18, 12],
+  K: [17, 18, 20, 24, 20, 18, 17],
+  L: [16, 16, 16, 16, 16, 16, 31],
+  M: [17, 27, 21, 21, 17, 17, 17],
+  N: [17, 25, 25, 21, 19, 19, 17],
+  O: [14, 17, 17, 17, 17, 17, 14],
+  P: [30, 17, 17, 30, 16, 16, 16],
+  Q: [14, 17, 17, 17, 21, 18, 13],
+  R: [30, 17, 17, 30, 20, 18, 17],
+  S: [15, 16, 16, 14, 1, 1, 30],
+  T: [31, 4, 4, 4, 4, 4, 4],
+  U: [17, 17, 17, 17, 17, 17, 14],
+  V: [17, 17, 17, 17, 17, 10, 4],
+  W: [17, 17, 21, 21, 21, 21, 10],
+  X: [17, 17, 10, 4, 10, 17, 17],
+  Y: [17, 17, 10, 4, 4, 4, 4],
+  Z: [31, 1, 2, 4, 8, 16, 31],
+  a: [0, 0, 14, 1, 15, 17, 15],
+  c: [0, 0, 14, 16, 16, 17, 14],
+  e: [0, 0, 14, 17, 31, 16, 14],
+  h: [16, 16, 30, 17, 17, 17, 17],
+  i: [4, 0, 12, 4, 4, 4, 14],
+  l: [12, 4, 4, 4, 4, 4, 14],
+  n: [0, 0, 30, 17, 17, 17, 17],
+  o: [0, 0, 14, 17, 17, 17, 14],
+  r: [0, 0, 22, 24, 16, 16, 16],
+  s: [0, 0, 14, 16, 14, 1, 30],
+  t: [8, 8, 28, 8, 8, 9, 6],
+  u: [0, 0, 17, 17, 17, 17, 15],
+  y: [0, 0, 17, 17, 15, 1, 14],
+};
 
-function loadImageBase64(): string {
-  if (!fs.existsSync(IMAGE_PATH)) {
-    console.error(
-      `❌ Không tìm thấy ảnh spike: ${IMAGE_PATH}\n` +
-        "   Chạy trước: tsx scripts/create-spike-fixtures.ts",
-    );
-    process.exit(1);
+function crc32(buf: Buffer): number {
+  let crc = 0xffffffff;
+  for (const byte of buf) {
+    crc ^= byte;
+    for (let j = 0; j < 8; j++) {
+      crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+    }
   }
-  return fs.readFileSync(IMAGE_PATH).toString("base64");
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const typeBytes = Buffer.from(type, "ascii");
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const crcInput = Buffer.concat([typeBytes, data]);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(crcInput), 0);
+  return Buffer.concat([len, typeBytes, data, crcBuf]);
+}
+
+/** Tạo ảnh PNG synthetic: CHỈ dùng DEMO-ACC-xxxx, số tiền bịa, chữ DEMO. Không brand, không tên người. */
+function generateSyntheticPng(): Buffer {
+  const W = 460;
+  const H = 320;
+  const pixels = new Uint8Array(W * H * 3).fill(245);
+
+  const drawRect = (
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    r: number,
+    g: number,
+    b: number,
+  ) => {
+    for (let y = Math.max(0, y0); y < Math.min(H, y1); y++) {
+      for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) {
+        const off = (y * W + x) * 3;
+        pixels[off] = r;
+        pixels[off + 1] = g;
+        pixels[off + 2] = b;
+      }
+    }
+  };
+
+  // Header banner
+  drawRect(0, 0, W, 48, 40, 50, 70);
+
+  // Card 1
+  drawRect(16, 60, W - 16, 170, 255, 255, 255);
+
+  // Card 2
+  drawRect(16, 180, W - 16, 260, 235, 245, 235);
+
+  // Text renderer
+  const drawText = (
+    text: string,
+    startX: number,
+    startY: number,
+    color: [number, number, number],
+  ) => {
+    let cx = startX;
+    for (const ch of text) {
+      const glyph = FONT[ch] ?? [0, 0, 0, 0, 0, 0, 0];
+      for (let row = 0; row < 7; row++) {
+        const bits = glyph[row] ?? 0;
+        for (let col = 4; col >= 0; col--) {
+          if (bits & (1 << col)) {
+            const px = cx + (4 - col);
+            const py = startY + row;
+            if (px >= 0 && px < W && py >= 0 && py < H) {
+              const off = (py * W + px) * 3;
+              pixels[off] = color[0];
+              pixels[off + 1] = color[1];
+              pixels[off + 2] = color[2];
+            }
+          }
+        }
+      }
+      cx += 6;
+    }
+  };
+
+  const WHITE: [number, number, number] = [255, 255, 255];
+  const DARK: [number, number, number] = [30, 30, 30];
+  const GREEN: [number, number, number] = [0, 120, 0];
+  const GRAY: [number, number, number] = [100, 100, 100];
+
+  // Header (chỉ chữ DEMO)
+  drawText("[DEMO] SCAMDESK SIMULATOR", 20, 14, WHITE);
+  drawText("DEMO INTERNAL SYSTEM", 20, 28, WHITE);
+
+  // Card 1: thông tin giao dịch giả định (không tên người, không brand ngân hàng)
+  drawText("DEMO TRANSACTION DETAIL", 28, 72, GRAY);
+  drawText("FROM: DEMO-ACC-7742", 28, 90, DARK);
+  drawText("TO:   DEMO-ACC-0012", 28, 106, DARK);
+  drawText("AMOUNT: 50,000,000 DEMO", 28, 122, GREEN);
+  drawText("TIME: 2026-11-20 14:30:05", 28, 138, DARK);
+  drawText("REF:  DEMO-TXN-20261120-9981", 28, 154, GRAY);
+
+  // Card 2: xác nhận tài khoản đích
+  drawText("DEMO VERIFICATION STATUS", 28, 192, GRAY);
+  drawText("TARGET: DEMO-ACC-5678", 28, 208, DARK);
+  drawText("STATUS: DEMO CONFIRMED", 28, 224, GREEN);
+  drawText("is_synthetic=true", 28, 240, GRAY);
+
+  // Footer
+  drawText("[SYNTHETIC DATA - DEMO ONLY]", 20, 276, GRAY);
+  drawText("NO REAL BRANDS. NO REAL NAMES.", 20, 292, GRAY);
+
+  // PNG Assembly
+  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(W, 0);
+  ihdr.writeUInt32BE(H, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2; // RGB
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  const rowSize = 1 + W * 3;
+  const raw = Buffer.alloc(H * rowSize);
+  for (let y = 0; y < H; y++) {
+    raw[y * rowSize] = 0;
+    for (let x = 0; x < W; x++) {
+      const srcOff = (y * W + x) * 3;
+      const dstOff = y * rowSize + 1 + x * 3;
+      raw[dstOff] = pixels[srcOff]!;
+      raw[dstOff + 1] = pixels[srcOff + 1]!;
+      raw[dstOff + 2] = pixels[srcOff + 2]!;
+    }
+  }
+
+  const compressed = zlib.deflateSync(raw);
+  return Buffer.concat([
+    signature,
+    pngChunk("IHDR", ihdr),
+    pngChunk("IDAT", compressed),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+function ensureSyntheticImage(): string {
+  fs.mkdirSync(SPIKE_DIR, { recursive: true });
+  const pngData = generateSyntheticPng();
+  fs.writeFileSync(IMAGE_PATH, pngData);
+  return pngData.toString("base64");
 }
 
 // ---------------------------------------------------------------------------
-// 7. Các phép đo
+// 7. Khởi tạo SDK & các hàm đo
 // ---------------------------------------------------------------------------
+const ai = new GoogleGenAI({ apiKey: API_KEY });
 
-/** (a) Văn bản ngắn → JSON structured output */
+/** (a) Văn bản ngắn synthetic → JSON structured output */
 async function measureTextToJson(): Promise<void> {
+  const prompt =
+    '"""[DEMO] He thong DEMO thong bao yeu cau kiem tra giao dich DEMO-ACC-9999. ' +
+    "Yeu cau chuyen 20,000,000 DEMO vao DEMO-ACC-5678 de doi chieu xac minh. " +
+    'Du lieu la synthetic, is_synthetic=true."""\n\n' +
+    "Phân tích đoạn tin nhắn trên và trả về kết quả định dạng JSON:";
+
   const response = await ai.models.generateContent({
-    model: GEMINI_MODEL,
-    contents: [
-      {
-        text:
-          "Phân tích đoạn tin nhắn synthetic sau và trả về JSON:\n\n" +
-          '"""[DEMO] Cảnh sát mạng DEMO thông báo tài khoản DEMO-ACC-9999 ' +
-          "bị điều tra. Yêu cầu chuyển 20,000,000 DEMO-VND vào DEMO-ACC-5678 " +
-          'để xác minh. Đây là dữ liệu synthetic, is_synthetic=true."""',
-      },
-    ],
+    model: MODEL_NAME,
+    contents: [{ text: prompt }],
     config: {
       responseMimeType: "application/json",
       responseSchema: SCHEMA_A as Parameters<
         typeof ai.models.generateContent
-      >[0]["config"] extends { responseSchema?: infer S } ? S : never,
+      >[0]["config"] extends { responseSchema?: infer S }
+        ? S
+        : never,
     },
   });
 
   const text = response.text;
   if (!text) throw new Error("Empty response from Gemini");
-  JSON.parse(text); // validate parseable
+  JSON.parse(text); // Kiểm tra parse JSON hợp lệ; không in toàn văn response
 }
 
-/** (b) Ảnh + văn bản → JSON extraction */
+/** (b) Ảnh synthetic + văn bản → JSON extraction */
 async function measureImageTextToJson(imageBase64: string): Promise<void> {
   const imagePart = createPartFromBase64(imageBase64, "image/png");
+  const prompt =
+    "Trích xuất thông tin giao dịch từ ảnh chụp màn hình synthetic. " +
+    "Lưu ý: Dữ liệu hoàn toàn là SYNTHETIC (is_synthetic=true). " +
+    "Trả về kết quả dưới định dạng JSON theo schema đã cho.";
+
   const response = await ai.models.generateContent({
-    model: GEMINI_MODEL,
-    contents: [
-      imagePart,
-      {
-        text:
-          "Trích xuất thông tin từ ảnh chụp màn hình giao dịch synthetic bên trên. " +
-          "Chú ý: Tất cả dữ liệu là SYNTHETIC (is_synthetic=true). " +
-          "Trả về JSON theo schema đã cho.",
-      },
-    ],
+    model: MODEL_NAME,
+    contents: [imagePart, { text: prompt }],
     config: {
       responseMimeType: "application/json",
       responseSchema: SCHEMA_B as Parameters<
         typeof ai.models.generateContent
-      >[0]["config"] extends { responseSchema?: infer S } ? S : never,
+      >[0]["config"] extends { responseSchema?: infer S }
+        ? S
+        : never,
     },
   });
 
@@ -255,27 +493,26 @@ async function measureImageTextToJson(imageBase64: string): Promise<void> {
   JSON.parse(text);
 }
 
-/** (c) Ảnh → đọc số tài khoản / số tiền / thời gian */
+/** (c) Ảnh synthetic → đọc số tài khoản / số tiền / thời gian */
 async function measureImageDigitsOnly(imageBase64: string): Promise<void> {
   const imagePart = createPartFromBase64(imageBase64, "image/png");
+  const prompt =
+    "Từ ảnh chụp màn hình synthetic bên trên, hãy đọc chính xác:\n" +
+    "1. Tất cả định danh tài khoản dạng DEMO-ACC-xxxx xuất hiện trong ảnh\n" +
+    "2. Số tiền giao dịch (nguyên văn)\n" +
+    "3. Thời gian giao dịch (nguyên văn)\n" +
+    "Dữ liệu là SYNTHETIC. Trả về kết quả JSON theo schema.";
+
   const response = await ai.models.generateContent({
-    model: GEMINI_MODEL,
-    contents: [
-      imagePart,
-      {
-        text:
-          "Từ ảnh chụp màn hình giao dịch synthetic, hãy đọc chính xác:\n" +
-          "1. Tất cả số tài khoản xuất hiện trong ảnh\n" +
-          "2. Số tiền giao dịch (nguyên văn)\n" +
-          "3. Thời gian giao dịch (nguyên văn)\n" +
-          "Dữ liệu là SYNTHETIC. Trả về JSON theo schema.",
-      },
-    ],
+    model: MODEL_NAME,
+    contents: [imagePart, { text: prompt }],
     config: {
       responseMimeType: "application/json",
       responseSchema: SCHEMA_C as Parameters<
         typeof ai.models.generateContent
-      >[0]["config"] extends { responseSchema?: infer S } ? S : never,
+      >[0]["config"] extends { responseSchema?: infer S }
+        ? S
+        : never,
     },
   });
 
@@ -285,72 +522,89 @@ async function measureImageDigitsOnly(imageBase64: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// 8. Main: chạy 3 phép đo × 3 lần
+// 8. Main
 // ---------------------------------------------------------------------------
 const RUNS_PER_MEASURE = 3;
 
 async function main(): Promise<void> {
-  console.log("\n🔬 ScamDesk — Spike Gemini API");
-  console.log(`   Model: ${GEMINI_MODEL}`);
-  console.log(`   Phép đo × lần: 3 × ${RUNS_PER_MEASURE}`);
-  console.log(`   Ảnh: ${IMAGE_PATH}`);
-  console.log("   [SYNTHETIC DATA — không có dữ liệu thật]\n");
+  console.log("\n🔬 ScamDesk — TASK T6 Spike: Đo hiệu năng Gemini API");
+  console.log(`   Model: ${MODEL_NAME}`);
+  console.log(`   Phép đo × Số lần: 3 × ${RUNS_PER_MEASURE}`);
+  console.log("   [SYNTHETIC DATA ONLY — Không có brand thật, không có tên người]\n");
 
-  const imageBase64 = loadImageBase64();
+  const imageBase64 = ensureSyntheticImage();
+  const imageStat = fs.statSync(IMAGE_PATH);
+  console.log(
+    `🖼  Ảnh synthetic: ${path.relative(process.cwd(), IMAGE_PATH)} (${imageStat.size} bytes, < 2MB)\n`,
+  );
 
-  // --- (a) ---
-  console.log("⏱  (a) Văn bản → JSON structured output");
-  const resultsA: RunResult[] = [];
-  for (let i = 0; i < RUNS_PER_MEASURE; i++) {
-    process.stdout.write(`   Lần ${i + 1}/${RUNS_PER_MEASURE}... `);
-    const r = await timedRun(() => measureTextToJson());
-    console.log(r.ok ? `${r.durationMs}ms ✓` : `${r.durationMs}ms ✗ (${r.errorLabel})`);
-    resultsA.push(r);
+  // --- Phép đo (a) ---
+  console.log("⏱  Phép đo (a): Văn bản ngắn → JSON structured output");
+  const runsA: SingleRunResult[] = [];
+  for (let i = 1; i <= RUNS_PER_MEASURE; i++) {
+    const result = await executeSingleRun(i, () => measureTextToJson());
+    runsA.push(result);
+    if (result.callOk && result.parseOk) {
+      console.log(`   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | JSON parse: THÀNH CÔNG ✓`);
+    } else {
+      console.log(
+        `   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | LỖI: [${result.errorCode}] ${result.errorMessage} ✗`,
+      );
+    }
   }
 
-  // --- (b) ---
-  console.log("\n⏱  (b) Ảnh + văn bản → JSON extraction");
-  const resultsB: RunResult[] = [];
-  for (let i = 0; i < RUNS_PER_MEASURE; i++) {
-    process.stdout.write(`   Lần ${i + 1}/${RUNS_PER_MEASURE}... `);
-    const r = await timedRun(() => measureImageTextToJson(imageBase64));
-    console.log(r.ok ? `${r.durationMs}ms ✓` : `${r.durationMs}ms ✗ (${r.errorLabel})`);
-    resultsB.push(r);
+  // --- Phép đo (b) ---
+  console.log("\n⏱  Phép đo (b): Ảnh + văn bản → JSON extraction");
+  const runsB: SingleRunResult[] = [];
+  for (let i = 1; i <= RUNS_PER_MEASURE; i++) {
+    const result = await executeSingleRun(i, () => measureImageTextToJson(imageBase64));
+    runsB.push(result);
+    if (result.callOk && result.parseOk) {
+      console.log(`   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | JSON parse: THÀNH CÔNG ✓`);
+    } else {
+      console.log(
+        `   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | LỖI: [${result.errorCode}] ${result.errorMessage} ✗`,
+      );
+    }
   }
 
-  // --- (c) ---
-  console.log("\n⏱  (c) Ảnh → đọc số tài khoản/số tiền/thời gian");
-  const resultsC: RunResult[] = [];
-  for (let i = 0; i < RUNS_PER_MEASURE; i++) {
-    process.stdout.write(`   Lần ${i + 1}/${RUNS_PER_MEASURE}... `);
-    const r = await timedRun(() => measureImageDigitsOnly(imageBase64));
-    console.log(r.ok ? `${r.durationMs}ms ✓` : `${r.durationMs}ms ✗ (${r.errorLabel})`);
-    resultsC.push(r);
+  // --- Phép đo (c) ---
+  console.log("\n⏱  Phép đo (c): Ảnh → đọc số tài khoản/số tiền/thời gian");
+  const runsC: SingleRunResult[] = [];
+  for (let i = 1; i <= RUNS_PER_MEASURE; i++) {
+    const result = await executeSingleRun(i, () => measureImageDigitsOnly(imageBase64));
+    runsC.push(result);
+    if (result.callOk && result.parseOk) {
+      console.log(`   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | JSON parse: THÀNH CÔNG ✓`);
+    } else {
+      console.log(
+        `   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | LỖI: [${result.errorCode}] ${result.errorMessage} ✗`,
+      );
+    }
   }
 
   // --- Bảng tóm tắt ---
   console.log("\n📊 Bảng tóm tắt kết quả spike:\n");
   console.log(
-    "  Phép đo                                       | min      | avg      | max      | lỗi",
+    "  Phép đo                                    | min       | avg       | max       | Số lỗi theo loại",
   );
   console.log(
-    "  ---------------------------------------------|----------|----------|----------|----",
+    "  -------------------------------------------|-----------|-----------|-----------|------------------",
   );
-  summarize("(a) Văn bản → JSON structured output", resultsA);
-  summarize("(b) Ảnh + văn bản → JSON extraction", resultsB);
-  summarize("(c) Ảnh → số tài khoản/số tiền/thời gian", resultsC);
+  summarizeResults("(a) Văn bản → JSON structured output", runsA);
+  summarizeResults("(b) Ảnh + văn bản → JSON extraction", runsB);
+  summarizeResults("(c) Ảnh → số tài khoản/số tiền/thời gian", runsC);
 
-  console.log("\n✅ Spike hoàn thành. Điền kết quả vào docs/09_technical_stack.md mục 6.");
   console.log(
-    "   Lưu ý: Kết quả trên chỉ là đo thực tế tại thời điểm chạy, không phải SLA.\n",
+    "\n✅ Hoàn thành đo spike. Vui lòng ghi nhận các chỉ số đo thực tế vào docs/09_technical_stack.md mục 6.\n",
   );
 }
 
 main().catch((err: unknown) => {
   if (err instanceof Error) {
-    console.error("❌ Spike thất bại:", redactKey(err.message));
+    console.error("❌ Spike thất bại ngoài dự kiến:", redactKey(err.message));
   } else {
-    console.error("❌ Spike thất bại với lỗi không xác định");
+    console.error("❌ Spike thất bại ngoài dự kiến với lỗi không xác định.");
   }
   process.exit(1);
 });
