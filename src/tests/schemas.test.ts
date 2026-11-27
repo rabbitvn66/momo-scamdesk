@@ -9,6 +9,19 @@ import {
 import { toSlug, SLUG_REGEX } from "../lib/ai/schemas/vocab";
 import { CaseExtractionResultSchema } from "../lib/ai/schemas/extraction";
 
+const validBase = {
+  attack_vector: { value: "call", provenance: "in_material", level: "high", evidence: [] },
+  impersonated_role: { value: "police_officer", provenance: "in_material", level: "high", evidence: [] },
+  impersonated_organization: { value: "Công an", provenance: "in_material", level: "high", evidence: [] },
+  requested_action: { value: "transfer_money", provenance: "in_material", level: "high", evidence: [] },
+  requested_tool: { value: "fake_app", provenance: "in_material", level: "high", evidence: [] },
+  payment_channel: { value: "bank_transfer", provenance: "in_material", level: "high", evidence: [] },
+  scenario_steps: { value: ["b1"], provenance: "in_material", level: "high", evidence: [] },
+  url_pattern: { value: "web.example", provenance: "in_material", level: "high", evidence: [] },
+  distinctive_markers: { value: ["m1"], provenance: "in_material", level: "high", evidence: [] },
+  scenario_family: "police_impersonation",
+};
+
 describe("Tactic Profile Schema & Vocab Normalization (Task T5)", () => {
   describe("Schema Version Constant", () => {
     it("xuất đúng hằng số TACTIC_PROFILE_SCHEMA_VERSION", () => {
@@ -66,18 +79,6 @@ describe("Tactic Profile Schema & Vocab Normalization (Task T5)", () => {
   });
 
   describe("Invalid Profiles Rejection", () => {
-    const validBase = {
-      attack_vector: { value: "call", provenance: "in_material", level: "high", evidence: [] },
-      impersonated_role: { value: "police_officer", provenance: "in_material", level: "high", evidence: [] },
-      impersonated_organization: { value: "Công an", provenance: "in_material", level: "high", evidence: [] },
-      requested_action: { value: "transfer_money", provenance: "in_material", level: "high", evidence: [] },
-      requested_tool: { value: "fake_app", provenance: "in_material", level: "high", evidence: [] },
-      payment_channel: { value: "bank_transfer", provenance: "in_material", level: "high", evidence: [] },
-      scenario_steps: { value: ["b1"], provenance: "in_material", level: "high", evidence: [] },
-      url_pattern: { value: "web.example", provenance: "in_material", level: "high", evidence: [] },
-      distinctive_markers: { value: ["m1"], provenance: "in_material", level: "high", evidence: [] },
-      scenario_family: "police_impersonation",
-    };
 
     it("từ chối khi slug của trường bị sai định dạng", () => {
       const invalid = {

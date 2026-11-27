@@ -42,19 +42,25 @@ type Field<T> = {
   evidence: Evidence[];
 };
 
+type Slug = string;                      // khớp /^[a-z0-9_]+$/ (xem src/lib/ai/schemas/vocab.ts)
 type TacticProfile = {
   attack_vector: Field<"call" | "sms" | "social_chat" | "email" | "web" | "in_person" | "other">;
-  impersonated_role: Field<string>;      // ví dụ "police_officer", "bank_staff", "recruiter"
+  impersonated_role: Field<Slug>;        // slug ^[a-z0-9_]+$, ví dụ "police_officer", "bank_staff", "recruiter"
   impersonated_organization: Field<string>;  // tên đơn vị (synthetic trong demo)
-  requested_action: Field<string>;       // ví dụ "transfer_money", "share_otp", "install_app"
-  requested_tool: Field<string>;         // app/công cụ bị yêu cầu cài (nếu có)
-  payment_channel: Field<string>;        // ví dụ "bank_transfer", "ewallet", "qr"
+  requested_action: Field<Slug>;         // slug, ví dụ "transfer_money", "share_otp", "install_app"
+  requested_tool: Field<Slug>;           // slug, app/công cụ bị yêu cầu cài (nếu có), ví dụ "telegram"
+  payment_channel: Field<Slug>;          // slug, ví dụ "bank_transfer", "ewallet", "qr_payment"
   scenario_steps: Field<string[]>;       // trình tự dẫn dắt, mỗi bước 1 câu
   url_pattern: Field<string>;            // mẫu đường dẫn/domain (không phải domain cụ thể)
   distinctive_markers: Field<string[]>;  // cụm từ/dạng mã hồ sơ giả/tên app đặc trưng
   scenario_family: "police_impersonation" | "investment_or_job" | "fake_receipt" | "other";
 };
 ```
+
+**Quy ước đã chốt (`tactic-profile.v1`, hằng `TACTIC_PROFILE_SCHEMA_VERSION`):**
+- Bốn trường `impersonated_role`, `requested_action`, `requested_tool`, `payment_channel` bắt buộc là slug `^[a-z0-9_]+$`. Danh sách giá trị gợi ý nằm ở `src/lib/ai/schemas/vocab.ts`; hàm thuần `toSlug()` chuẩn hóa chuỗi tự do (bỏ dấu, chữ thường, `_`) để so khớp bằng code và tính độ hiếm nhất quán.
+- `value = null` thì `level` không được là `high`.
+- `level` chỉ nhận `high | medium | low`; không có điểm confidence tự khai.
 
 Định danh cụ thể lưu ở bảng `entities` (xem `08_data_design.md`), **không** nằm trong profile.
 

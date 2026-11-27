@@ -170,7 +170,7 @@ describe("Seed Synthetic Loader & Schema Enums (T4b)", () => {
             evidence: [{ excerpt: "gọi điện", source: "text" }],
           },
           impersonated_role: {
-            value: "cán bộ điều tra",
+            value: "police_officer",
             provenance: "in_material",
             level: "high",
             evidence: [{ excerpt: "cán bộ điều tra", source: "text" }],
@@ -182,7 +182,7 @@ describe("Seed Synthetic Loader & Schema Enums (T4b)", () => {
             evidence: [{ excerpt: "công an", source: "text" }],
           },
           requested_action: {
-            value: "chuyển tiền giám định",
+            value: "transfer_money",
             provenance: "in_material",
             level: "high",
             evidence: [{ excerpt: "yêu cầu chuyển tiền", source: "text" }],
