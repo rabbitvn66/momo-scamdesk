@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { headers } from "next/headers";
+import { extractClientIp } from "../http/ip";
 import { CacheStore, DbCacheStore, computeCacheKey } from "./cache";
 import { QuotaService, DbQuotaService, UsageStore, DbUsageStore } from "./quota";
 import { LLMClient, GeminiLLMClient } from "./llm-client";
@@ -121,16 +122,8 @@ export interface RequestContext {
 export async function defaultGetRequestContext(): Promise<RequestContext> {
   try {
     const headerList = await headers();
-    const forwardedFor = headerList.get("x-forwarded-for");
-    if (forwardedFor) {
-      const firstIp = forwardedFor.split(",")[0]?.trim();
-      if (firstIp) return { ip: firstIp };
-    }
-    const realIp = headerList.get("x-real-ip");
-    if (realIp && realIp.trim()) {
-      return { ip: realIp.trim() };
-    }
-    return { ip: "unknown" };
+    const ip = extractClientIp(headerList, "unknown");
+    return { ip };
   } catch {
     return { ip: "script" };
   }

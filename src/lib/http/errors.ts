@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 export const HTTP_ERROR_STATUS_MAP = {
   invalid_input: 400,
   unauthorized: 401,
+  not_found: 404,
   too_large: 413,
   bad_type: 415,
   rate_limited: 429,

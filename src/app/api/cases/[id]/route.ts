@@ -9,7 +9,11 @@ import {
   updateCaseAnalyst,
   getLinkedCount,
 } from "@/lib/db/queries/cases";
-import { getEntitiesByCaseId, updateEntityConfirmed } from "@/lib/db/queries/entities";
+import {
+  getEntitiesByCaseId,
+  updateEntityConfirmed,
+  insertEntities,
+} from "@/lib/db/queries/entities";
 import { getEvidenceByCaseId } from "@/lib/db/queries/evidence";
 import { buildReporterReview } from "@/lib/cases/review";
 import { runMatchingAfterConfirm } from "@/lib/cases/process";
@@ -17,22 +21,30 @@ import { normalizeEntityValue, maskIdentifier } from "@/lib/matching/normalize";
 import { calculateUrgencyScore } from "@/lib/triage/urgency";
 import { createErrorResponse } from "@/lib/http/errors";
 import { audit } from "@/lib/audit";
-import { CASE_STATUSES, CASE_OUTCOMES } from "@/lib/db/schema";
+import { CASE_STATUSES, CASE_OUTCOMES, ENTITY_TYPES } from "@/lib/db/schema";
 import type { CaseStatus } from "@/lib/db/schema";
 
 export const runtime = "nodejs";
 
 /**
- * Thẩm tra token của reporter bằng timingSafeEqual chống timing attack
+ * Thẩm tra token của reporter:
+ * Băm SHA-256 token gửi lên rồi mới timingSafeEqual (hai buffer cùng độ dài 32 bytes).
+ * Bắt lỗi an toàn, không bao giờ để RangeError hay độ dài lạ biến thành 500.
  */
-function verifyReporterToken(rawToken: string | null | undefined, storedHash: string | null | undefined): boolean {
-  if (!rawToken || !storedHash) return false;
+function verifyReporterToken(
+  rawToken: string | null | undefined,
+  storedHash: string | null | undefined
+): boolean {
+  if (!rawToken || typeof rawToken !== "string" || !storedHash || typeof storedHash !== "string") {
+    return false;
+  }
   try {
-    const inputHash = crypto.createHash("sha256").update(rawToken).digest("hex");
-    const inputBuf = Buffer.from(inputHash, "utf8");
-    const storedBuf = Buffer.from(storedHash, "utf8");
-    if (inputBuf.length !== storedBuf.length) return false;
-    return crypto.timingSafeEqual(inputBuf, storedBuf);
+    const inputDigest = crypto.createHash("sha256").update(rawToken).digest();
+    const storedDigest = Buffer.from(storedHash, "hex");
+    if (inputDigest.length !== storedDigest.length || storedDigest.length !== 32) {
+      return false;
+    }
+    return crypto.timingSafeEqual(inputDigest, storedDigest);
   } catch {
     return false;
   }
@@ -41,7 +53,7 @@ function verifyReporterToken(rawToken: string | null | undefined, storedHash: st
 /**
  * @file route.ts (/api/cases/[id])
  * @description
- * - GET: Xem chi tiết ca (Analyst xem toàn bộ, Reporter chỉ xem review masked)
+ * - GET: Xem chi tiết ca (Analyst xem toàn bộ, Reporter chỉ xem review unmasked value)
  * - PATCH: Chỉnh sửa/xác nhận ca (action: reporter_confirm hoặc analyst_update)
  */
 
@@ -53,7 +65,7 @@ export async function GET(
   const caseRow = await getCaseById(id);
 
   if (!caseRow) {
-    return createErrorResponse("invalid_input", "Không tìm thấy ca yêu cầu");
+    return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
   }
 
   // 1. Kiểm tra session analyst
@@ -68,9 +80,9 @@ export async function GET(
     isAuthorizedReporter = verifyReporterToken(tokenHeader, storedHash);
   }
 
-  // Không có quyền: trả 404 để không lộ việc ca có tồn tại hay không
+  // Thiếu header hoặc sai token: trả ĐÚNG MỘT kết quả 404 not_found
   if (!isAnalyst && !isAuthorizedReporter) {
-    return createErrorResponse("invalid_input", "Không tìm thấy ca yêu cầu");
+    return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
   }
 
   // 3. Phản hồi cho Reporter: chỉ trả review object (không lộ access_token, không lộ raw tactic_profile)
@@ -94,16 +106,21 @@ export async function GET(
   });
 }
 
+const ExistingEntityConfirmSchema = z.object({
+  id: z.string().uuid(),
+  value: z.string().min(1, "Giá trị định danh không được để trống"),
+});
+
+const NewEntityManualSchema = z.object({
+  type: z.enum(ENTITY_TYPES),
+  value: z.string().min(1, "Giá trị định danh không được để trống"),
+  bank: z.string().nullable().optional(),
+});
+
 const ReporterConfirmSchema = z.object({
   action: z.literal("reporter_confirm"),
-  entities: z
-    .array(
-      z.object({
-        id: z.string().uuid(),
-        value: z.string().min(1, "Giá trị định danh không được để trống"),
-      })
-    )
-    .default([]),
+  entities: z.array(ExistingEntityConfirmSchema).default([]),
+  new_entities: z.array(NewEntityManualSchema).default([]),
   amount_vnd: z.number().nullable().optional(),
   transaction_time: z.string().nullable().optional(),
 });
@@ -130,7 +147,7 @@ export async function PATCH(
   const caseRow = await getCaseById(id);
 
   if (!caseRow) {
-    return createErrorResponse("invalid_input", "Không tìm thấy ca yêu cầu");
+    return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
   }
 
   let bodyUnknown: unknown;
@@ -156,7 +173,7 @@ export async function PATCH(
     const tokenHeader = req.headers.get("x-case-token");
     const storedHash = await getCaseAccessToken(id);
     if (!verifyReporterToken(tokenHeader, storedHash)) {
-      return createErrorResponse("unauthorized", "Mã xác thực không hợp lệ hoặc đã hết hạn");
+      return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
     }
 
     if (caseRow.status !== "needs_confirmation" && caseRow.status !== "degraded") {
@@ -169,16 +186,15 @@ export async function PATCH(
     const existingEntities = await getEntitiesByCaseId(id);
     const existingEntitiesMap = new Map(existingEntities.map((e) => [e.id, e]));
 
-    // Thẩm tra và cập nhật từng entity
     const updatedEntityFields: string[] = [];
 
+    // 1. Cập nhật các entity đã có
     for (const ent of body.entities) {
       const current = existingEntitiesMap.get(ent.id);
       if (!current) {
         return createErrorResponse("invalid_input", `Không tìm thấy định danh có mã ${ent.id}`);
       }
 
-      // Chuẩn hóa và kiểm tra định dạng
       const normResult = normalizeEntityValue(current.type, ent.value);
       if (!normResult.isValid) {
         return createErrorResponse(
@@ -200,8 +216,68 @@ export async function PATCH(
       }
     }
 
-    // Tính lại urgency_score
-    const finalAmountVnd = body.amount_vnd !== undefined ? body.amount_vnd : caseRow.amount_vnd;
+    // 2. Thêm entity thủ công: khi status="degraded" hoặc ca chưa có entity
+    const canAddManualEntities =
+      caseRow.status === "degraded" || existingEntities.length === 0;
+
+    let addedEntitiesCount = 0;
+    if (body.new_entities && body.new_entities.length > 0) {
+      if (!canAddManualEntities) {
+        return createErrorResponse(
+          "invalid_input",
+          "Chỉ được thêm định danh thủ công khi ca ở trạng thái degraded hoặc chưa có định danh nào"
+        );
+      }
+
+      const rowsToInsert = [];
+      for (const newEnt of body.new_entities) {
+        const normResult = normalizeEntityValue(newEnt.type, newEnt.value);
+        if (!normResult.isValid) {
+          return createErrorResponse(
+            "invalid_input",
+            `Định dạng ${newEnt.type === "account" ? "số tài khoản" : newEnt.type === "phone" ? "số điện thoại" : "địa chỉ website/tên miền"} không hợp lệ: "${newEnt.value}"`
+          );
+        }
+
+        const masked = maskIdentifier(normResult.normalized);
+        rowsToInsert.push({
+          case_id: id,
+          type: newEnt.type,
+          value_normalized: normResult.normalized,
+          value_masked: masked,
+          bank: newEnt.bank ?? null,
+          needs_confirmation: false,
+          confirmed_by: "reporter" as const,
+          lookup_eligible: false,
+        });
+
+        if (!updatedEntityFields.includes(newEnt.type)) {
+          updatedEntityFields.push(newEnt.type);
+        }
+      }
+
+      if (rowsToInsert.length > 0) {
+        await insertEntities(rowsToInsert);
+        addedEntitiesCount = rowsToInsert.length;
+      }
+    }
+
+    // 3. Kiểm tra điều kiện sang "ready": cần ít nhất một entity hoặc amount_vnd mới cho sang "ready"
+    const totalEntitiesNow =
+      existingEntities.length + addedEntitiesCount;
+    const finalAmountVnd =
+      body.amount_vnd !== undefined ? body.amount_vnd : caseRow.amount_vnd;
+
+    const hasEntityOrAmount =
+      totalEntitiesNow > 0 || (finalAmountVnd !== null && finalAmountVnd !== undefined);
+
+    if (!hasEntityOrAmount) {
+      return createErrorResponse(
+        "invalid_input",
+        "Ca cần ít nhất một định danh hợp lệ hoặc số tiền thiệt hại để chuyển sang trạng thái sẵn sàng (ready)"
+      );
+    }
+
     const finalTransactionTime =
       body.transaction_time !== undefined
         ? body.transaction_time ? new Date(body.transaction_time) : null
@@ -213,7 +289,6 @@ export async function PATCH(
       linkedCasesCount: 0,
     });
 
-    // Cập nhật field_state
     const currentFieldState = (caseRow.field_state as Record<string, string>) || {};
     const updatedFieldState = { ...currentFieldState };
     for (const f of updatedEntityFields) {
@@ -234,10 +309,8 @@ export async function PATCH(
       transaction_time: finalTransactionTime,
     });
 
-    // Kích hoạt matching sau xác nhận
     await runMatchingAfterConfirm(id);
 
-    // Audit reporter_confirm: chỉ ghi tên trường đã đổi, TUYỆT ĐỐI không ghi giá trị
     await audit({
       actor: "reporter",
       action: "reporter_confirm",
@@ -247,6 +320,7 @@ export async function PATCH(
         changedFields: updatedEntityFields,
         amountConfirmed: body.amount_vnd !== undefined,
         timeConfirmed: body.transaction_time !== undefined,
+        addedEntitiesCount,
       },
     });
 

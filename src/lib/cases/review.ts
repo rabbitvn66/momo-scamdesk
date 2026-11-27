@@ -9,7 +9,8 @@ import { getEntitiesByCaseId } from "../db/queries/entities";
 export interface ReporterReviewEntity {
   id: string;
   type: string;
-  value_masked: string;
+  value: string;
+  bank: string | null;
   needs_confirmation: boolean;
 }
 
@@ -24,7 +25,8 @@ export interface ReporterReview {
 
 /**
  * Xây dựng review object dành cho reporter:
- * - Chỉ trả về masked values, không lộ giá trị thật
+ * - review.entities[] có `value` (giá trị đã chuẩn hóa, đủ để reporter đối chiếu và sửa)
+ *   cùng needs_confirmation, id, type, bank; KHÔNG trả value_masked cho reporter.
  * - Nếu degraded: entities=[], notices cho reporter biết nhập tay
  */
 export async function buildReporterReview(caseId: string): Promise<ReporterReview> {
@@ -59,7 +61,8 @@ export async function buildReporterReview(caseId: string): Promise<ReporterRevie
   const reviewEntities: ReporterReviewEntity[] = entityRows.map((e) => ({
     id: e.id,
     type: e.type,
-    value_masked: e.value_masked,
+    value: e.value_normalized,
+    bank: e.bank ?? null,
     needs_confirmation: e.needs_confirmation ?? false,
   }));
 

@@ -46,6 +46,7 @@ vi.mock("@/lib/db/queries/caseFiles", () => ({
 vi.mock("@/lib/db/queries/entities", () => ({
   getEntitiesByCaseId: vi.fn().mockResolvedValue([]),
   updateEntityConfirmed: vi.fn().mockResolvedValue(undefined),
+  insertEntities: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/lib/db/queries/evidence", () => ({
@@ -58,7 +59,8 @@ import { requireAnalyst, getSession } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { getCaseById, getCaseAccessToken, insertCase, getCasesList } from "@/lib/db/queries/cases";
 import { buildReporterReview } from "@/lib/cases/review";
-import { getEntitiesByCaseId } from "@/lib/db/queries/entities";
+import { getEntitiesByCaseId, insertEntities } from "@/lib/db/queries/entities";
+import { audit } from "@/lib/audit";
 import { cleanupExpiredFiles } from "../../scripts/cleanup-files";
 
 describe("T2: Case Ingestion & Lifecycle API", () => {
@@ -107,7 +109,58 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
       expect(json.error.code).toBe("invalid_input");
     });
 
-    it("tạo ca thành công từ văn bản synthetic, trả về access_token 1 lần duy nhất", async () => {
+    it("trả về 415 khi file ảnh có magic bytes không hợp lệ", async () => {
+      vi.mocked(checkRateLimit).mockResolvedValueOnce({
+        allowed: true,
+        remaining: 10,
+        resetAt: new Date(Date.now() + 60000),
+      });
+
+      const badBytes = new Uint8Array([0x00, 0x01, 0x02, 0x03]);
+      const blob = new Blob([badBytes], { type: "image/png" });
+
+      const formData = new FormData();
+      formData.append("image", blob, "test.png");
+
+      const req = new NextRequest("http://localhost:3000/api/cases", {
+        method: "POST",
+        body: formData,
+      });
+
+      const res = await postCases(req);
+      expect(res.status).toBe(415);
+      const json = await res.json();
+      expect(json.error.code).toBe("bad_type");
+    });
+
+    it("trả về 413 khi file ảnh vượt quá dung lượng cho phép", async () => {
+      vi.mocked(checkRateLimit).mockResolvedValueOnce({
+        allowed: true,
+        remaining: 10,
+        resetAt: new Date(Date.now() + 60000),
+      });
+
+      // Tạo buffer giả > 2MB (2097153 bytes) với magic bytes PNG
+      const pngHeader = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+      const hugeBuffer = new Uint8Array(2097152 + 10);
+      hugeBuffer.set(pngHeader, 0);
+      const blob = new Blob([hugeBuffer], { type: "image/png" });
+
+      const formData = new FormData();
+      formData.append("image", blob, "large.png");
+
+      const req = new NextRequest("http://localhost:3000/api/cases", {
+        method: "POST",
+        body: formData,
+      });
+
+      const res = await postCases(req);
+      expect(res.status).toBe(413);
+      const json = await res.json();
+      expect(json.error.code).toBe("too_large");
+    });
+
+    it("tạo ca thành công từ văn bản synthetic, trả về access_token 1 lần duy nhất và ghi audit", async () => {
       vi.mocked(checkRateLimit).mockResolvedValueOnce({
         allowed: true,
         remaining: 10,
@@ -151,6 +204,17 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
           status: "processing",
           raw_text: "Đối tượng DEMO giả danh công an yêu cầu chuyển tiền vào DEMO-ACC-001",
           access_token: crypto.createHash("sha256").update(json.access_token).digest("hex"),
+        })
+      );
+
+      // Kiểm tra ghi audit create_case
+      expect(audit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actor: "reporter",
+          action: "create_case",
+          targetType: "case",
+          targetId: mockId,
+          detail: { inputType: "text" },
         })
       );
     });
@@ -205,14 +269,16 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
     const rawToken = "my_secret_token_abc";
     const hashedToken = crypto.createHash("sha256").update(rawToken).digest("hex");
 
-    it("trả về 400 (not found) khi không tìm thấy ca", async () => {
+    it("trả về 404 (not_found) khi không tìm thấy ca", async () => {
       vi.mocked(getCaseById).mockResolvedValueOnce(null);
       const req = new NextRequest(`http://localhost:3000/api/cases/${caseId}`);
       const res = await getCaseByIdRoute(req, { params: Promise.resolve({ id: caseId }) });
-      expect(res.status).toBe(400);
+      expect(res.status).toBe(404);
+      const json = await res.json();
+      expect(json.error.code).toBe("not_found");
     });
 
-    it("trả về 400 khi reporter gửi sai token hoặc không có token và không phải analyst", async () => {
+    it("trả về 404 khi reporter gửi sai token hoặc thiếu header", async () => {
       vi.mocked(getCaseById).mockResolvedValueOnce({
         id: caseId,
         source: "reporter",
@@ -238,14 +304,57 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
       vi.mocked(getSession).mockResolvedValueOnce({ role: "anonymous" });
       vi.mocked(getCaseAccessToken).mockResolvedValueOnce(hashedToken);
 
-      const req = new NextRequest(`http://localhost:3000/api/cases/${caseId}`, {
+      // Sai token
+      const reqWrong = new NextRequest(`http://localhost:3000/api/cases/${caseId}`, {
         headers: { "x-case-token": "wrong_token" },
       });
-      const res = await getCaseByIdRoute(req, { params: Promise.resolve({ id: caseId }) });
-      expect(res.status).toBe(400);
+      const resWrong = await getCaseByIdRoute(reqWrong, { params: Promise.resolve({ id: caseId }) });
+      expect(resWrong.status).toBe(404);
+      expect((await resWrong.json()).error.code).toBe("not_found");
+
+      // Thiếu header
+      const reqMissing = new NextRequest(`http://localhost:3000/api/cases/${caseId}`);
+      const resMissing = await getCaseByIdRoute(reqMissing, { params: Promise.resolve({ id: caseId }) });
+      expect(resMissing.status).toBe(404);
+      expect((await resMissing.json()).error.code).toBe("not_found");
     });
 
-    it("trả về review (đã mask) cho reporter với token hợp lệ, KHÔNG lộ raw access_token", async () => {
+    it("xử lý an toàn không quăng 500 khi token gửi lên có độ dài lạ", async () => {
+      vi.mocked(getCaseById).mockResolvedValueOnce({
+        id: caseId,
+        source: "reporter",
+        is_synthetic: true,
+        status: "ready",
+        raw_text: "test",
+        summary: "test",
+        tactic_profile: null,
+        scenario_family: null,
+        amount_vnd: null,
+        transaction_time: null,
+        field_state: null,
+        urgency_score: null,
+        owner: null,
+        due_at: null,
+        outcome: null,
+        prompt_version: null,
+        model_name: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        closed_at: null,
+      });
+      vi.mocked(getSession).mockResolvedValueOnce({ role: "anonymous" });
+      vi.mocked(getCaseAccessToken).mockResolvedValueOnce(hashedToken);
+
+      // Token cực ngắn hoặc cực dài
+      const reqWeird = new NextRequest(`http://localhost:3000/api/cases/${caseId}`, {
+        headers: { "x-case-token": "a".repeat(10000) },
+      });
+      const resWeird = await getCaseByIdRoute(reqWeird, { params: Promise.resolve({ id: caseId }) });
+      expect(resWeird.status).toBe(404);
+      expect((await resWeird.json()).error.code).toBe("not_found");
+    });
+
+    it("trả về review có `value` unmasked cùng bank và needs_confirmation cho reporter", async () => {
       vi.mocked(getCaseById).mockResolvedValueOnce({
         id: caseId,
         source: "reporter",
@@ -277,7 +386,8 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
           {
             id: "ent-1",
             type: "account",
-            value_masked: "123***789",
+            value: "1234567890", // unmasked value
+            bank: "Vietcombank",
             needs_confirmation: true,
           },
         ],
@@ -294,7 +404,9 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
       const json = await res.json();
       expect(json.review).toBeDefined();
       expect(json.access_token).toBeUndefined();
-      expect(json.review.entities[0].value_masked).toBe("123***789");
+      expect(json.review.entities[0].value).toBe("1234567890");
+      expect(json.review.entities[0].bank).toBe("Vietcombank");
+      expect(json.review.entities[0].value_masked).toBeUndefined();
     });
   });
 
@@ -303,6 +415,48 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
     const entityId = "00000000-0000-4000-8000-000000000099";
     const rawToken = "valid_token_123";
     const hashedToken = crypto.createHash("sha256").update(rawToken).digest("hex");
+
+    it("reporter_confirm trả về 404 khi gửi sai hoặc thiếu token", async () => {
+      vi.mocked(getCaseById).mockResolvedValueOnce({
+        id: caseId,
+        source: "reporter",
+        is_synthetic: true,
+        status: "needs_confirmation",
+        raw_text: "test",
+        summary: "test",
+        tactic_profile: null,
+        scenario_family: null,
+        amount_vnd: null,
+        transaction_time: null,
+        field_state: null,
+        urgency_score: null,
+        owner: null,
+        due_at: null,
+        outcome: null,
+        prompt_version: null,
+        model_name: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        closed_at: null,
+      });
+      vi.mocked(getCaseAccessToken).mockResolvedValueOnce(hashedToken);
+
+      const req = new NextRequest(`http://localhost:3000/api/cases/${caseId}`, {
+        method: "PATCH",
+        headers: {
+          "x-case-token": "wrong_token",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "reporter_confirm",
+          entities: [],
+        }),
+      });
+
+      const res = await patchCaseByIdRoute(req, { params: Promise.resolve({ id: caseId }) });
+      expect(res.status).toBe(404);
+      expect((await res.json()).error.code).toBe("not_found");
+    });
 
     it("reporter_confirm trả về 400 khi số tài khoản không hợp lệ", async () => {
       vi.mocked(getCaseById).mockResolvedValueOnce({
@@ -365,7 +519,7 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
       expect(json.error.code).toBe("invalid_input");
     });
 
-    it("reporter_confirm thành công: chuyển trạng thái sang ready và tính urgency_score", async () => {
+    it("reporter_confirm cho phép cập nhật amount_vnd và transaction_time", async () => {
       vi.mocked(getCaseById).mockResolvedValueOnce({
         id: caseId,
         source: "reporter",
@@ -426,6 +580,7 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
             },
           ],
           amount_vnd: 25000000,
+          transaction_time: "2026-11-27T10:00:00Z",
         }),
       });
 
@@ -434,6 +589,126 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
       const json = await res.json();
       expect(json.success).toBe(true);
       expect(json.status).toBe("ready");
+    });
+
+    it("reporter_confirm khi degraded: cho phép thêm entity thủ công và sang ready", async () => {
+      vi.mocked(getCaseById).mockResolvedValueOnce({
+        id: caseId,
+        source: "reporter",
+        is_synthetic: true,
+        status: "degraded",
+        raw_text: "Ảnh bị mờ",
+        summary: null,
+        tactic_profile: null,
+        scenario_family: null,
+        amount_vnd: null,
+        transaction_time: null,
+        field_state: {},
+        urgency_score: null,
+        owner: null,
+        due_at: null,
+        outcome: null,
+        prompt_version: null,
+        model_name: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        closed_at: null,
+      });
+      vi.mocked(getCaseAccessToken).mockResolvedValueOnce(hashedToken);
+      vi.mocked(getEntitiesByCaseId).mockResolvedValueOnce([]); // Ca degraded chưa có entity
+      vi.mocked(buildReporterReview).mockResolvedValueOnce({
+        summary: null,
+        status: "ready",
+        entities: [
+          {
+            id: "ent-new",
+            type: "phone",
+            value: "0912345678",
+            bank: null,
+            needs_confirmation: false,
+          },
+        ],
+        needs_confirmation_fields: [],
+        degraded: false,
+        notices: [],
+      });
+
+      const req = new NextRequest(`http://localhost:3000/api/cases/${caseId}`, {
+        method: "PATCH",
+        headers: {
+          "x-case-token": rawToken,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "reporter_confirm",
+          new_entities: [
+            {
+              type: "phone",
+              value: "0912345678",
+            },
+          ],
+        }),
+      });
+
+      const res = await patchCaseByIdRoute(req, { params: Promise.resolve({ id: caseId }) });
+      expect(res.status).toBe(200);
+      const json = await res.json();
+      expect(json.status).toBe("ready");
+      expect(insertEntities).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: "phone",
+            value_normalized: "0912345678",
+            confirmed_by: "reporter",
+            needs_confirmation: false,
+          }),
+        ])
+      );
+    });
+
+    it("reporter_confirm từ chối sang ready khi không có cả entity lẫn amount_vnd", async () => {
+      vi.mocked(getCaseById).mockResolvedValueOnce({
+        id: caseId,
+        source: "reporter",
+        is_synthetic: true,
+        status: "degraded",
+        raw_text: "Ảnh bị mờ",
+        summary: null,
+        tactic_profile: null,
+        scenario_family: null,
+        amount_vnd: null,
+        transaction_time: null,
+        field_state: {},
+        urgency_score: null,
+        owner: null,
+        due_at: null,
+        outcome: null,
+        prompt_version: null,
+        model_name: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        closed_at: null,
+      });
+      vi.mocked(getCaseAccessToken).mockResolvedValueOnce(hashedToken);
+      vi.mocked(getEntitiesByCaseId).mockResolvedValueOnce([]);
+
+      const req = new NextRequest(`http://localhost:3000/api/cases/${caseId}`, {
+        method: "PATCH",
+        headers: {
+          "x-case-token": rawToken,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "reporter_confirm",
+          entities: [],
+          new_entities: [],
+        }),
+      });
+
+      const res = await patchCaseByIdRoute(req, { params: Promise.resolve({ id: caseId }) });
+      expect(res.status).toBe(400);
+      const json = await res.json();
+      expect(json.error.code).toBe("invalid_input");
     });
 
     it("analyst_update từ chối chuyển trạng thái không hợp lệ (nhảy cóc)", async () => {
