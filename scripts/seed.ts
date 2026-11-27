@@ -7,13 +7,14 @@ import { transformSeedCase, RawSeedCase } from "../src/lib/seed/loader";
 
 /**
  * @file seed.ts
- * @description Script nạp dữ liệu ca nền synthetic vào Supabase Postgres (W2, T4).
+ * @description Script nạp dữ liệu ca nền synthetic vào Supabase Postgres (W2, T4, T4b).
  * 
  * Quy tắc bắt buộc:
  * - Mọi bản ghi nạp vào phải có `is_synthetic = true` và `source = 'seed'`.
  * - Toàn bộ định danh dùng tiền tố DEMO (ví dụ DEMO-ACC-*, DEMO-PHONE-*) và domain .example.
- * - Idempotent: chạy nhiều lần không duplicate.
- * - Hỗ trợ cờ `--reset`: chỉ xóa các bản ghi có `source = 'seed'`, không xóa ca người dùng tạo.
+ * - Toàn bộ thao tác ghi của seed (và của --reset) nằm trong MỘT Transaction duy nhất.
+ * - Idempotent: chạy nhiều lần không duplicate cases, entities, evidence_refs (dùng deterministic ID và onConflictDoNothing).
+ * - Cờ `--reset`: chỉ xóa các bản ghi của ca có `source = 'seed'` (xóa bảng con trước, sau đó xóa cases).
  * - Ghi audit event với actor = 'system', action = 'seed_database', target_type = 'database'.
  */
 
@@ -37,78 +38,92 @@ export async function runSeed(): Promise<void> {
 
   console.log(`Tìm thấy ${rawCases.length} ca trong file seed. Đang xác thực và chuyển đổi...`);
 
+  // Thẩm tra và chuyển đổi toàn bộ trước khi mở transaction
   const transformedCases = rawCases.map((rc) => transformSeedCase(rc));
 
-  // 2. Xử lý --reset nếu có: Chỉ xóa ca có source = 'seed'
-  if (isReset) {
-    console.log("Đang dọn dẹp các ca seed cũ (source = 'seed')...");
-    const existingSeedCases = await db
-      .select({ id: cases.id })
-      .from(cases)
-      .where(eq(cases.source, "seed"));
+  // 2. Chạy toàn bộ thao tác ghi trong MỘT Transaction
+  await db.transaction(async (tx) => {
+    // A. Xử lý --reset nếu có: Xóa bảng con trước (evidence_refs, entities), sau đó xóa cases
+    if (isReset) {
+      console.log("[Tx] Đang dọn dẹp các ca seed cũ (source = 'seed')...");
+      const existingSeedCases = await tx
+        .select({ id: cases.id })
+        .from(cases)
+        .where(eq(cases.source, "seed"));
 
-    const seedCaseIds = existingSeedCases.map((c) => c.id);
-    if (seedCaseIds.length > 0) {
-      await db.delete(evidenceRefs).where(inArray(evidenceRefs.case_id, seedCaseIds));
-      await db.delete(entities).where(inArray(entities.case_id, seedCaseIds));
-      await db.delete(cases).where(inArray(cases.id, seedCaseIds));
-      console.log(`Đã xóa ${seedCaseIds.length} ca seed cũ.`);
+      const seedCaseIds = existingSeedCases.map((c) => c.id);
+      if (seedCaseIds.length > 0) {
+        // Thứ tự xóa: bảng con trước, bảng cha sau
+        await tx.delete(evidenceRefs).where(inArray(evidenceRefs.case_id, seedCaseIds));
+        await tx.delete(entities).where(inArray(entities.case_id, seedCaseIds));
+        await tx.delete(cases).where(inArray(cases.id, seedCaseIds));
+        console.log(`[Tx] Đã xóa ${seedCaseIds.length} ca seed cũ và các dữ liệu liên quan.`);
+      }
     }
-  }
 
-  // 3. Tiến hành insert (idempotent: onConflictDoNothing)
-  let insertedCasesCount = 0;
-  let insertedEntitiesCount = 0;
-  let insertedEvidenceCount = 0;
+    // B. Tiến hành insert (idempotent: deterministic id + onConflictDoNothing)
+    let insertedCasesCount = 0;
+    let insertedEntitiesCount = 0;
+    let insertedEvidenceCount = 0;
 
-  for (const item of transformedCases) {
-    // Insert case
-    const caseResult = await db
-      .insert(cases)
-      .values(item.caseRecord)
-      .onConflictDoNothing({ target: cases.id })
-      .returning({ id: cases.id });
+    for (const item of transformedCases) {
+      // Insert case
+      const caseResult = await tx
+        .insert(cases)
+        .values(item.caseRecord)
+        .onConflictDoNothing({ target: cases.id })
+        .returning({ id: cases.id });
 
-    if (caseResult.length > 0) {
-      insertedCasesCount++;
+      const isNewCase = caseResult.length > 0;
+      if (isNewCase) {
+        insertedCasesCount++;
+      }
 
-      // Insert entities
+      // Chỉ insert bảng con khi ca được tạo mới, hoặc dùng onConflictDoNothing với ID xác định
       if (item.entities.length > 0) {
-        await db.insert(entities).values(item.entities);
-        insertedEntitiesCount += item.entities.length;
+        const entRes = await tx
+          .insert(entities)
+          .values(item.entities)
+          .onConflictDoNothing({ target: entities.id })
+          .returning({ id: entities.id });
+        insertedEntitiesCount += entRes.length;
       }
 
-      // Insert evidence_refs
       if (item.evidenceRefs.length > 0) {
-        await db.insert(evidenceRefs).values(item.evidenceRefs);
-        insertedEvidenceCount += item.evidenceRefs.length;
+        const evRes = await tx
+          .insert(evidenceRefs)
+          .values(item.evidenceRefs)
+          .onConflictDoNothing({ target: evidenceRefs.id })
+          .returning({ id: evidenceRefs.id });
+        insertedEvidenceCount += evRes.length;
       }
     }
-  }
 
-  console.log(
-    `Nạp hoàn tất: +${insertedCasesCount} cases, +${insertedEntitiesCount} entities, +${insertedEvidenceCount} evidence refs.`
-  );
+    console.log(
+      `[Tx] Nạp hoàn tất: +${insertedCasesCount} cases mới, +${insertedEntitiesCount} entities mới, +${insertedEvidenceCount} evidence refs mới.`
+    );
 
-  // 4. Ghi audit event với actor = 'system', action = 'seed_database'
-  await db.insert(auditEvents).values({
-    id: crypto.randomUUID(),
-    actor: "system",
-    action: "seed_database",
-    target_type: "database",
-    target_id: "seed",
-    detail: {
-      is_reset: isReset,
-      total_seed_cases: rawCases.length,
-      inserted_cases: insertedCasesCount,
-      inserted_entities: insertedEntitiesCount,
-      inserted_evidence: insertedEvidenceCount,
-      timestamp: new Date().toISOString(),
-    },
+    // C. Ghi audit event trong cùng Transaction
+    await tx.insert(auditEvents).values({
+      id: crypto.randomUUID(),
+      actor: "system",
+      action: "seed_database",
+      target_type: "database",
+      target_id: "seed",
+      detail: {
+        is_reset: isReset,
+        total_seed_cases: rawCases.length,
+        inserted_cases: insertedCasesCount,
+        inserted_entities: insertedEntitiesCount,
+        inserted_evidence: insertedEvidenceCount,
+        timestamp: new Date().toISOString(),
+      },
+    });
+
+    console.log("[Tx] Đã ghi nhận audit_event thành công trong transaction.");
   });
 
-  console.log("Đã ghi nhận audit_event thành công.");
-  console.log("=== HOÀN TẤT SEED ===");
+  console.log("=== HOÀN TẤT SEED (TRANSACTION COMMITTED) ===");
 }
 
 // Chạy trực tiếp qua tsx scripts/seed.ts hoặc node

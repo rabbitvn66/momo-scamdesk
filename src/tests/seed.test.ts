@@ -5,10 +5,29 @@ import {
   isSyntheticIdentifier,
   validateSeedCase,
   transformSeedCase,
+  generateDeterministicUuid,
   RawSeedCase,
 } from "../lib/seed/loader";
+import {
+  CASE_SOURCES,
+  CASE_STATUSES,
+  CASE_OUTCOMES,
+  ENTITY_TYPES,
+  CONFIRMED_BY_TYPES,
+  EVIDENCE_SOURCES,
+  EVIDENCE_PROVENANCES,
+  EVIDENCE_LEVELS,
+  LINK_STATUSES,
+  PACKAGE_RECIPIENTS,
+  PACKAGE_STATUSES,
+  AUDIT_ACTORS,
+  SIM_VARIANT_TYPES,
+  EVAL_LABELS,
+  EVAL_SPLITS,
+} from "../lib/db/schema";
+import { EXPECTED_TABLES, EXPECTED_CHECK_CONSTRAINTS } from "../../scripts/db-verify";
 
-describe("Seed Synthetic Loader & Validator (T4)", () => {
+describe("Seed Synthetic Loader & Schema Enums (T4b)", () => {
   describe("isSyntheticIdentifier()", () => {
     it("chấp nhận account và phone có tiền tố DEMO", () => {
       expect(isSyntheticIdentifier("account", "DEMO-ACC-0012")).toBe(true);
@@ -36,6 +55,44 @@ describe("Seed Synthetic Loader & Validator (T4)", () => {
       expect(isSyntheticIdentifier("domain", "google.com")).toBe(false);
       expect(isSyntheticIdentifier("domain", "vietcombank.com.vn")).toBe(false);
       expect(isSyntheticIdentifier("url", "https://phishing.site/login")).toBe(false);
+    });
+  });
+
+  describe("Deterministic ID Generation (idempotency)", () => {
+    it("sinh UUID xác định, nhất quán khi gọi nhiều lần với cùng input", () => {
+      const id1 = generateDeterministicUuid("case-123", "entity:account:DEMO-ACC-1");
+      const id2 = generateDeterministicUuid("case-123", "entity:account:DEMO-ACC-1");
+      const id3 = generateDeterministicUuid("case-123", "entity:account:DEMO-ACC-2");
+
+      expect(id1).toBe(id2);
+      expect(id1).not.toBe(id3);
+      // Kiểm tra định dạng UUID 8-4-4-4-12
+      expect(id1).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    });
+  });
+
+  describe("Enum Constants Matching docs/08 mục 3", () => {
+    it("tập giá trị enum khớp 100% với tài liệu đặc tả thiết kế", () => {
+      expect(CASE_SOURCES).toEqual(["reporter", "seed", "sim"]);
+      expect(CASE_STATUSES).toEqual(["processing", "needs_confirmation", "ready", "in_progress", "closed", "degraded"]);
+      expect(CASE_OUTCOMES).toEqual(["confirmed_scam", "not_scam", "unknown"]);
+      expect(ENTITY_TYPES).toEqual(["account", "phone", "url", "domain"]);
+      expect(CONFIRMED_BY_TYPES).toEqual(["reporter", "analyst"]);
+      expect(EVIDENCE_SOURCES).toEqual(["text", "file"]);
+      expect(EVIDENCE_PROVENANCES).toEqual(["in_material", "reporter_statement", "inferred"]);
+      expect(EVIDENCE_LEVELS).toEqual(["high", "medium", "low"]);
+      expect(LINK_STATUSES).toEqual(["suspected_link", "confirmed_link", "rejected_link", "removed_link"]);
+      expect(PACKAGE_RECIPIENTS).toEqual(["risk_lead", "legal"]);
+      expect(PACKAGE_STATUSES).toEqual(["draft", "reviewed", "exported"]);
+      expect(AUDIT_ACTORS).toEqual(["ai", "analyst", "reporter", "system"]);
+      expect(SIM_VARIANT_TYPES).toEqual(["base", "hard_positive", "hard_negative", "easy_negative"]);
+      expect(EVAL_LABELS).toEqual(["same_campaign", "different_campaign", "uncertain"]);
+      expect(EVAL_SPLITS).toEqual(["dev", "holdout"]);
+    });
+
+    it("toàn bộ 12 bảng cốt lõi và 15 CHECK constraints được định nghĩa trong danh sách kiểm tra", () => {
+      expect(EXPECTED_TABLES.length).toBe(12);
+      expect(EXPECTED_CHECK_CONSTRAINTS.length).toBe(15);
     });
   });
 
@@ -97,7 +154,7 @@ describe("Seed Synthetic Loader & Validator (T4)", () => {
       );
     });
 
-    it("chuyển đổi thành công ca hợp lệ và tạo evidence_refs chính xác", () => {
+    it("chuyển đổi thành công ca hợp lệ và tạo deterministic ID cho entities và evidence_refs", () => {
       const validCase: RawSeedCase = {
         id: "c0000000-0000-0000-0000-000000000097",
         scenario_family: "police_impersonation",
@@ -174,19 +231,25 @@ describe("Seed Synthetic Loader & Validator (T4)", () => {
         ],
       };
 
-      const result = transformSeedCase(validCase);
-      expect(result.caseRecord.is_synthetic).toBe(true);
-      expect(result.caseRecord.source).toBe("seed");
-      expect(result.caseRecord.status).toBe("ready");
-      expect(result.caseRecord.urgency_score).toBe(8.5);
+      const result1 = transformSeedCase(validCase);
+      const result2 = transformSeedCase(validCase);
 
-      expect(result.entities).toHaveLength(2);
-      expect(result.entities[0].value_masked).toBeDefined();
-      expect(result.entities[0].confirmed_by).toBe("analyst");
+      expect(result1.caseRecord.is_synthetic).toBe(true);
+      expect(result1.caseRecord.source).toBe("seed");
+      expect(result1.caseRecord.status).toBe("ready");
+      expect(result1.caseRecord.urgency_score).toBe(8.5);
 
-      expect(result.evidenceRefs.length).toBeGreaterThan(0);
-      expect(result.evidenceRefs[0].verified_verbatim).toBe(true);
-      expect(result.evidenceRefs[0].case_id).toBe(validCase.id);
+      expect(result1.entities).toHaveLength(2);
+      expect(result1.entities[0].value_masked).toBeDefined();
+      expect(result1.entities[0].confirmed_by).toBe("analyst");
+
+      // ID phải deterministic
+      expect(result1.entities[0].id).toBe(result2.entities[0].id);
+      expect(result1.evidenceRefs[0].id).toBe(result2.evidenceRefs[0].id);
+
+      expect(result1.evidenceRefs.length).toBeGreaterThan(0);
+      expect(result1.evidenceRefs[0].verified_verbatim).toBe(true);
+      expect(result1.evidenceRefs[0].case_id).toBe(validCase.id);
     });
   });
 

@@ -1,16 +1,18 @@
+import crypto from "node:crypto";
 import { TacticProfileSchema, TacticProfile } from "../ai/schemas/tactic-profile";
 import { maskIdentifier } from "../matching/normalize";
 
 /**
  * @file loader.ts
- * @description Logic thuần nạp và kiểm định dữ liệu seed synthetic (W2, T4).
+ * @description Logic thuần nạp và kiểm định dữ liệu seed synthetic (W2, T4, T4b).
  * 
  * Quy tắc bất biến:
  * 1. 100% dữ liệu synthetic:
  *    - Toàn bộ định danh (account, phone) BẮT BUỘC bắt đầu bằng tiền tố "DEMO".
  *    - Toàn bộ tên miền hoặc URL BẮT BUỘC có đuôi hoặc domain là ".example".
  * 2. TacticProfile phải parse hợp lệ qua TacticProfileSchema (Zod).
- * 3. Chuyển đổi dữ liệu có cấu trúc sang bản ghi sẵn sàng insert vào các bảng `cases`, `entities`, `evidence_refs`.
+ * 3. Deterministic ID: Sinh UUID v5 hoặc SHA-256 derived UUID từ case_id + entity / evidence field
+ *    để đảm bảo tính idempotent tuyệt đối khi insert lại (onConflictDoNothing).
  */
 
 export interface RawSeedEntity {
@@ -77,6 +79,22 @@ export interface TransformedSeedCase {
 }
 
 /**
+ * Sinh UUID xác định (deterministic UUID v5-like) từ seed chuỗi
+ * Giúp các bảng con (entities, evidence_refs) có ID cố định khi seed lặp lại.
+ */
+export function generateDeterministicUuid(namespace: string, key: string): string {
+  const hash = crypto.createHash("sha256").update(`${namespace}:${key}`).digest("hex");
+  // Định dạng thành UUID: 8-4-4-4-12
+  return [
+    hash.substring(0, 8),
+    hash.substring(8, 12),
+    "4" + hash.substring(13, 16), // version 4
+    "8" + hash.substring(17, 20), // variant
+    hash.substring(20, 32),
+  ].join("-");
+}
+
+/**
  * Kiểm tra xem một định danh hoặc domain có tuân thủ quy tắc 100% synthetic hay không.
  * - account / phone: Bắt buộc bắt đầu bằng "DEMO"
  * - domain / url: Bắt buộc kết thúc bằng hoặc chứa ".example"
@@ -132,7 +150,7 @@ export function validateSeedCase(rawCase: RawSeedCase): {
 }
 
 /**
- * Chuyển đổi dữ liệu ca seed sang cấu trúc các bảng DB.
+ * Chuyển đổi dữ liệu ca seed sang cấu trúc các bảng DB với deterministic ID.
  */
 export function transformSeedCase(rawCase: RawSeedCase): TransformedSeedCase {
   const { validProfile } = validateSeedCase(rawCase);
@@ -154,7 +172,7 @@ export function transformSeedCase(rawCase: RawSeedCase): TransformedSeedCase {
   };
 
   const entities: TransformedSeedCase["entities"] = (rawCase.entities || []).map((entity) => ({
-    id: crypto.randomUUID(),
+    id: generateDeterministicUuid(rawCase.id, `entity:${entity.type}:${entity.value_normalized}`),
     case_id: rawCase.id,
     type: entity.type,
     value_normalized: entity.value_normalized,
@@ -181,9 +199,9 @@ export function transformSeedCase(rawCase: RawSeedCase): TransformedSeedCase {
   for (const fieldKey of fieldKeys) {
     const field = validProfile[fieldKey];
     if (field && Array.isArray(field.evidence)) {
-      for (const ev of field.evidence) {
+      field.evidence.forEach((ev, idx) => {
         evidenceRefs.push({
-          id: crypto.randomUUID(),
+          id: generateDeterministicUuid(rawCase.id, `evidence:${fieldKey}:${idx}:${ev.excerpt}`),
           case_id: rawCase.id,
           field_path: `tactic_profile.${fieldKey}`,
           source: ev.source,
@@ -192,7 +210,7 @@ export function transformSeedCase(rawCase: RawSeedCase): TransformedSeedCase {
           level: field.level,
           verified_verbatim: true,
         });
-      }
+      });
     }
   }
 

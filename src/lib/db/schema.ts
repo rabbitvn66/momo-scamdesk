@@ -12,8 +12,9 @@ import {
   customType,
   index,
   uniqueIndex,
+  check,
 } from "drizzle-orm/pg-core";
-import { sql } from "drizzle-orm";
+import { sql, SQL, AnyColumn } from "drizzle-orm";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType() {
@@ -24,88 +25,202 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 /**
  * @file schema.ts
  * @description Định nghĩa lược đồ cơ sở dữ liệu Postgres (Supabase) bằng Drizzle ORM theo docs/08_data_design.md.
+ * 
+ * Quy tắc:
+ * 1. CHECK constraints: Bắt buộc cho toàn bộ các cột có tập giá trị cố định theo docs/08 mục 3.
+ * 2. Tái sử dụng: Các mảng giá trị enum dùng chung cho cả TypeScript enum và SQL CHECK constraint.
+ * 3. RLS: Bật Row Level Security (.enableRLS()) cho toàn bộ 12 bảng cốt lõi.
  */
 
-// Bảng ca báo cáo
-export const cases = pgTable("cases", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  access_token: text("access_token"),
-  source: text("source", { enum: ["reporter", "seed", "sim"] }).notNull().default("reporter"),
-  is_synthetic: boolean("is_synthetic").notNull().default(true),
-  status: text("status", {
-    enum: ["processing", "needs_confirmation", "ready", "in_progress", "closed", "degraded"],
-  }).notNull().default("processing"),
-  raw_text: text("raw_text"),
-  summary: text("summary"),
-  tactic_profile: jsonb("tactic_profile"),
-  scenario_family: text("scenario_family"),
-  amount_vnd: bigint("amount_vnd", { mode: "number" }),
-  transaction_time: timestamp("transaction_time", { withTimezone: true }),
-  field_state: jsonb("field_state"),
-  urgency_score: real("urgency_score"),
-  owner: text("owner"),
-  due_at: timestamp("due_at", { withTimezone: true }),
-  outcome: text("outcome", { enum: ["confirmed_scam", "not_scam", "unknown"] }),
-  prompt_version: text("prompt_version"),
-  model_name: text("model_name"),
-  created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-  closed_at: timestamp("closed_at", { withTimezone: true }),
-});
+// ==========================================
+// 1. TẬP GIÁ TRỊ CỐ ĐỊNH (ENUM CONSTANTS)
+// ==========================================
 
-// Bảng tệp đính kèm (ảnh đã nén lưu dạng bytea)
-export const caseFiles = pgTable("case_files", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  case_id: uuid("case_id").references(() => cases.id, { onDelete: "cascade" }),
-  mime_type: text("mime_type").notNull(),
-  size_bytes: integer("size_bytes").notNull(),
-  data: bytea("data"),
-  delete_after: timestamp("delete_after", { withTimezone: true }),
-  deleted_at: timestamp("deleted_at", { withTimezone: true }),
-});
+export const CASE_SOURCES = ["reporter", "seed", "sim"] as const;
+export type CaseSource = (typeof CASE_SOURCES)[number];
 
-// Bảng định danh trích xuất
+export const CASE_STATUSES = [
+  "processing",
+  "needs_confirmation",
+  "ready",
+  "in_progress",
+  "closed",
+  "degraded",
+] as const;
+export type CaseStatus = (typeof CASE_STATUSES)[number];
+
+export const CASE_OUTCOMES = ["confirmed_scam", "not_scam", "unknown"] as const;
+export type CaseOutcome = (typeof CASE_OUTCOMES)[number];
+
+export const ENTITY_TYPES = ["account", "phone", "url", "domain"] as const;
+export type EntityType = (typeof ENTITY_TYPES)[number];
+
+export const CONFIRMED_BY_TYPES = ["reporter", "analyst"] as const;
+export type ConfirmedByType = (typeof CONFIRMED_BY_TYPES)[number];
+
+export const EVIDENCE_SOURCES = ["text", "file"] as const;
+export type EvidenceSource = (typeof EVIDENCE_SOURCES)[number];
+
+export const EVIDENCE_PROVENANCES = ["in_material", "reporter_statement", "inferred"] as const;
+export type EvidenceProvenance = (typeof EVIDENCE_PROVENANCES)[number];
+
+export const EVIDENCE_LEVELS = ["high", "medium", "low"] as const;
+export type EvidenceLevel = (typeof EVIDENCE_LEVELS)[number];
+
+export const LINK_STATUSES = [
+  "suspected_link",
+  "confirmed_link",
+  "rejected_link",
+  "removed_link",
+] as const;
+export type LinkStatus = (typeof LINK_STATUSES)[number];
+
+export const PACKAGE_RECIPIENTS = ["risk_lead", "legal"] as const;
+export type PackageRecipient = (typeof PACKAGE_RECIPIENTS)[number];
+
+export const PACKAGE_STATUSES = ["draft", "reviewed", "exported"] as const;
+export type PackageStatus = (typeof PACKAGE_STATUSES)[number];
+
+export const AUDIT_ACTORS = ["ai", "analyst", "reporter", "system"] as const;
+export type AuditActor = (typeof AUDIT_ACTORS)[number];
+
+export const SIM_VARIANT_TYPES = [
+  "base",
+  "hard_positive",
+  "hard_negative",
+  "easy_negative",
+] as const;
+export type SimVariantType = (typeof SIM_VARIANT_TYPES)[number];
+
+export const EVAL_LABELS = ["same_campaign", "different_campaign", "uncertain"] as const;
+export type EvalLabel = (typeof EVAL_LABELS)[number];
+
+export const EVAL_SPLITS = ["dev", "holdout"] as const;
+export type EvalSplit = (typeof EVAL_SPLITS)[number];
+
+/**
+ * Helper tạo biểu thức SQL CHECK cho cột enum:
+ * Nếu nullable = true: cho phép col IS NULL OR col IN (...)
+ */
+export function buildCheckConstraint(
+  column: AnyColumn,
+  values: readonly string[],
+  options?: { nullable?: boolean }
+): SQL {
+  const inList = sql.raw(values.map((v) => `'${v}'`).join(", "));
+  if (options?.nullable) {
+    return sql`${column} IS NULL OR ${column} IN (${inList})`;
+  }
+  return sql`${column} IN (${inList})`;
+}
+
+// ==========================================
+// 2. ĐỊNH NGHĨA CÁC BẢNG (12 BẢNG)
+// ==========================================
+
+// 1. Bảng ca báo cáo (cases)
+export const cases = pgTable(
+  "cases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    access_token: text("access_token"),
+    source: text("source", { enum: CASE_SOURCES }).notNull().default("reporter"),
+    is_synthetic: boolean("is_synthetic").notNull().default(true),
+    status: text("status", { enum: CASE_STATUSES }).notNull().default("processing"),
+    raw_text: text("raw_text"),
+    summary: text("summary"),
+    tactic_profile: jsonb("tactic_profile"),
+    scenario_family: text("scenario_family"),
+    amount_vnd: bigint("amount_vnd", { mode: "number" }),
+    transaction_time: timestamp("transaction_time", { withTimezone: true }),
+    field_state: jsonb("field_state"),
+    urgency_score: real("urgency_score"),
+    owner: text("owner"),
+    due_at: timestamp("due_at", { withTimezone: true }),
+    outcome: text("outcome", { enum: CASE_OUTCOMES }),
+    prompt_version: text("prompt_version"),
+    model_name: text("model_name"),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    closed_at: timestamp("closed_at", { withTimezone: true }),
+  },
+  (table) => [
+    check("cases_source_check", buildCheckConstraint(table.source, CASE_SOURCES)),
+    check("cases_status_check", buildCheckConstraint(table.status, CASE_STATUSES)),
+    check("cases_outcome_check", buildCheckConstraint(table.outcome, CASE_OUTCOMES, { nullable: true })),
+  ]
+).enableRLS();
+
+// 2. Bảng tệp đính kèm (case_files)
+export const caseFiles = pgTable(
+  "case_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    case_id: uuid("case_id").references(() => cases.id, { onDelete: "cascade" }),
+    mime_type: text("mime_type").notNull(),
+    size_bytes: integer("size_bytes").notNull(),
+    data: bytea("data"),
+    delete_after: timestamp("delete_after", { withTimezone: true }),
+    deleted_at: timestamp("deleted_at", { withTimezone: true }),
+  }
+).enableRLS();
+
+// 3. Bảng định danh trích xuất (entities)
 export const entities = pgTable(
   "entities",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     case_id: uuid("case_id").references(() => cases.id, { onDelete: "cascade" }),
-    type: text("type", { enum: ["account", "phone", "url", "domain"] }).notNull(),
+    type: text("type", { enum: ENTITY_TYPES }).notNull(),
     value_normalized: text("value_normalized").notNull(),
     value_masked: text("value_masked").notNull(),
     bank: text("bank"),
     needs_confirmation: boolean("needs_confirmation").default(false),
-    confirmed_by: text("confirmed_by", { enum: ["reporter", "analyst"] }),
+    confirmed_by: text("confirmed_by", { enum: CONFIRMED_BY_TYPES }),
     lookup_eligible: boolean("lookup_eligible").default(false),
   },
   (table) => [
     index("entities_type_value_idx").on(table.type, table.value_normalized),
+    check("entities_type_check", buildCheckConstraint(table.type, ENTITY_TYPES)),
+    check(
+      "entities_confirmed_by_check",
+      buildCheckConstraint(table.confirmed_by, CONFIRMED_BY_TYPES, { nullable: true })
+    ),
   ]
-);
+).enableRLS();
 
-// Bảng tham chiếu bằng chứng
-export const evidenceRefs = pgTable("evidence_refs", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  case_id: uuid("case_id").references(() => cases.id, { onDelete: "cascade" }),
-  field_path: text("field_path").notNull(),
-  source: text("source", { enum: ["text", "file"] }).notNull(),
-  file_id: uuid("file_id"),
-  excerpt: text("excerpt"),
-  provenance: text("provenance", { enum: ["in_material", "reporter_statement", "inferred"] }).notNull(),
-  level: text("level", { enum: ["high", "medium", "low"] }).notNull(),
-  verified_verbatim: boolean("verified_verbatim"),
-});
+// 4. Bảng tham chiếu bằng chứng (evidence_refs)
+export const evidenceRefs = pgTable(
+  "evidence_refs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    case_id: uuid("case_id").references(() => cases.id, { onDelete: "cascade" }),
+    field_path: text("field_path").notNull(),
+    source: text("source", { enum: EVIDENCE_SOURCES }).notNull(),
+    file_id: uuid("file_id"),
+    excerpt: text("excerpt"),
+    provenance: text("provenance", { enum: EVIDENCE_PROVENANCES }).notNull(),
+    level: text("level", { enum: EVIDENCE_LEVELS }).notNull(),
+    verified_verbatim: boolean("verified_verbatim"),
+  },
+  (table) => [
+    check("evidence_refs_source_check", buildCheckConstraint(table.source, EVIDENCE_SOURCES)),
+    check(
+      "evidence_refs_provenance_check",
+      buildCheckConstraint(table.provenance, EVIDENCE_PROVENANCES)
+    ),
+    check("evidence_refs_level_check", buildCheckConstraint(table.level, EVIDENCE_LEVELS)),
+  ]
+).enableRLS();
 
-// Bảng liên kết giữa các ca
+// 5. Bảng liên kết giữa các ca (case_links)
 export const caseLinks = pgTable(
   "case_links",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     case_a: uuid("case_a").references(() => cases.id, { onDelete: "cascade" }).notNull(),
     case_b: uuid("case_b").references(() => cases.id, { onDelete: "cascade" }).notNull(),
-    status: text("status", {
-      enum: ["suspected_link", "confirmed_link", "rejected_link", "removed_link"],
-    }).notNull().default("suspected_link"),
+    status: text("status", { enum: LINK_STATUSES }).notNull().default("suspected_link"),
     score: real("score").notNull(),
     shared_indicators: jsonb("shared_indicators"),
     field_results: jsonb("field_results"),
@@ -122,45 +237,59 @@ export const caseLinks = pgTable(
       sql`LEAST(${table.case_a}, ${table.case_b})`,
       sql`GREATEST(${table.case_a}, ${table.case_b})`
     ),
+    check("case_links_status_check", buildCheckConstraint(table.status, LINK_STATUSES)),
   ]
-);
+).enableRLS();
 
-// Bảng gói đề nghị hành động
-export const ownerActionPackages = pgTable("owner_action_packages", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  case_id: uuid("case_id").references(() => cases.id, { onDelete: "cascade" }).notNull(),
-  recipient: text("recipient", { enum: ["risk_lead", "legal"] }).notNull(),
-  template_id: text("template_id").notNull(),
-  template_label: text("template_label").default("illustrative"),
-  content: jsonb("content").notNull(),
-  missing_fields: jsonb("missing_fields"),
-  redactions: jsonb("redactions"),
-  status: text("status", { enum: ["draft", "reviewed", "exported"] }).notNull().default("draft"),
-  created_by: text("created_by").notNull(),
-  reviewed_by: text("reviewed_by"),
-  created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
+// 6. Bảng gói đề nghị hành động (owner_action_packages)
+export const ownerActionPackages = pgTable(
+  "owner_action_packages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    case_id: uuid("case_id").references(() => cases.id, { onDelete: "cascade" }).notNull(),
+    recipient: text("recipient", { enum: PACKAGE_RECIPIENTS }).notNull(),
+    template_id: text("template_id").notNull(),
+    template_label: text("template_label").default("illustrative"),
+    content: jsonb("content").notNull(),
+    missing_fields: jsonb("missing_fields"),
+    redactions: jsonb("redactions"),
+    status: text("status", { enum: PACKAGE_STATUSES }).notNull().default("draft"),
+    created_by: text("created_by").notNull(),
+    reviewed_by: text("reviewed_by"),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check("owner_action_packages_recipient_check", buildCheckConstraint(table.recipient, PACKAGE_RECIPIENTS)),
+    check("owner_action_packages_status_check", buildCheckConstraint(table.status, PACKAGE_STATUSES)),
+  ]
+).enableRLS();
 
-// Bảng nhật ký kiểm toán (Audit Events)
-export const auditEvents = pgTable("audit_events", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  actor: text("actor", { enum: ["ai", "analyst", "reporter", "system"] }).notNull(),
-  action: text("action").notNull(),
-  target_type: text("target_type").notNull(),
-  target_id: text("target_id").notNull(),
-  detail: jsonb("detail"),
-  created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
+// 7. Bảng nhật ký kiểm toán (audit_events)
+export const auditEvents = pgTable(
+  "audit_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    actor: text("actor", { enum: AUDIT_ACTORS }).notNull(),
+    action: text("action").notNull(),
+    target_type: text("target_type").notNull(),
+    target_id: text("target_id").notNull(),
+    detail: jsonb("detail"),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check("audit_events_actor_check", buildCheckConstraint(table.actor, AUDIT_ACTORS)),
+  ]
+).enableRLS();
 
-// Cache AI
+// 8. Cache AI (ai_cache)
 export const aiCache = pgTable("ai_cache", {
   key: text("key").primaryKey(),
   response: jsonb("response").notNull(),
   prompt_version: text("prompt_version"),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
+}).enableRLS();
 
-// Rate Limits
+// 9. Rate Limits (rate_limits)
 export const rateLimits = pgTable(
   "rate_limits",
   {
@@ -171,38 +300,50 @@ export const rateLimits = pgTable(
   (table) => [
     primaryKey({ columns: [table.key, table.window_start] })
   ]
-);
+).enableRLS();
 
-// Simulator
+// 10. Simulator Campaign (sim_campaigns)
 export const simCampaigns = pgTable("sim_campaigns", {
   id: text("id").primaryKey(),
   scenario_family: text("scenario_family").notNull(),
   definition: jsonb("definition").notNull(),
   generator_version: text("generator_version").notNull(),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
+}).enableRLS();
 
-export const simVariants = pgTable("sim_variants", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  campaign_id: text("campaign_id").references(() => simCampaigns.id),
-  case_id: uuid("case_id").references(() => cases.id),
-  variant_type: text("variant_type", {
-    enum: ["base", "hard_positive", "hard_negative", "easy_negative"],
-  }).notNull(),
-  seed: integer("seed").notNull(),
-  generator_version: text("generator_version").notNull(),
-});
+// 11. Simulator Variants (sim_variants)
+export const simVariants = pgTable(
+  "sim_variants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaign_id: text("campaign_id").references(() => simCampaigns.id),
+    case_id: uuid("case_id").references(() => cases.id),
+    variant_type: text("variant_type", { enum: SIM_VARIANT_TYPES }).notNull(),
+    seed: integer("seed").notNull(),
+    generator_version: text("generator_version").notNull(),
+  },
+  (table) => [
+    check("sim_variants_variant_type_check", buildCheckConstraint(table.variant_type, SIM_VARIANT_TYPES)),
+  ]
+).enableRLS();
 
-// Bộ đánh giá
-export const evalPairs = pgTable("eval_pairs", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  case_a: uuid("case_a").references(() => cases.id),
-  case_b: uuid("case_b").references(() => cases.id),
-  label: text("label", { enum: ["same_campaign", "different_campaign", "uncertain"] }).notNull(),
-  pair_type: text("pair_type").notNull(),
-  split: text("split", { enum: ["dev", "holdout"] }).notNull(),
-  labeled_by: text("labeled_by").notNull(),
-  labeled_at: timestamp("labeled_at", { withTimezone: true }).defaultNow().notNull(),
-  dataset_version: text("dataset_version").notNull(),
-  notes: text("notes"),
-});
+// 12. Bộ đánh giá (eval_pairs)
+export const evalPairs = pgTable(
+  "eval_pairs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    case_a: uuid("case_a").references(() => cases.id),
+    case_b: uuid("case_b").references(() => cases.id),
+    label: text("label", { enum: EVAL_LABELS }).notNull(),
+    pair_type: text("pair_type").notNull(),
+    split: text("split", { enum: EVAL_SPLITS }).notNull(),
+    labeled_by: text("labeled_by").notNull(),
+    labeled_at: timestamp("labeled_at", { withTimezone: true }).defaultNow().notNull(),
+    dataset_version: text("dataset_version").notNull(),
+    notes: text("notes"),
+  },
+  (table) => [
+    check("eval_pairs_label_check", buildCheckConstraint(table.label, EVAL_LABELS)),
+    check("eval_pairs_split_check", buildCheckConstraint(table.split, EVAL_SPLITS)),
+  ]
+).enableRLS();
