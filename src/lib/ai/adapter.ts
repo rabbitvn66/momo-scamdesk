@@ -1,13 +1,17 @@
 import { z } from "zod";
+import { headers } from "next/headers";
 import { CacheStore, DbCacheStore, computeCacheKey } from "./cache";
 import { QuotaService, DbQuotaService, UsageStore, DbUsageStore } from "./quota";
 import { LLMClient, GeminiLLMClient } from "./llm-client";
 
 // Import các prompt chuẩn và version của chúng
-import { EXTRACT_PROMPT_V1, PROMPT_VERSION as EXTRACT_VERSION } from "./prompts/extract.v1";
-import { COMPARE_PROMPT_V1, PROMPT_VERSION as COMPARE_VERSION } from "./prompts/compare.v1";
+import { EXTRACT_PROMPT_V1, PROMPT_VERSION as EXTRACT_VERSION_V1 } from "./prompts/extract.v1";
+import { EXTRACT_PROMPT_V2, PROMPT_VERSION as EXTRACT_VERSION_V2 } from "./prompts/extract.v2";
+import { COMPARE_PROMPT_V1, PROMPT_VERSION as COMPARE_VERSION_V1 } from "./prompts/compare.v1";
+import { COMPARE_PROMPT_V2, PROMPT_VERSION as COMPARE_VERSION_V2 } from "./prompts/compare.v2";
 import { DIGITS_PROMPT_V1, PROMPT_VERSION as DIGITS_VERSION } from "./prompts/digits.v1";
-import { PACKAGE_PROMPT_V1, PROMPT_VERSION as PACKAGE_VERSION } from "./prompts/package.v1";
+import { PACKAGE_PROMPT_V1, PROMPT_VERSION as PACKAGE_VERSION_V1 } from "./prompts/package.v1";
+import { PACKAGE_PROMPT_V2, PROMPT_VERSION as PACKAGE_VERSION_V2 } from "./prompts/package.v2";
 import { PERSONA_PROMPT_V1, PROMPT_VERSION as PERSONA_VERSION } from "./prompts/persona.v1";
 
 /**
@@ -66,11 +70,19 @@ export class DefaultPromptRegistry implements PromptRegistry {
 
   constructor() {
     this.registry.set(EXTRACT_PROMPT_V1.trim(), {
-      prompt_version: EXTRACT_VERSION,
+      prompt_version: EXTRACT_VERSION_V1,
+      taskType: "extraction",
+    });
+    this.registry.set(EXTRACT_PROMPT_V2.trim(), {
+      prompt_version: EXTRACT_VERSION_V2,
       taskType: "extraction",
     });
     this.registry.set(COMPARE_PROMPT_V1.trim(), {
-      prompt_version: COMPARE_VERSION,
+      prompt_version: COMPARE_VERSION_V1,
+      taskType: "comparison",
+    });
+    this.registry.set(COMPARE_PROMPT_V2.trim(), {
+      prompt_version: COMPARE_VERSION_V2,
       taskType: "comparison",
     });
     this.registry.set(DIGITS_PROMPT_V1.trim(), {
@@ -78,7 +90,11 @@ export class DefaultPromptRegistry implements PromptRegistry {
       taskType: "digits",
     });
     this.registry.set(PACKAGE_PROMPT_V1.trim(), {
-      prompt_version: PACKAGE_VERSION,
+      prompt_version: PACKAGE_VERSION_V1,
+      taskType: "package",
+    });
+    this.registry.set(PACKAGE_PROMPT_V2.trim(), {
+      prompt_version: PACKAGE_VERSION_V2,
       taskType: "package",
     });
     this.registry.set(PERSONA_PROMPT_V1.trim(), {
@@ -95,6 +111,29 @@ export class DefaultPromptRegistry implements PromptRegistry {
 
 export interface RequestContext {
   ip: string;
+}
+
+/**
+ * Đọc địa chỉ IP thật của client qua headers() của Next.js (Task T1 / B1).
+ * Ưu tiên: phần tử đầu của x-forwarded-for -> x-real-ip -> "unknown".
+ * Fallback an toàn về "script" khi gọi ngoài ngữ cảnh HTTP request (script / CLI / unit test).
+ */
+export async function defaultGetRequestContext(): Promise<RequestContext> {
+  try {
+    const headerList = await headers();
+    const forwardedFor = headerList.get("x-forwarded-for");
+    if (forwardedFor) {
+      const firstIp = forwardedFor.split(",")[0]?.trim();
+      if (firstIp) return { ip: firstIp };
+    }
+    const realIp = headerList.get("x-real-ip");
+    if (realIp && realIp.trim()) {
+      return { ip: realIp.trim() };
+    }
+    return { ip: "unknown" };
+  } catch {
+    return { ip: "script" };
+  }
 }
 
 export interface AiAdapterDependencies {
@@ -120,8 +159,7 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
   const quotaService = dependencies?.quotaService ?? new DbQuotaService();
   const usageStore = dependencies?.usageStore ?? new DbUsageStore();
   const getRequestContext =
-    dependencies?.getRequestContext ??
-    (async () => ({ ip: "127.0.0.1" }));
+    dependencies?.getRequestContext ?? defaultGetRequestContext;
   const promptRegistry =
     dependencies?.promptRegistry ?? new DefaultPromptRegistry();
 
@@ -172,7 +210,7 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
       }
 
       // 2. Kiểm tra Quota (Atomic: reserve & check)
-      const context = await getRequestContext().catch(() => ({ ip: "127.0.0.1" }));
+      const context = await getRequestContext().catch(() => ({ ip: "script" }));
       const quotaResult = await quotaService.reserveQuota(context.ip, taskType);
 
       if (!quotaResult.allowed) {

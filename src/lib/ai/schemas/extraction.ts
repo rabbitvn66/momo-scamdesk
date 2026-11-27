@@ -14,6 +14,7 @@ export const ExtractedEntitySchema = z.object({
   value_normalized: z.string(),
   bank: z.string().nullable().optional(),
   confidence_level: z.enum(["high", "medium", "low"]),
+  needs_confirmation: z.boolean().optional().default(false),
 });
 
 export const CaseExtractionResultSchema = z.object({

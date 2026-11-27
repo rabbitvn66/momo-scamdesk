@@ -3,11 +3,16 @@ import { z } from "zod";
 import {
   createAiAdapter,
   generateStructured,
+  defaultGetRequestContext,
+  DefaultPromptRegistry,
 } from "../lib/ai/adapter";
 import { LLMClient, LLMClientResult } from "../lib/ai/llm-client";
 import { CacheStore } from "../lib/ai/cache";
-import { QuotaService, QuotaCheckResult, UsageStore, UsageRecordParams } from "../lib/ai/quota";
+import { QuotaService, QuotaCheckResult, UsageStore, UsageRecordParams, hashIpAndTask } from "../lib/ai/quota";
 import { EXTRACT_PROMPT_V1 } from "../lib/ai/prompts/extract.v1";
+import { EXTRACT_PROMPT_V2 } from "../lib/ai/prompts/extract.v2";
+import { COMPARE_PROMPT_V2 } from "../lib/ai/prompts/compare.v2";
+import { PACKAGE_PROMPT_V2 } from "../lib/ai/prompts/package.v2";
 
 // ---------------------------------------------------------------------------
 // Mock Implementations (Không chạm mạng / DB)
@@ -59,13 +64,15 @@ class MockCacheStore implements CacheStore {
 class MockQuotaService implements QuotaService {
   public reserveCount = 0;
   public result: QuotaCheckResult = { allowed: true };
+  public callers: Array<{ ip: string; taskType: string }> = [];
 
   constructor(result?: QuotaCheckResult) {
     if (result) this.result = result;
   }
 
-  async reserveQuota(): Promise<QuotaCheckResult> {
+  async reserveQuota(ip: string, taskType: string): Promise<QuotaCheckResult> {
     this.reserveCount++;
+    this.callers.push({ ip, taskType });
     return this.result;
   }
 }
@@ -456,5 +463,87 @@ describe("AI Adapter — Core Orchestration & Invariants (TASK T7)", () => {
     expect(response).toBeDefined();
     expect(response.degraded).toBe(true);
     expect(response.success).toBe(false);
+  });
+
+  it("13. defaultGetRequestContext: Không throw ngoài ngữ cảnh request và trả về 'script' (B1)", async () => {
+    const context = await defaultGetRequestContext();
+    expect(context).toBeDefined();
+    expect(context.ip).toBe("script");
+  });
+
+  it("14. Quota theo IP thật: Hai IP khác nhau không dùng chung bộ đếm và tạo hash riêng biệt (B1)", async () => {
+    class PerIpQuotaService implements QuotaService {
+      public counts = new Map<string, number>();
+
+      async reserveQuota(ip: string, taskType: string): Promise<QuotaCheckResult> {
+        const key = hashIpAndTask(ip, taskType);
+        const current = this.counts.get(key) ?? 0;
+        if (current >= 2) {
+          return { allowed: false, reason: "quota_exceeded", error: "Hết quota" };
+        }
+        this.counts.set(key, current + 1);
+        return { allowed: true, currentCount: current + 1 };
+      }
+    }
+
+    const quotaService = new PerIpQuotaService();
+    const mockLlm = new MockLLMClient();
+    const mockCache = new MockCacheStore();
+    const mockUsage = new MockUsageStore();
+
+    let currentIp = "192.168.1.100";
+    const adapter = createAiAdapter({
+      llmClient: mockLlm,
+      cacheStore: mockCache,
+      quotaService,
+      usageStore: mockUsage,
+      getRequestContext: async () => ({ ip: currentIp }),
+    });
+
+    // IP 1: Gọi 2 lần đạt quota tối đa
+    await adapter.generateStructured({ schema: dummySchema, system: EXTRACT_PROMPT_V2, input: "ip1 call 1" });
+    await adapter.generateStructured({ schema: dummySchema, system: EXTRACT_PROMPT_V2, input: "ip1 call 2" });
+
+    // IP 1 gọi lần 3 -> bị từ chối
+    const resIp1Third = await adapter.generateStructured({
+      schema: dummySchema,
+      system: EXTRACT_PROMPT_V2,
+      input: "ip1 call 3",
+    });
+    expect(resIp1Third.success).toBe(false);
+    if (!resIp1Third.success) {
+      expect(resIp1Third.reason).toBe("quota");
+    }
+
+    // Đổi sang IP 2: Vẫn còn nguyên 2 lượt quota, không bị ảnh hưởng bởi IP 1
+    currentIp = "10.0.0.2";
+    const resIp2First = await adapter.generateStructured({
+      schema: dummySchema,
+      system: EXTRACT_PROMPT_V2,
+      input: "ip2 call 1",
+    });
+    expect(resIp2First.success).toBe(true);
+  });
+
+  it("15. DefaultPromptRegistry: Đăng ký đầy đủ các prompt v2 với taskType và version chính xác (B3)", () => {
+    const registry = new DefaultPromptRegistry();
+
+    const extractV2Meta = registry.resolve(EXTRACT_PROMPT_V2);
+    expect(extractV2Meta).toEqual({
+      prompt_version: "extract.v2",
+      taskType: "extraction",
+    });
+
+    const compareV2Meta = registry.resolve(COMPARE_PROMPT_V2);
+    expect(compareV2Meta).toEqual({
+      prompt_version: "compare.v2",
+      taskType: "comparison",
+    });
+
+    const packageV2Meta = registry.resolve(PACKAGE_PROMPT_V2);
+    expect(packageV2Meta).toEqual({
+      prompt_version: "package.v2",
+      taskType: "package",
+    });
   });
 });
