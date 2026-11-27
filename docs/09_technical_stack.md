@@ -83,6 +83,9 @@ Tại lần rà soát repo ngày 26/11/2026, bảng spike W1 dưới đây **ch�
 | Độ trễ trích xuất 1 ảnh qua Gemini | _(điền)_ | |
 | Giới hạn tốc độ của model đã chọn | _(điền)_ | |
 | Quyết định mô hình xử lý bất đồng bộ | _(điền)_ | |
+| Spike (a): Văn bản ngắn → JSON structured output | _(điền)_ | |
+| Spike (b): Ảnh + văn bản → JSON extraction | _(điền)_ | |
+| Spike (c): Ảnh → đọc số tài khoản/số tiền/thời gian | _(điền)_ | |
 
 
 ## 7. Trạng thái thực tế trong repo (26/11/2026)
