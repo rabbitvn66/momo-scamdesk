@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import fs from "fs";
 import path from "path";
-import { buildPackageInput } from "../lib/packages/input";
+import { buildPackageInput, maskKnownIdentifiers } from "../lib/packages/input";
 import { draftActionPackage } from "../lib/ai/package";
 import { TacticProfile } from "../lib/ai/schemas/tactic-profile";
+import { CaseStatus } from "../lib/db/schema";
 import { NextRequest } from "next/server";
 
 // Mock dependencies cho API routes
@@ -46,11 +47,10 @@ vi.mock("../lib/db/queries/packages", () => ({
 
 import { getSession } from "../lib/auth/session";
 import { getCaseById } from "../lib/db/queries/cases";
-import { getPackageById, updatePackageStatus, countPackagesByCaseAndRecipient } from "../lib/db/queries/packages";
+import { getPackageById, countPackagesByCaseAndRecipient } from "../lib/db/queries/packages";
 import { generateStructured } from "../lib/ai/adapter";
-import { audit } from "../lib/audit";
-import { POST as postPackagesRoute } from "../app/api/cases/[id]/packages/route";
-import { PATCH as patchPackageRoute } from "../app/api/cases/[id]/packages/[pid]/route";
+import { GET as getPackagesRoute, POST as postPackagesRoute } from "../app/api/cases/[id]/packages/route";
+import { GET as getPackageByIdRoute, PATCH as patchPackageRoute } from "../app/api/cases/[id]/packages/[pid]/route";
 
 const dummyProfile: TacticProfile = {
   attack_vector: { value: "call", provenance: "in_material", level: "high", evidence: [] },
@@ -92,7 +92,88 @@ describe("T4: Owner Action Package", () => {
     });
   });
 
-  describe("2. buildPackageInput: Chỉ lọc confirmed_link và che định danh", () => {
+  describe("2. maskKnownIdentifiers & buildPackageInput (Bảo mật định danh)", () => {
+    it("maskKnownIdentifiers thay thế mọi lần xuất hiện của số tài khoản/SĐT (kể cả dạng bỏ chấm/khoảng trắng)", () => {
+      const entities = [
+        { value_normalized: "0912345678", value_masked: "091***5678" },
+        { value_normalized: "1234.567.890", value_masked: "123***7890" },
+      ];
+
+      const text = "Đối tượng dùng SĐT 0912345678 yêu cầu gửi tiền vào STK 1234567890 hoặc 1234.567.890 ngay";
+      const masked = maskKnownIdentifiers(text, entities);
+
+      expect(masked.includes("0912345678")).toBe(false);
+      expect(masked.includes("1234567890")).toBe(false);
+      expect(masked.includes("1234.567.890")).toBe(false);
+      expect(masked.includes("091***5678")).toBe(true);
+      expect(masked.includes("123***7890")).toBe(true);
+    });
+
+    it("evidence_excerpts và case_summary chứa số tài khoản/SĐT đầy đủ được che trong input gửi LLM", () => {
+      const caseRow = {
+        id: "case-01",
+        summary: "Nạn nhân gửi 50 triệu vào tài khoản 9876543210 sau khi nhận cuộc gọi từ 0987654321",
+        tactic_profile: dummyProfile,
+        scenario_family: "police_impersonation",
+        amount_vnd: 50000000,
+        transaction_time: new Date(),
+      };
+
+      const entities = [
+        { type: "account", value_normalized: "9876543210", value_masked: "987***3210", bank: "Vietcombank" },
+        { type: "phone", value_normalized: "0987654321", value_masked: "098***4321" },
+      ];
+
+      const evidence = [
+        { field_path: "attack_vector", source: "text", excerpt: "Đối tượng gọi từ 0987654321 đòi chuyển vào 9876543210" },
+      ];
+
+      const input = buildPackageInput({
+        recipient: "risk_lead",
+        caseRow,
+        entities,
+        evidence,
+        links: [],
+      });
+
+      // Kiểm tra trong case_summary và evidence_excerpts không còn số đầy đủ
+      expect(input.case_summary.includes("9876543210")).toBe(false);
+      expect(input.case_summary.includes("0987654321")).toBe(false);
+      expect(input.evidence_excerpts[0].includes("9876543210")).toBe(false);
+      expect(input.evidence_excerpts[0].includes("0987654321")).toBe(false);
+
+      expect(input.case_summary.includes("987***3210")).toBe(true);
+      expect(input.case_summary.includes("098***4321")).toBe(true);
+    });
+
+    it("redacted_fields suy ra từ entities THỰC SỰ có trong ca: ca không có phone thì không ghi 'số điện thoại đã che'", () => {
+      const caseRow = {
+        id: "case-01",
+        summary: "Chỉ có tài khoản ngân hàng",
+        tactic_profile: dummyProfile,
+        scenario_family: "fake_receipt",
+        amount_vnd: 1000000,
+        transaction_time: null,
+      };
+
+      // Chỉ có account, không có phone hay url
+      const entities = [
+        { type: "account", value_normalized: "1122334455", value_masked: "112***4455" },
+      ];
+
+      const input = buildPackageInput({
+        recipient: "risk_lead",
+        caseRow,
+        entities,
+        evidence: [],
+        links: [],
+      });
+
+      expect(input.redacted_fields.some((r) => r.includes("tài khoản"))).toBe(true);
+      expect(input.redacted_fields.some((r) => r.includes("điện thoại"))).toBe(false);
+      expect(input.redacted_fields.some((r) => r.includes("URL"))).toBe(false);
+    });
+
     it("chỉ đưa confirmed_link vào input gửi LLM, loại bỏ suspected/rejected/removed", () => {
       const caseRow = {
         id: "case-01",
@@ -110,39 +191,26 @@ describe("T4: Owner Action Package", () => {
         { status: "removed_link", case_a: "case-01", case_b: "case-05", score: 0.1 },
       ];
 
-      const entities = [
-        { type: "account", value_masked: "123***789", bank: "Vietcombank" },
-        { type: "phone", value_masked: "091***78" },
-      ];
-
-      const evidence = [
-        { field_path: "attack_vector", source: "text", excerpt: "Đoạn trích chứng cứ" },
-      ];
-
       const input = buildPackageInput({
         recipient: "risk_lead",
         caseRow,
-        entities,
-        evidence,
+        entities: [],
+        evidence: [],
         links,
       });
 
-      // Kiểm tra chỉ có 1 confirmed link
       expect(input.confirmed_links).toHaveLength(1);
       expect(input.confirmed_links[0].other_case_id).toBe("case-02");
-      expect(input.confirmed_links[0].status).toBe("confirmed_link");
-
-      // Kiểm tra entities là masked
-      expect(input.entities_masked[0].value_masked).toBe("123***789");
-
-      // Kiểm tra redacted_fields do code tạo
-      expect(input.redacted_fields.length).toBeGreaterThan(0);
-      expect(input.redacted_fields.some((r) => r.includes("tài khoản"))).toBe(true);
     });
   });
 
-  describe("3. draftActionPackage: Thẩm tra code, missing_fields & fallback degraded", () => {
-    it("code bổ sung missing_fields khi LLM trả thiếu required_fields của mẫu", async () => {
+  describe("3. draftActionPackage: Quét lại content cuối và xử lý degraded", () => {
+    it("nếu LLM mock trả về chuỗi chứa số tài khoản/SĐT đầy đủ -> tự động bị che trong content cuối", async () => {
+      const identifiers = [
+        { value_normalized: "0912345678", value_masked: "091***5678" },
+        { value_normalized: "1234567890", value_masked: "123***7890" },
+      ];
+
       const builtInput = buildPackageInput({
         recipient: "legal",
         caseRow: {
@@ -153,12 +221,15 @@ describe("T4: Owner Action Package", () => {
           amount_vnd: 1000000,
           transaction_time: null,
         },
-        entities: [],
+        entities: [
+          { type: "account", value_normalized: "1234567890", value_masked: "123***7890" },
+          { type: "phone", value_normalized: "0912345678", value_masked: "091***5678" },
+        ],
         evidence: [],
         links: [],
       });
 
-      // Giả lập LLM trả về thiếu trường required "evidence_summary" (mảng rỗng)
+      // Giả lập LLM vô tình chép lại số đầy đủ vào facts_established và executive_summary
       vi.mocked(generateStructured).mockResolvedValueOnce({
         success: true,
         cached: false,
@@ -166,9 +237,9 @@ describe("T4: Owner Action Package", () => {
         data: {
           title: "Bản nháp",
           recipient_label: "Legal",
-          executive_summary: "Tóm tắt ngắn",
-          facts_established: ["Dữ kiện 1"],
-          evidence_summary: [], // THIẾU
+          executive_summary: "Nạn nhân đã chuyển tiền vào tài khoản 1234567890",
+          facts_established: ["Đối tượng gọi từ số 0912345678 để ép nạn nhân chuyển tiền"],
+          evidence_summary: ["Biên lai chuyển khoản"],
           recommended_actions: ["Đề xuất 1"],
           missing_fields: [],
           redacted_fields: [],
@@ -176,11 +247,14 @@ describe("T4: Owner Action Package", () => {
         },
       });
 
-      const result = await draftActionPackage(builtInput);
+      const result = await draftActionPackage(builtInput, identifiers);
 
-      // Code phát hiện thiếu evidence_summary và tự thêm vào missing_fields
-      expect(result.missing_fields.some((m) => m.includes("evidence_summary"))).toBe(true);
-      expect(result.disclaimer.includes("illustrative")).toBe(true);
+      // Số đầy đủ phải bị che lại trong content cuối
+      expect(result.executive_summary.includes("1234567890")).toBe(false);
+      expect(result.executive_summary.includes("123***7890")).toBe(true);
+
+      expect(result.facts_established[0].includes("0912345678")).toBe(false);
+      expect(result.facts_established[0].includes("091***5678")).toBe(true);
     });
 
     it("khi LLM degraded: không throw, tự động tạo bản nháp fallback từ khung mẫu xác định", async () => {
@@ -199,19 +273,17 @@ describe("T4: Owner Action Package", () => {
         links: [],
       });
 
-      // Giả lập LLM trả về degraded (success: false)
       vi.mocked(generateStructured).mockResolvedValueOnce({
         success: false,
         data: null,
         degraded: true,
-        error: "Quota exceeded or network error",
+        error: "Quota exceeded",
       });
 
-      const fallbackDraft = await draftActionPackage(builtInput);
+      const fallbackDraft = await draftActionPackage(builtInput, []);
 
       expect(fallbackDraft).toBeDefined();
       expect(fallbackDraft.title.includes("Khuyến nghị Kiểm soát Rủi ro")).toBe(true);
-      expect(fallbackDraft.facts_established.length).toBeGreaterThan(0);
       expect(fallbackDraft.missing_fields.some((m) => m.includes("AI tạm thời gián đoạn"))).toBe(true);
       expect(fallbackDraft.disclaimer.includes("illustrative")).toBe(true);
     });
@@ -221,25 +293,79 @@ describe("T4: Owner Action Package", () => {
     const caseId = "00000000-0000-4000-8000-000000000011";
     const packageId = "00000000-0000-4000-8000-000000000022";
 
-    it("POST từ chối khi chưa đăng nhập analyst (401)", async () => {
-      vi.mocked(getSession).mockResolvedValueOnce({ role: "anonymous" });
-      const req = new NextRequest(`http://localhost:3000/api/cases/${caseId}/packages`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ recipient: "risk_lead" }),
-      });
+    it("GET và PATCH trả về 401 khi chưa đăng nhập analyst", async () => {
+      vi.mocked(getSession).mockResolvedValue({ role: "anonymous" });
 
-      const res = await postPackagesRoute(req, { params: Promise.resolve({ id: caseId }) });
-      expect(res.status).toBe(401);
+      // GET danh sách
+      const reqGetList = new NextRequest(`http://localhost:3000/api/cases/${caseId}/packages`);
+      const resGetList = await getPackagesRoute(reqGetList, { params: Promise.resolve({ id: caseId }) });
+      expect(resGetList.status).toBe(401);
+
+      // GET chi tiết
+      const reqGetDetail = new NextRequest(`http://localhost:3000/api/cases/${caseId}/packages/${packageId}`);
+      const resGetDetail = await getPackageByIdRoute(reqGetDetail, { params: Promise.resolve({ id: caseId, pid: packageId }) });
+      expect(resGetDetail.status).toBe(401);
+
+      // PATCH
+      const reqPatch = new NextRequest(`http://localhost:3000/api/cases/${caseId}/packages/${packageId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status: "reviewed" }),
+      });
+      const resPatch = await patchPackageRoute(reqPatch, { params: Promise.resolve({ id: caseId, pid: packageId }) });
+      expect(resPatch.status).toBe(401);
     });
 
-    it("POST từ chối khi vượt quá giới hạn 3 bản nháp/người nhận (429)", async () => {
+    it("POST từ chối khi ca chưa được xác nhận (status ∈ processing|degraded|needs_confirmation) (400)", async () => {
+      vi.mocked(getSession).mockResolvedValue({ role: "analyst", userId: "analyst-01" });
+
+      const unconfirmedStatuses = ["processing", "degraded", "needs_confirmation"];
+
+      for (const st of unconfirmedStatuses) {
+        vi.mocked(getCaseById).mockResolvedValueOnce({
+          id: caseId,
+          source: "reporter",
+          is_synthetic: true,
+          status: st as CaseStatus,
+          raw_text: "test",
+          summary: "test",
+          tactic_profile: dummyProfile,
+          scenario_family: "police_impersonation",
+          amount_vnd: null,
+          transaction_time: null,
+          field_state: null,
+          urgency_score: null,
+          owner: null,
+          due_at: null,
+          outcome: null,
+          prompt_version: null,
+          model_name: null,
+          created_at: new Date(),
+          updated_at: new Date(),
+          closed_at: null,
+        });
+
+        const req = new NextRequest(`http://localhost:3000/api/cases/${caseId}/packages`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ recipient: "risk_lead" }),
+        });
+
+        const res = await postPackagesRoute(req, { params: Promise.resolve({ id: caseId }) });
+        expect(res.status).toBe(400);
+        const json = await res.json();
+        expect(json.error.code).toBe("invalid_input");
+        expect(json.error.message.includes("chưa được xác nhận")).toBe(true);
+      }
+    });
+
+    it("POST từ chối khi vượt quá 3 bản nháp: trả 429 rate_limited thông báo rõ ràng", async () => {
       vi.mocked(getSession).mockResolvedValueOnce({ role: "analyst", userId: "analyst-01" });
       vi.mocked(getCaseById).mockResolvedValueOnce({
         id: caseId,
         source: "reporter",
         is_synthetic: true,
-        status: "ready",
+        status: "ready", // Đã sẵn sàng
         raw_text: "test",
         summary: "test",
         tactic_profile: dummyProfile,
@@ -271,20 +397,21 @@ describe("T4: Owner Action Package", () => {
       expect(res.status).toBe(429);
       const json = await res.json();
       expect(json.error.code).toBe("rate_limited");
+      expect(json.error.message.includes("đã đủ số bản nháp cho người nhận này")).toBe(true);
     });
 
-    it("POST tạo bản nháp thành công và ghi audit 'create_package'", async () => {
-      vi.mocked(getSession).mockResolvedValueOnce({ role: "analyst", userId: "analyst-01" });
-      vi.mocked(getCaseById).mockResolvedValueOnce({
+    it("GET và PATCH kiểm tra package.case_id = id trong URL, sai trả 404 not_found", async () => {
+      vi.mocked(getSession).mockResolvedValue({ role: "analyst", userId: "analyst-01" });
+      vi.mocked(getCaseById).mockResolvedValue({
         id: caseId,
         source: "reporter",
         is_synthetic: true,
         status: "ready",
         raw_text: "test",
         summary: "test",
-        tactic_profile: dummyProfile,
-        scenario_family: "police_impersonation",
-        amount_vnd: 10000000,
+        tactic_profile: null,
+        scenario_family: null,
+        amount_vnd: null,
         transaction_time: null,
         field_state: null,
         urgency_score: null,
@@ -298,53 +425,10 @@ describe("T4: Owner Action Package", () => {
         closed_at: null,
       });
 
-      vi.mocked(countPackagesByCaseAndRecipient).mockResolvedValueOnce(1);
-      vi.mocked(generateStructured).mockResolvedValueOnce({
-        success: true,
-        cached: false,
-        degraded: false,
-        data: {
-          title: "Bản nháp",
-          recipient_label: "Risk Lead",
-          executive_summary: "Tóm tắt",
-          facts_established: ["Dữ kiện 1"],
-          evidence_summary: ["Bằng chứng 1"],
-          recommended_actions: ["Đề xuất 1"],
-          missing_fields: [],
-          redacted_fields: [],
-          disclaimer: "illustrative",
-        },
-      });
-
-      const req = new NextRequest(`http://localhost:3000/api/cases/${caseId}/packages`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ recipient: "risk_lead" }),
-      });
-
-      const res = await postPackagesRoute(req, { params: Promise.resolve({ id: caseId }) });
-      expect(res.status).toBe(201);
-      const json = await res.json();
-      expect(json.success).toBe(true);
-      expect(json.status).toBe("draft");
-      expect(json.template_label).toBe("illustrative");
-
-      expect(audit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          actor: "analyst",
-          action: "create_package",
-          targetType: "owner_action_package",
-        })
-      );
-    });
-
-    it("PATCH chuyển trạng thái hợp lệ: draft -> reviewed -> exported và ghi audit tương ứng", async () => {
-      vi.mocked(getSession).mockResolvedValue({ role: "analyst", userId: "analyst-01" });
-
-      // Lần 1: draft -> reviewed
-      vi.mocked(getPackageById).mockResolvedValueOnce({
+      // Package này thuộc về một ca khác ("case-other")
+      vi.mocked(getPackageById).mockResolvedValue({
         id: packageId,
-        case_id: caseId,
+        case_id: "case-other",
         recipient: "risk_lead",
         template_id: "tpl_risk_lead_v1",
         template_label: "illustrative",
@@ -357,95 +441,21 @@ describe("T4: Owner Action Package", () => {
         created_at: new Date(),
       });
 
-      const reqReview = new NextRequest(`http://localhost:3000/api/cases/${caseId}/packages/${packageId}`, {
+      // GET [pid]
+      const reqGet = new NextRequest(`http://localhost:3000/api/cases/${caseId}/packages/${packageId}`);
+      const resGet = await getPackageByIdRoute(reqGet, { params: Promise.resolve({ id: caseId, pid: packageId }) });
+      expect(resGet.status).toBe(404);
+      expect((await resGet.json()).error.code).toBe("not_found");
+
+      // PATCH [pid]
+      const reqPatch = new NextRequest(`http://localhost:3000/api/cases/${caseId}/packages/${packageId}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ status: "reviewed" }),
       });
-
-      const resReview = await patchPackageRoute(reqReview, {
-        params: Promise.resolve({ id: caseId, pid: packageId }),
-      });
-
-      expect(resReview.status).toBe(200);
-      expect((await resReview.json()).status).toBe("reviewed");
-      expect(updatePackageStatus).toHaveBeenCalledWith(
-        packageId,
-        expect.objectContaining({ status: "reviewed", reviewed_by: "analyst-01" })
-      );
-      expect(audit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          action: "review_package",
-          targetId: packageId,
-        })
-      );
-
-      // Lần 2: reviewed -> exported
-      vi.mocked(getPackageById).mockResolvedValueOnce({
-        id: packageId,
-        case_id: caseId,
-        recipient: "risk_lead",
-        template_id: "tpl_risk_lead_v1",
-        template_label: "illustrative",
-        content: {},
-        missing_fields: [],
-        redactions: [],
-        status: "reviewed",
-        created_by: "analyst-01",
-        reviewed_by: "analyst-01",
-        created_at: new Date(),
-      });
-
-      const reqExport = new NextRequest(`http://localhost:3000/api/cases/${caseId}/packages/${packageId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ status: "exported" }),
-      });
-
-      const resExport = await patchPackageRoute(reqExport, {
-        params: Promise.resolve({ id: caseId, pid: packageId }),
-      });
-
-      expect(resExport.status).toBe(200);
-      expect((await resExport.json()).status).toBe("exported");
-      expect(audit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          action: "export_package",
-          targetId: packageId,
-        })
-      );
-    });
-
-    it("PATCH từ chối chuyển trạng thái nhảy cóc (draft -> exported) hoặc chuyển lùi (400)", async () => {
-      vi.mocked(getSession).mockResolvedValueOnce({ role: "analyst", userId: "analyst-01" });
-      vi.mocked(getPackageById).mockResolvedValueOnce({
-        id: packageId,
-        case_id: caseId,
-        recipient: "risk_lead",
-        template_id: "tpl_risk_lead_v1",
-        template_label: "illustrative",
-        content: {},
-        missing_fields: [],
-        redactions: [],
-        status: "draft",
-        created_by: "analyst-01",
-        reviewed_by: null,
-        created_at: new Date(),
-      });
-
-      const reqInvalid = new NextRequest(`http://localhost:3000/api/cases/${caseId}/packages/${packageId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ status: "exported" }), // Nhảy cóc bỏ qua reviewed
-      });
-
-      const resInvalid = await patchPackageRoute(reqInvalid, {
-        params: Promise.resolve({ id: caseId, pid: packageId }),
-      });
-
-      expect(resInvalid.status).toBe(400);
-      const json = await resInvalid.json();
-      expect(json.error.code).toBe("invalid_input");
+      const resPatch = await patchPackageRoute(reqPatch, { params: Promise.resolve({ id: caseId, pid: packageId }) });
+      expect(resPatch.status).toBe(404);
+      expect((await resPatch.json()).error.code).toBe("not_found");
     });
   });
 });

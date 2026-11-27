@@ -2,19 +2,48 @@ import { generateStructured } from "./adapter";
 import { ActionPackageContentSchema, ActionPackageContent } from "./schemas/package";
 import { PACKAGE_PROMPT_V2 } from "./prompts/package.v2";
 import { ACTION_PACKAGE_TEMPLATES } from "../packages/templates";
-import { BuiltPackageInput } from "../packages/input";
+import { BuiltPackageInput, maskKnownIdentifiers, IdentifierToMask } from "../packages/input";
 
 /**
  * @file package.ts
- * @description Soạn thảo bản nháp Owner Action Package từ mẫu và hồ sơ ca (W8, Task T1 / B3, Task T4).
+ * @description Soạn thảo bản nháp Owner Action Package từ mẫu và hồ sơ ca (W8, Task T1 / B3, Task T4, T4-fix).
  *
  * Quy tắc an toàn & kiểm soát code:
  * - Gọi generateStructured với PACKAGE_PROMPT_V2.
  * - Code kiểm tra bắt buộc: các required_fields của template phải có nội dung; nếu thiếu -> tự động thêm vào missing_fields (không tin LLM).
+ * - Quét toàn bộ content trả về từ LLM (mọi section) bằng maskKnownIdentifiers để che lại nếu LLM chép lại định danh đầy đủ.
  * - Luôn giữ nhãn illustrative và disclaimer cảnh báo.
  * - Khi LLM degraded: tự động fallback tạo bản nháp từ khung mẫu điền sẵn bằng dữ kiện xác định, liệt kê phần AI chưa soạn vào missing_fields.
  * - Không bao giờ ném ngoại lệ (throw) ra ngoài.
  */
+
+/**
+ * Quét và che các định danh đã biết trong toàn bộ cấu trúc ActionPackageContent
+ */
+export function maskPackageContent(
+  content: ActionPackageContent,
+  identifiers: IdentifierToMask[]
+): ActionPackageContent {
+  if (!identifiers || identifiers.length === 0) {
+    return content;
+  }
+
+  const maskArray = (arr: string[]) =>
+    arr.map((item) => maskKnownIdentifiers(item, identifiers));
+
+  return {
+    ...content,
+    title: maskKnownIdentifiers(content.title, identifiers),
+    recipient_label: maskKnownIdentifiers(content.recipient_label, identifiers),
+    executive_summary: maskKnownIdentifiers(content.executive_summary, identifiers),
+    facts_established: maskArray(content.facts_established),
+    evidence_summary: maskArray(content.evidence_summary),
+    recommended_actions: maskArray(content.recommended_actions),
+    missing_fields: maskArray(content.missing_fields),
+    redacted_fields: maskArray(content.redacted_fields),
+    disclaimer: maskKnownIdentifiers(content.disclaimer, identifiers),
+  };
+}
 
 /**
  * Tạo bản nháp fallback xác định khi LLM degraded
@@ -80,7 +109,8 @@ export function buildFallbackPackageDraft(
  * Soạn thảo bản nháp Owner Action Package
  */
 export async function draftActionPackage(
-  input: BuiltPackageInput
+  input: BuiltPackageInput,
+  identifiersToMask: IdentifierToMask[] = []
 ): Promise<ActionPackageContent> {
   const template = ACTION_PACKAGE_TEMPLATES[input.recipient];
 
@@ -93,7 +123,8 @@ export async function draftActionPackage(
 
     if (!result.success || !result.data) {
       // LLM degraded -> fallback sang khung mẫu điền sẵn bằng dữ kiện xác định
-      return buildFallbackPackageDraft(input);
+      const fallback = buildFallbackPackageDraft(input);
+      return maskPackageContent(fallback, identifiersToMask);
     }
 
     const draft = result.data;
@@ -122,14 +153,18 @@ export async function draftActionPackage(
       ? draft.disclaimer
       : `${draft.disclaimer} (illustrative - Tài liệu minh họa tự xây dựng)`;
 
-    return {
+    const sanitizedDraft: ActionPackageContent = {
       ...draft,
       missing_fields: Array.from(new Set(missingByCode)),
       redacted_fields: combinedRedactions,
       disclaimer: secureDisclaimer,
     };
+
+    // 4. Quét lại toàn bộ content để che nếu LLM tự chép lại số tài khoản / SĐT đầy đủ
+    return maskPackageContent(sanitizedDraft, identifiersToMask);
   } catch (err) {
     console.error("[draftActionPackage Error]:", err);
-    return buildFallbackPackageDraft(input);
+    const fallback = buildFallbackPackageDraft(input);
+    return maskPackageContent(fallback, identifiersToMask);
   }
 }

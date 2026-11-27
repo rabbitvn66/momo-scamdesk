@@ -6,12 +6,21 @@ import { TacticProfile } from "../ai/schemas/tactic-profile";
  * @description Chuẩn bị dữ liệu gửi LLM để sinh Owner Action Package (hàm thuần xác định).
  *
  * Nguyên tắc bảo mật & quyền riêng tư:
+ * - Che định danh trong MỌI chuỗi gửi LLM bằng maskKnownIdentifiers (thay value_normalized
+ *   và các dạng bỏ khoảng trắng/dấu chấm bằng value_masked).
+ * - Áp dụng che lên: case_summary, evidence_excerpts, distinctive_markers, url_pattern và
+ *   các trường văn bản trong tactic_profile.
  * - Entities gửi LLM chỉ ở dạng masked (value_masked), KHÔNG gửi raw value hay value_normalized.
  * - Chỉ các liên kết có trạng thái confirmed_link mới được đưa vào ngữ cảnh liên kết chéo.
- *   (KHÔNG đưa suspected_link, rejected_link, removed_link).
  * - KHÔNG đưa toàn văn raw_text của người dùng vào prompt; ưu tiên summary, profile và excerpts.
- * - Danh sách redacted_fields do code tạo để đảm bảo tính xác định và ghi đè an toàn.
+ * - Danh sách redacted_fields suy ra từ entities THỰC SỰ có trong ca (theo type), không dùng danh sách cứng.
  */
+
+export interface IdentifierToMask {
+  value_normalized: string;
+  value_masked: string;
+  type?: string;
+}
 
 export interface PackageInputEntity {
   type: string;
@@ -54,14 +63,85 @@ export interface BuiltPackageInput {
   redacted_fields: string[];
 }
 
+/**
+ * Hàm thuần che các định danh đã biết trong văn bản.
+ * Thay thế mọi lần xuất hiện của value_normalized (và dạng đã bỏ khoảng trắng / dấu chấm)
+ * bằng value_masked tương ứng.
+ */
+export function maskKnownIdentifiers(
+  text: string,
+  entities: IdentifierToMask[]
+): string {
+  if (!text || typeof text !== "string" || entities.length === 0) {
+    return text;
+  }
+
+  let maskedText = text;
+
+  // Sắp xếp các định danh theo chiều dài giảm dần để tránh việc chuỗi con ngắn thay thế trước
+  const sortedEntities = [...entities].sort(
+    (a, b) => (b.value_normalized?.length || 0) - (a.value_normalized?.length || 0)
+  );
+
+  for (const ent of sortedEntities) {
+    const val = ent.value_normalized;
+    const masked = ent.value_masked;
+    if (!val || !masked || val.length < 3) continue;
+
+    // 1. Dạng nguyên bản của value_normalized
+    const escapedVal = val.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regexVal = new RegExp(escapedVal, "gi");
+    maskedText = maskedText.replace(regexVal, masked);
+
+    // 2. Dạng đã bỏ khoảng trắng / dấu chấm nếu có
+    const stripped = val.replace(/[\s.]/g, "");
+    if (stripped !== val && stripped.length >= 3) {
+      const escapedStripped = stripped.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regexStripped = new RegExp(escapedStripped, "gi");
+      maskedText = maskedText.replace(regexStripped, masked);
+    }
+  }
+
+  return maskedText;
+}
+
+/**
+ * Đệ quy che định danh trong toàn bộ cấu trúc TacticProfile
+ */
+export function maskTacticProfile(
+  profile: TacticProfile | null,
+  entities: IdentifierToMask[]
+): TacticProfile | null {
+  if (!profile || typeof profile !== "object" || entities.length === 0) {
+    return profile;
+  }
+
+  const jsonStr = JSON.stringify(profile);
+  const maskedJson = maskKnownIdentifiers(jsonStr, entities);
+  try {
+    return JSON.parse(maskedJson) as TacticProfile;
+  } catch {
+    return profile;
+  }
+}
+
 export function buildPackageInput(params: {
   recipient: ActionPackageRecipient;
   caseRow: CaseRowForPackage;
-  entities: Array<{ type: string; value_masked: string; bank?: string | null }>;
+  entities: Array<{ type: string; value_normalized?: string; value_masked: string; bank?: string | null }>;
   evidence: Array<{ field_path: string; source: string; excerpt?: string | null }>;
   links: Array<{ status: string; case_a: string; case_b: string; score: number }>;
 }): BuiltPackageInput {
   const { recipient, caseRow, entities, evidence, links } = params;
+
+  // Chuẩn bị danh sách định danh cần che
+  const identifiersToMask: IdentifierToMask[] = entities
+    .filter((e) => e.value_normalized && e.value_masked)
+    .map((e) => ({
+      value_normalized: e.value_normalized as string,
+      value_masked: e.value_masked,
+      type: e.type,
+    }));
 
   // 1. Chỉ lọc các liên kết confirmed_link
   const confirmedLinks: PackageInputLink[] = links
@@ -82,34 +162,52 @@ export function buildPackageInput(params: {
     bank: e.bank ?? null,
   }));
 
-  // 3. Lấy excerpts từ evidence (không lấy raw_text)
-  const evidenceExcerpts = evidence
+  // 3. Lấy excerpts từ evidence và che định danh đầy đủ
+  const rawExcerpts = evidence
     .map((ev) => ev.excerpt)
     .filter((exc): exc is string => typeof exc === "string" && exc.trim().length > 0);
 
-  // 4. Danh sách các trường bị che do code xác định
-  const redactedFields: string[] = [];
-  const hasAccounts = entities.some((e) => e.type === "account");
-  const hasPhones = entities.some((e) => e.type === "phone");
+  const evidenceExcerpts = rawExcerpts.map((exc) =>
+    maskKnownIdentifiers(exc, identifiersToMask)
+  );
 
-  if (hasAccounts) {
-    redactedFields.push("Số tài khoản thụ hưởng đầy đủ (đã che dạng mặt nạ)");
-  }
-  if (hasPhones) {
-    redactedFields.push("Số điện thoại liên hệ đầy đủ (đã che dạng mặt nạ)");
-  }
-  redactedFields.push("Thông tin định danh cá nhân và lời khai gốc của người báo cáo");
+  // 4. Che định danh trong case_summary
+  const rawSummary = caseRow.summary || "Báo cáo ca lừa đảo tài chính";
+  const maskedSummary = maskKnownIdentifiers(rawSummary, identifiersToMask);
 
-  const tacticProfile =
+  // 5. Che định danh trong tactic_profile
+  const rawTacticProfile =
     caseRow.tactic_profile && typeof caseRow.tactic_profile === "object"
       ? (caseRow.tactic_profile as unknown as TacticProfile)
       : null;
+  const maskedTacticProfile = maskTacticProfile(rawTacticProfile, identifiersToMask);
+
+  // 6. Danh sách redacted_fields suy ra từ entities THỰC SỰ có trong ca (theo type)
+  const redactedFields: string[] = [];
+  const hasAccounts = entities.some((e) => e.type === "account");
+  const hasPhones = entities.some((e) => e.type === "phone");
+  const hasUrls = entities.some((e) => e.type === "url");
+  const hasDomains = entities.some((e) => e.type === "domain");
+
+  if (hasAccounts) {
+    redactedFields.push("Số tài khoản thụ hưởng đầy đủ (đã che)");
+  }
+  if (hasPhones) {
+    redactedFields.push("Số điện thoại liên hệ đầy đủ (đã che)");
+  }
+  if (hasUrls) {
+    redactedFields.push("Đường dẫn URL liên kết đầy đủ (đã che)");
+  }
+  if (hasDomains) {
+    redactedFields.push("Tên miền website đầy đủ (đã che)");
+  }
+  redactedFields.push("Thông tin định danh cá nhân và lời khai gốc của người báo cáo (đã ẩn)");
 
   return {
     case_id: caseRow.id,
     recipient,
-    case_summary: caseRow.summary || "Báo cáo ca lừa đảo tài chính",
-    tactic_profile: tacticProfile,
+    case_summary: maskedSummary,
+    tactic_profile: maskedTacticProfile,
     scenario_family: caseRow.scenario_family,
     amount_vnd: caseRow.amount_vnd,
     transaction_time: caseRow.transaction_time ? caseRow.transaction_time.toISOString() : null,

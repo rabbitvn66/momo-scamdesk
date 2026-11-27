@@ -10,7 +10,7 @@ import {
   countPackagesByCaseAndRecipient,
   insertPackage,
 } from "@/lib/db/queries/packages";
-import { buildPackageInput } from "@/lib/packages/input";
+import { buildPackageInput, IdentifierToMask } from "@/lib/packages/input";
 import { draftActionPackage } from "@/lib/ai/package";
 import { ACTION_PACKAGE_TEMPLATES } from "@/lib/packages/templates";
 import { createErrorResponse } from "@/lib/http/errors";
@@ -23,6 +23,8 @@ export const maxDuration = 60;
 
 const MAX_PACKAGES_PER_RECIPIENT = 3;
 
+const UNCONFIRMED_CASE_STATUSES = ["processing", "degraded", "needs_confirmation"];
+
 const CreatePackageSchema = z.object({
   recipient: z.enum(PACKAGE_RECIPIENTS, {
     message: "Người nhận phải là risk_lead hoặc legal",
@@ -34,6 +36,7 @@ const CreatePackageSchema = z.object({
  * @description
  * - GET: Analyst xem danh sách các gói đề nghị hành động của ca.
  * - POST: Analyst tạo bản nháp gói đề nghị hành động (tối đa 3 bản nháp/người nhận).
+ *   Từ chối khi ca chưa được xác nhận (status ∈ processing|degraded|needs_confirmation).
  *   Nhãn illustrative, KHÔNG tự động gửi ra ngoài.
  */
 
@@ -71,6 +74,14 @@ export async function POST(
     return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
   }
 
+  // 1. Kiểm tra trạng thái ca: từ chối khi ca chưa được xác nhận
+  if (UNCONFIRMED_CASE_STATUSES.includes(caseRow.status)) {
+    return createErrorResponse(
+      "invalid_input",
+      `Hồ sơ ca chưa được xác nhận (trạng thái hiện tại: '${caseRow.status}'). Chỉ có thể tạo gói đề nghị hành động cho ca đã sẵn sàng hoặc đang xử lý.`
+    );
+  }
+
   let bodyUnknown: unknown;
   try {
     bodyUnknown = await req.json();
@@ -86,16 +97,16 @@ export async function POST(
 
   const { recipient } = parseResult.data as { recipient: PackageRecipient };
 
-  // 1. Kiểm tra giới hạn: tối đa 3 bản nháp / ca / người nhận để tiết kiệm quota
+  // 2. Kiểm tra giới hạn: tối đa 3 bản nháp / ca / người nhận để tiết kiệm quota
   const existingCount = await countPackagesByCaseAndRecipient(id, recipient);
   if (existingCount >= MAX_PACKAGES_PER_RECIPIENT) {
     return createErrorResponse(
       "rate_limited",
-      `Đã đạt giới hạn tối đa ${MAX_PACKAGES_PER_RECIPIENT} bản nháp cho người nhận này trong ca.`
+      `Đã đạt giới hạn tối đa ${MAX_PACKAGES_PER_RECIPIENT} bản nháp cho người nhận này trong ca (đã đủ số bản nháp cho người nhận này).`
     );
   }
 
-  // 2. Thu thập dữ liệu liên quan để chuẩn bị input gửi LLM
+  // 3. Thu thập dữ liệu liên quan để chuẩn bị input gửi LLM
   const entitiesList = await getEntitiesByCaseId(id);
   const evidenceList = await getEvidenceByCaseId(id);
   const linksList = await getLinksForCase(id, true);
@@ -108,11 +119,19 @@ export async function POST(
     links: linksList,
   });
 
-  // 3. Soạn thảo bản nháp qua adapter (hoặc fallback nếu degraded)
-  const template = ACTION_PACKAGE_TEMPLATES[recipient];
-  const draftContent = await draftActionPackage(builtInput);
+  const identifiersToMask: IdentifierToMask[] = entitiesList
+    .filter((e) => e.value_normalized && e.value_masked)
+    .map((e) => ({
+      value_normalized: e.value_normalized as string,
+      value_masked: e.value_masked,
+      type: e.type,
+    }));
 
-  // 4. Lưu bản nháp vào DB
+  // 4. Soạn thảo bản nháp qua adapter (hoặc fallback nếu degraded), quét che định danh đầu ra
+  const template = ACTION_PACKAGE_TEMPLATES[recipient];
+  const draftContent = await draftActionPackage(builtInput, identifiersToMask);
+
+  // 5. Lưu bản nháp vào DB
   const userId = session.userId || "analyst";
   const newPackageId = await insertPackage({
     case_id: id,
@@ -126,7 +145,7 @@ export async function POST(
     created_by: userId,
   });
 
-  // 5. Ghi nhật ký kiểm toán (không ghi nội dung thô)
+  // 6. Ghi nhật ký kiểm toán (không ghi nội dung thô)
   await audit({
     actor: "analyst",
     action: "create_package",

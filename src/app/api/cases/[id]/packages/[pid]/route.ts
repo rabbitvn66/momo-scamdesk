@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth/session";
+import { getCaseById } from "@/lib/db/queries/cases";
 import { getPackageById, updatePackageStatus } from "@/lib/db/queries/packages";
 import { createErrorResponse } from "@/lib/http/errors";
 import { audit } from "@/lib/audit";
@@ -17,10 +18,37 @@ const UpdatePackageStatusSchema = z.object({
 /**
  * @file route.ts (/api/cases/[id]/packages/[pid])
  * @description
+ * - GET: Xem chi tiết gói đề nghị hành động (kiểm tra package.case_id = id trong URL).
  * - PATCH: Chuyển trạng thái gói đề nghị hành động (draft -> reviewed -> exported).
  *   Thứ tự nghiêm ngặt, không cho phép đi lùi hoặc nhảy cóc (vd draft -> exported).
  *   'exported' CHỈ đánh dấu trạng thái và cho phép tải nội dung - TUYỆT ĐỐI không có chức năng gửi ra ngoài.
  */
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string; pid: string }> }
+) {
+  const session = await getSession();
+  if (session.role !== "analyst") {
+    return createErrorResponse("unauthorized", "Yêu cầu quyền truy cập của Analyst");
+  }
+
+  const { id, pid } = await params;
+
+  // Kiểm tra case tồn tại
+  const caseRow = await getCaseById(id);
+  if (!caseRow) {
+    return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
+  }
+
+  // Kiểm tra package tồn tại và thuộc về ca
+  const pkg = await getPackageById(pid);
+  if (!pkg || pkg.case_id !== id) {
+    return createErrorResponse("not_found", "Không tìm thấy gói đề nghị hành động yêu cầu");
+  }
+
+  return NextResponse.json({ package: pkg });
+}
 
 export async function PATCH(
   req: NextRequest,
@@ -33,7 +61,13 @@ export async function PATCH(
 
   const { id, pid } = await params;
 
-  // Kiểm tra package tồn tại và thuộc về ca
+  // Kiểm tra ca tồn tại
+  const caseRow = await getCaseById(id);
+  if (!caseRow) {
+    return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
+  }
+
+  // Kiểm tra package tồn tại và thuộc về ca (kiểm tra package.case_id = id trong URL)
   const pkg = await getPackageById(pid);
   if (!pkg || pkg.case_id !== id) {
     return createErrorResponse("not_found", "Không tìm thấy gói đề nghị hành động yêu cầu");
