@@ -207,11 +207,3 @@ export async function processCase(caseId: string): Promise<void> {
     detail: { caseId, inputType, result: "ok", durationMs },
   });
 }
-
-/**
- * Stub: Chạy matching sau khi reporter xác nhận.
- * Sẽ được implement trong T3.
- */
-export async function runMatchingAfterConfirm(_caseId: string): Promise<void> {
-  // T3 not merged yet — no-op
-}

@@ -16,7 +16,7 @@ import {
 } from "@/lib/db/queries/entities";
 import { getEvidenceByCaseId } from "@/lib/db/queries/evidence";
 import { buildReporterReview } from "@/lib/cases/review";
-import { runMatchingAfterConfirm } from "@/lib/cases/process";
+import { runMatchingAfterConfirm } from "@/lib/cases/matching-hook";
 import { normalizeEntityValue, maskIdentifier } from "@/lib/matching/normalize";
 import { calculateUrgencyScore } from "@/lib/triage/urgency";
 import { createErrorResponse } from "@/lib/http/errors";
