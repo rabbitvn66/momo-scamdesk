@@ -1,0 +1,12 @@
+{
+  "attack_vector": { "value": "social_chat", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "nhắn tin mời làm ctv" }] },
+  "impersonated_role": { "value": "recruiter", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "chuyên viên tuyển dụng" }] },
+  "impersonated_organization": { "value": "Sàn TMĐT DEMO-MALL", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "DEMO-MALL" }] },
+  "requested_action": { "value": "top_up_vip", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "nạp tiền làm nhiệm vụ vip" }] },
+  "requested_tool": { "value": "telegram", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "qua telegram" }] },
+  "payment_channel": { "value": "bank_transfer", "provenance": "in_material", "level": "high", "evidence": [] },
+  "scenario_steps": { "value": ["Giao đơn hàng nhỏ", "Kêu gọi nạp số tiền lớn để ăn hoa hồng 20%", "Đóng băng tài khoản"], "provenance": "in_material", "level": "high", "evidence": [] },
+  "url_pattern": { "value": "nhiemvu-vip.example", "provenance": "in_material", "level": "high", "evidence": [] },
+  "distinctive_markers": { "value": ["Mã nhiệm vụ VIP-888"], "provenance": "in_material", "level": "medium", "evidence": [] },
+  "scenario_family": "investment_or_job"
+}

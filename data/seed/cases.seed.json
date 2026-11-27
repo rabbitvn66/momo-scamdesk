@@ -42,7 +42,7 @@
       "impersonated_role": { "value": "recruiter", "provenance": "in_material", "level": "high", "evidence": [] },
       "impersonated_organization": { "value": "Sàn TMĐT DEMO-MALL", "provenance": "in_material", "level": "high", "evidence": [] },
       "requested_action": { "value": "transfer_money", "provenance": "in_material", "level": "high", "evidence": [] },
-      "requested_tool": { "value": "Telegram", "provenance": "in_material", "level": "high", "evidence": [] },
+      "requested_tool": { "value": "telegram", "provenance": "in_material", "level": "high", "evidence": [] },
       "payment_channel": { "value": "bank_transfer", "provenance": "in_material", "level": "high", "evidence": [] },
       "scenario_steps": { "value": ["Giao nhiệm vụ nhỏ trả hoa hồng thật", "Yêu cầu nâng cấp nhiệm vụ VIP nạp số tiền lớn", "Khóa rút tiền viện cớ lỗi cú pháp"], "provenance": "in_material", "level": "high", "evidence": [] },
       "url_pattern": { "value": "job-vip-online.example", "provenance": "in_material", "level": "high", "evidence": [] },

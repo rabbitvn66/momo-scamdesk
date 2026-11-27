@@ -1,0 +1,12 @@
+{
+  "attack_vector": { "value": "call", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "gọi điện mạo danh" }] },
+  "impersonated_role": { "value": "police_officer", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "cán bộ điều tra" }] },
+  "impersonated_organization": { "value": "Cục Cảnh sát hình sự", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "C02" }] },
+  "requested_action": { "value": "transfer_money", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "chuyển tiền giám định" }] },
+  "requested_tool": { "value": "fake_portal", "provenance": "in_material", "level": "medium", "evidence": [] },
+  "payment_channel": { "value": "bank_transfer", "provenance": "in_material", "level": "high", "evidence": [] },
+  "scenario_steps": { "value": ["Gọi điện đe dọa lệnh bắt", "Yêu cầu chuyển tiền vào tài khoản tạm giữ"], "provenance": "in_material", "level": "high", "evidence": [] },
+  "url_pattern": { "value": "kiemtra-hoso.example", "provenance": "in_material", "level": "high", "evidence": [] },
+  "distinctive_markers": { "value": ["Lệnh bắt tạm giam số DEMO-WAR-01"], "provenance": "in_material", "level": "high", "evidence": [] },
+  "scenario_family": "police_impersonation"
+}

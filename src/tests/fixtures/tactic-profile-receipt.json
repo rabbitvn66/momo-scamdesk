@@ -1,0 +1,12 @@
+{
+  "attack_vector": { "value": "social_chat", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "gửi bill chuyển khoản giả" }] },
+  "impersonated_role": { "value": "buyer", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "khách mua hàng" }] },
+  "impersonated_organization": { "value": "Ngân hàng DEMO-BANK", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "DEMO-BANK" }] },
+  "requested_action": { "value": "scan_qr", "provenance": "in_material", "level": "high", "evidence": [{ "source": "text", "excerpt": "quét mã qr để nhận tiền quốc tế" }] },
+  "requested_tool": { "value": "fake_portal", "provenance": "in_material", "level": "medium", "evidence": [] },
+  "payment_channel": { "value": "ewallet", "provenance": "in_material", "level": "high", "evidence": [] },
+  "scenario_steps": { "value": ["Gửi ảnh bill thành công", "Báo tiền bị treo", "Yêu cầu nhập thông tin vào trang nhận tiền"], "provenance": "in_material", "level": "high", "evidence": [] },
+  "url_pattern": { "value": "xacnhan-bill.example", "provenance": "in_material", "level": "high", "evidence": [] },
+  "distinctive_markers": { "value": ["Biên lai số DEMO-BILL-1002"], "provenance": "in_material", "level": "high", "evidence": [] },
+  "scenario_family": "fake_receipt"
+}

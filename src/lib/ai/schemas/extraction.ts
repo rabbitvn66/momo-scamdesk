@@ -1,10 +1,12 @@
 import { z } from "zod";
-import { TacticProfileSchema } from "./tactic-profile";
+import { TacticProfileSchema, TACTIC_PROFILE_SCHEMA_VERSION } from "./tactic-profile";
 
 /**
  * @file extraction.ts
  * @description Zod schema cho dữ liệu đầu ra từ bước trích xuất AI từ văn bản hoặc ảnh.
  */
+
+export const EXTRACTION_SCHEMA_VERSION = TACTIC_PROFILE_SCHEMA_VERSION;
 
 export const ExtractedEntitySchema = z.object({
   type: z.enum(["account", "phone", "url", "domain"]),
