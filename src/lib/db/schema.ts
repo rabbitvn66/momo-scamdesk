@@ -10,7 +10,10 @@ import {
   integer,
   primaryKey,
   customType,
+  index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType() {
@@ -62,17 +65,23 @@ export const caseFiles = pgTable("case_files", {
 });
 
 // Bảng định danh trích xuất
-export const entities = pgTable("entities", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  case_id: uuid("case_id").references(() => cases.id, { onDelete: "cascade" }),
-  type: text("type", { enum: ["account", "phone", "url", "domain"] }).notNull(),
-  value_normalized: text("value_normalized").notNull(),
-  value_masked: text("value_masked").notNull(),
-  bank: text("bank"),
-  needs_confirmation: boolean("needs_confirmation").default(false),
-  confirmed_by: text("confirmed_by", { enum: ["reporter", "analyst"] }),
-  lookup_eligible: boolean("lookup_eligible").default(false),
-});
+export const entities = pgTable(
+  "entities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    case_id: uuid("case_id").references(() => cases.id, { onDelete: "cascade" }),
+    type: text("type", { enum: ["account", "phone", "url", "domain"] }).notNull(),
+    value_normalized: text("value_normalized").notNull(),
+    value_masked: text("value_masked").notNull(),
+    bank: text("bank"),
+    needs_confirmation: boolean("needs_confirmation").default(false),
+    confirmed_by: text("confirmed_by", { enum: ["reporter", "analyst"] }),
+    lookup_eligible: boolean("lookup_eligible").default(false),
+  },
+  (table) => [
+    index("entities_type_value_idx").on(table.type, table.value_normalized),
+  ]
+);
 
 // Bảng tham chiếu bằng chứng
 export const evidenceRefs = pgTable("evidence_refs", {
@@ -88,24 +97,33 @@ export const evidenceRefs = pgTable("evidence_refs", {
 });
 
 // Bảng liên kết giữa các ca
-export const caseLinks = pgTable("case_links", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  case_a: uuid("case_a").references(() => cases.id, { onDelete: "cascade" }).notNull(),
-  case_b: uuid("case_b").references(() => cases.id, { onDelete: "cascade" }).notNull(),
-  status: text("status", {
-    enum: ["suspected_link", "confirmed_link", "rejected_link", "removed_link"],
-  }).notNull().default("suspected_link"),
-  score: real("score").notNull(),
-  shared_indicators: jsonb("shared_indicators"),
-  field_results: jsonb("field_results"),
-  counter_evidence: jsonb("counter_evidence"),
-  config_version: text("config_version").notNull(),
-  prompt_version: text("prompt_version"),
-  decided_by: text("decided_by"),
-  decision_reason: text("decision_reason"),
-  decided_at: timestamp("decided_at", { withTimezone: true }),
-  created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
+export const caseLinks = pgTable(
+  "case_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    case_a: uuid("case_a").references(() => cases.id, { onDelete: "cascade" }).notNull(),
+    case_b: uuid("case_b").references(() => cases.id, { onDelete: "cascade" }).notNull(),
+    status: text("status", {
+      enum: ["suspected_link", "confirmed_link", "rejected_link", "removed_link"],
+    }).notNull().default("suspected_link"),
+    score: real("score").notNull(),
+    shared_indicators: jsonb("shared_indicators"),
+    field_results: jsonb("field_results"),
+    counter_evidence: jsonb("counter_evidence"),
+    config_version: text("config_version").notNull(),
+    prompt_version: text("prompt_version"),
+    decided_by: text("decided_by"),
+    decision_reason: text("decision_reason"),
+    decided_at: timestamp("decided_at", { withTimezone: true }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("case_links_unordered_pair_idx").on(
+      sql`LEAST(${table.case_a}, ${table.case_b})`,
+      sql`GREATEST(${table.case_a}, ${table.case_b})`
+    ),
+  ]
+);
 
 // Bảng gói đề nghị hành động
 export const ownerActionPackages = pgTable("owner_action_packages", {

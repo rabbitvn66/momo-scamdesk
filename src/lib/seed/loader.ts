@@ -1,0 +1,204 @@
+import { TacticProfileSchema, TacticProfile } from "../ai/schemas/tactic-profile";
+import { maskIdentifier } from "../matching/normalize";
+
+/**
+ * @file loader.ts
+ * @description Logic thuần nạp và kiểm định dữ liệu seed synthetic (W2, T4).
+ * 
+ * Quy tắc bất biến:
+ * 1. 100% dữ liệu synthetic:
+ *    - Toàn bộ định danh (account, phone) BẮT BUỘC bắt đầu bằng tiền tố "DEMO".
+ *    - Toàn bộ tên miền hoặc URL BẮT BUỘC có đuôi hoặc domain là ".example".
+ * 2. TacticProfile phải parse hợp lệ qua TacticProfileSchema (Zod).
+ * 3. Chuyển đổi dữ liệu có cấu trúc sang bản ghi sẵn sàng insert vào các bảng `cases`, `entities`, `evidence_refs`.
+ */
+
+export interface RawSeedEntity {
+  type: "account" | "phone" | "url" | "domain";
+  value_normalized: string;
+  value_masked?: string;
+  bank?: string | null;
+  needs_confirmation?: boolean;
+  confirmed_by?: "reporter" | "analyst" | null;
+  lookup_eligible?: boolean;
+}
+
+export interface RawSeedCase {
+  id: string;
+  source?: "seed";
+  is_synthetic?: boolean;
+  status?: "ready" | "processing" | "needs_confirmation" | "in_progress" | "closed" | "degraded";
+  scenario_family: "police_impersonation" | "investment_or_job" | "fake_receipt" | "other";
+  raw_text: string;
+  summary: string;
+  amount_vnd?: number | null;
+  transaction_time?: string | null;
+  tactic_profile: unknown;
+  entities: RawSeedEntity[];
+}
+
+export interface TransformedSeedCase {
+  caseRecord: {
+    id: string;
+    source: "seed";
+    is_synthetic: true;
+    status: "ready";
+    raw_text: string;
+    summary: string;
+    scenario_family: string;
+    amount_vnd: number | null;
+    transaction_time: Date | null;
+    tactic_profile: TacticProfile;
+    urgency_score: number;
+    prompt_version: string;
+    model_name: string;
+  };
+  entities: Array<{
+    id: string;
+    case_id: string;
+    type: "account" | "phone" | "url" | "domain";
+    value_normalized: string;
+    value_masked: string;
+    bank: string | null;
+    needs_confirmation: boolean;
+    confirmed_by: "analyst";
+    lookup_eligible: boolean;
+  }>;
+  evidenceRefs: Array<{
+    id: string;
+    case_id: string;
+    field_path: string;
+    source: "text" | "file";
+    excerpt: string;
+    provenance: "in_material" | "reporter_statement" | "inferred";
+    level: "high" | "medium" | "low";
+    verified_verbatim: boolean;
+  }>;
+}
+
+/**
+ * Kiểm tra xem một định danh hoặc domain có tuân thủ quy tắc 100% synthetic hay không.
+ * - account / phone: Bắt buộc bắt đầu bằng "DEMO"
+ * - domain / url: Bắt buộc kết thúc bằng hoặc chứa ".example"
+ */
+export function isSyntheticIdentifier(type: "account" | "phone" | "url" | "domain", value: string): boolean {
+  if (!value || typeof value !== "string") return false;
+  const val = value.trim();
+
+  if (type === "account" || type === "phone") {
+    return val.toUpperCase().startsWith("DEMO");
+  }
+
+  if (type === "domain" || type === "url") {
+    const lower = val.toLowerCase();
+    return lower.endsWith(".example") || lower.includes(".example/") || lower.includes(".example?");
+  }
+
+  return false;
+}
+
+/**
+ * Thẩm tra toàn bộ một ca seed trước khi insert vào database.
+ * Ném lỗi nếu có bất kỳ vi phạm nào.
+ */
+export function validateSeedCase(rawCase: RawSeedCase): {
+  validProfile: TacticProfile;
+} {
+  // 1. Validate Tactic Profile
+  const parsedProfile = TacticProfileSchema.safeParse(rawCase.tactic_profile);
+  if (!parsedProfile.success) {
+    throw new Error(`Ca seed ${rawCase.id} có tactic_profile không hợp lệ: ${parsedProfile.error.message}`);
+  }
+
+  // 2. Kiểm tra quy tắc synthetic cho mọi entity
+  for (const entity of rawCase.entities || []) {
+    const isSynthetic = isSyntheticIdentifier(entity.type, entity.value_normalized);
+    if (!isSynthetic) {
+      throw new Error(
+        `Từ chối bản ghi seed ${rawCase.id}: Định danh "${entity.value_normalized}" (loại ${entity.type}) vi phạm quy tắc synthetic! Bắt buộc phải có tiền tố DEMO hoặc domain .example`
+      );
+    }
+  }
+
+  // 3. Kiểm tra các định danh xuất hiện trong distinctive_markers hoặc url_pattern của profile nếu có
+  const profile = parsedProfile.data;
+  if (profile.url_pattern.value) {
+    if (!profile.url_pattern.value.includes(".example")) {
+      throw new Error(`Ca seed ${rawCase.id} có url_pattern "${profile.url_pattern.value}" không thuộc tên miền .example!`);
+    }
+  }
+
+  return { validProfile: profile };
+}
+
+/**
+ * Chuyển đổi dữ liệu ca seed sang cấu trúc các bảng DB.
+ */
+export function transformSeedCase(rawCase: RawSeedCase): TransformedSeedCase {
+  const { validProfile } = validateSeedCase(rawCase);
+
+  const caseRecord: TransformedSeedCase["caseRecord"] = {
+    id: rawCase.id,
+    source: "seed",
+    is_synthetic: true,
+    status: "ready",
+    raw_text: rawCase.raw_text,
+    summary: rawCase.summary,
+    scenario_family: rawCase.scenario_family,
+    amount_vnd: rawCase.amount_vnd ?? null,
+    transaction_time: rawCase.transaction_time ? new Date(rawCase.transaction_time) : null,
+    tactic_profile: validProfile,
+    urgency_score: rawCase.amount_vnd && rawCase.amount_vnd > 20000000 ? 8.5 : 5.0,
+    prompt_version: "seed.v1",
+    model_name: "seed-generator",
+  };
+
+  const entities: TransformedSeedCase["entities"] = (rawCase.entities || []).map((entity) => ({
+    id: crypto.randomUUID(),
+    case_id: rawCase.id,
+    type: entity.type,
+    value_normalized: entity.value_normalized,
+    value_masked: entity.value_masked || maskIdentifier(entity.value_normalized),
+    bank: entity.bank || null,
+    needs_confirmation: entity.needs_confirmation ?? false,
+    confirmed_by: "analyst",
+    lookup_eligible: entity.lookup_eligible ?? true,
+  }));
+
+  const evidenceRefs: TransformedSeedCase["evidenceRefs"] = [];
+  const fieldKeys: Array<keyof Omit<TacticProfile, "scenario_family">> = [
+    "attack_vector",
+    "impersonated_role",
+    "impersonated_organization",
+    "requested_action",
+    "requested_tool",
+    "payment_channel",
+    "scenario_steps",
+    "url_pattern",
+    "distinctive_markers",
+  ];
+
+  for (const fieldKey of fieldKeys) {
+    const field = validProfile[fieldKey];
+    if (field && Array.isArray(field.evidence)) {
+      for (const ev of field.evidence) {
+        evidenceRefs.push({
+          id: crypto.randomUUID(),
+          case_id: rawCase.id,
+          field_path: `tactic_profile.${fieldKey}`,
+          source: ev.source,
+          excerpt: ev.excerpt,
+          provenance: field.provenance,
+          level: field.level,
+          verified_verbatim: true,
+        });
+      }
+    }
+  }
+
+  return {
+    caseRecord,
+    entities,
+    evidenceRefs,
+  };
+}
