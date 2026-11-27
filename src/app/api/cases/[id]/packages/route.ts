@@ -1,26 +1,157 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { getSession } from "@/lib/auth/session";
+import { getCaseById } from "@/lib/db/queries/cases";
+import { getEntitiesByCaseId } from "@/lib/db/queries/entities";
+import { getEvidenceByCaseId } from "@/lib/db/queries/evidence";
+import { getLinksForCase } from "@/lib/db/queries/links";
+import {
+  getPackagesByCaseId,
+  countPackagesByCaseAndRecipient,
+  insertPackage,
+} from "@/lib/db/queries/packages";
+import { buildPackageInput } from "@/lib/packages/input";
+import { draftActionPackage } from "@/lib/ai/package";
+import { ACTION_PACKAGE_TEMPLATES } from "@/lib/packages/templates";
+import { createErrorResponse } from "@/lib/http/errors";
+import { audit } from "@/lib/audit";
+import { PACKAGE_RECIPIENTS } from "@/lib/db/schema";
+import type { PackageRecipient } from "@/lib/db/schema";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const MAX_PACKAGES_PER_RECIPIENT = 3;
+
+const CreatePackageSchema = z.object({
+  recipient: z.enum(PACKAGE_RECIPIENTS, {
+    message: "Người nhận phải là risk_lead hoặc legal",
+  }),
+});
 
 /**
  * @file route.ts (/api/cases/[id]/packages)
- * @description POST: Tạo bản nháp gói đề nghị hành động (Owner Action Package).
- * Chỉ tạo nháp từ mẫu có sẵn (Risk lead, Pháp chế) với nhãn illustrative, KHÔNG tự gửi ra ngoài.
+ * @description
+ * - GET: Analyst xem danh sách các gói đề nghị hành động của ca.
+ * - POST: Analyst tạo bản nháp gói đề nghị hành động (tối đa 3 bản nháp/người nhận).
+ *   Nhãn illustrative, KHÔNG tự động gửi ra ngoài.
  */
 
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   const session = await getSession();
   if (session.role !== "analyst") {
-    return NextResponse.json({ error: "Không có quyền" }, { status: 403 });
+    return createErrorResponse("unauthorized", "Yêu cầu quyền truy cập của Analyst");
   }
 
   const { id } = await params;
-  const { recipient } = await req.json();
+  const caseRow = await getCaseById(id);
+  if (!caseRow) {
+    return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
+  }
 
-  return NextResponse.json({
-    id: crypto.randomUUID(),
+  const packages = await getPackagesByCaseId(id);
+  return NextResponse.json({ packages });
+}
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await getSession();
+  if (session.role !== "analyst") {
+    return createErrorResponse("unauthorized", "Yêu cầu quyền truy cập của Analyst");
+  }
+
+  const { id } = await params;
+  const caseRow = await getCaseById(id);
+  if (!caseRow) {
+    return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
+  }
+
+  let bodyUnknown: unknown;
+  try {
+    bodyUnknown = await req.json();
+  } catch {
+    return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ");
+  }
+
+  const parseResult = CreatePackageSchema.safeParse(bodyUnknown);
+  if (!parseResult.success) {
+    const firstIssue = parseResult.error.issues[0]?.message || "Người nhận không hợp lệ";
+    return createErrorResponse("invalid_input", firstIssue);
+  }
+
+  const { recipient } = parseResult.data as { recipient: PackageRecipient };
+
+  // 1. Kiểm tra giới hạn: tối đa 3 bản nháp / ca / người nhận để tiết kiệm quota
+  const existingCount = await countPackagesByCaseAndRecipient(id, recipient);
+  if (existingCount >= MAX_PACKAGES_PER_RECIPIENT) {
+    return createErrorResponse(
+      "rate_limited",
+      `Đã đạt giới hạn tối đa ${MAX_PACKAGES_PER_RECIPIENT} bản nháp cho người nhận này trong ca.`
+    );
+  }
+
+  // 2. Thu thập dữ liệu liên quan để chuẩn bị input gửi LLM
+  const entitiesList = await getEntitiesByCaseId(id);
+  const evidenceList = await getEvidenceByCaseId(id);
+  const linksList = await getLinksForCase(id, true);
+
+  const builtInput = buildPackageInput({
+    recipient,
+    caseRow,
+    entities: entitiesList,
+    evidence: evidenceList,
+    links: linksList,
+  });
+
+  // 3. Soạn thảo bản nháp qua adapter (hoặc fallback nếu degraded)
+  const template = ACTION_PACKAGE_TEMPLATES[recipient];
+  const draftContent = await draftActionPackage(builtInput);
+
+  // 4. Lưu bản nháp vào DB
+  const userId = session.userId || "analyst";
+  const newPackageId = await insertPackage({
     case_id: id,
     recipient,
+    template_id: template.id,
+    template_label: "illustrative",
+    content: draftContent,
+    missing_fields: draftContent.missing_fields,
+    redactions: draftContent.redacted_fields,
     status: "draft",
-    label: "illustrative",
+    created_by: userId,
   });
+
+  // 5. Ghi nhật ký kiểm toán (không ghi nội dung thô)
+  await audit({
+    actor: "analyst",
+    action: "create_package",
+    targetType: "owner_action_package",
+    targetId: newPackageId,
+    detail: {
+      case_id: id,
+      package_id: newPackageId,
+      recipient,
+      template_id: template.id,
+      missing_count: draftContent.missing_fields.length,
+    },
+  });
+
+  return NextResponse.json(
+    {
+      success: true,
+      id: newPackageId,
+      case_id: id,
+      recipient,
+      template_id: template.id,
+      template_label: "illustrative",
+      status: "draft",
+      content: draftContent,
+    },
+    { status: 201 }
+  );
 }
