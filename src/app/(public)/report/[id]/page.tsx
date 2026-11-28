@@ -48,6 +48,10 @@ export default function ReportDetailPage({
   const [amountVnd, setAmountVnd] = useState<string>("");
   const [transactionTime, setTransactionTime] = useState<string>("");
 
+  // Helper to format amount for display (e.g., 30000000 → "30.000.000")
+  const formatAmount = (num: number) => new Intl.NumberFormat('vi-VN').format(num);
+
+
   // Thêm mới entity thủ công (đặc biệt cho nhánh degraded)
   const [manualEntities, setManualEntities] = useState<ManualNewEntity[]>([]);
 
@@ -76,7 +80,12 @@ export default function ReportDetailPage({
       const response = await fetchCaseReview(id, authToken);
       setReview(response.review);
 
-      // Điền giá trị khởi tạo cho các ô input
+      // Điền số tiền đã trích lần đầu; không ghi đè nếu người dùng đã gõ
+      const loadedAmount = response.review.amount_vnd;
+      if (loadedAmount != null) {
+        setAmountVnd((prev) => (prev === "" ? formatAmount(loadedAmount) : prev));
+      }
+
       const initialMap: Record<string, string> = {};
       for (const ent of response.review.entities) {
         initialMap[ent.id] = ent.value;
@@ -200,8 +209,8 @@ export default function ReportDetailPage({
         token,
         entities: payloadEntities,
         newEntities: payloadNewEntities.length > 0 ? payloadNewEntities : undefined,
-        amountVnd: numAmount,
-        transactionTime: transactionTime || undefined,
+        ...(numAmount !== null && { amountVnd: numAmount }),
+        ...(transactionTime && { transactionTime: transactionTime }),
       });
 
       if (result.success) {
@@ -388,21 +397,20 @@ export default function ReportDetailPage({
                 return (
                   <div
                     key={entity.id}
-                    className={`p-3.5 rounded-lg border transition-colors ${
-                      isNeedsConfirmation
+                    className={`p-3.5 rounded-lg border transition-colors ${isNeedsConfirmation
                         ? "border-amber-300 bg-amber-50/50"
                         : "border-slate-200 bg-white"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
                         {entity.type === "account"
                           ? `Số tài khoản${entity.bank ? ` (${entity.bank})` : ""}`
                           : entity.type === "phone"
-                          ? "Số điện thoại"
-                          : entity.type === "domain"
-                          ? "Tên miền website"
-                          : "Đường dẫn URL"}
+                            ? "Số điện thoại"
+                            : entity.type === "domain"
+                              ? "Tên miền website"
+                              : "Đường dẫn URL"}
                       </span>
                       {isNeedsConfirmation && (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
@@ -421,11 +429,10 @@ export default function ReportDetailPage({
                       type="text"
                       value={editableEntities[entity.id] || ""}
                       onChange={(e) => handleEntityValueChange(entity.id, e.target.value)}
-                      className={`w-full p-2.5 text-sm font-mono rounded-md border focus:ring-2 focus:ring-blue-500 focus:outline-none ${
-                        isNeedsConfirmation
+                      className={`w-full p-2.5 text-sm font-mono rounded-md border focus:ring-2 focus:ring-blue-500 focus:outline-none ${isNeedsConfirmation
                           ? "border-amber-300 bg-white focus:border-amber-500"
                           : "border-slate-300 bg-white focus:border-blue-500"
-                      }`}
+                        }`}
                     />
                   </div>
                 );
@@ -539,11 +546,10 @@ export default function ReportDetailPage({
           <button
             type="submit"
             disabled={!hasConfirmedCheckbox || isSubmitting}
-            className={`w-full py-3 px-4 rounded-lg text-sm font-semibold text-white transition-all flex items-center justify-center gap-2 ${
-              hasConfirmedCheckbox && !isSubmitting
+            className={`w-full py-3 px-4 rounded-lg text-sm font-semibold text-white transition-all flex items-center justify-center gap-2 ${hasConfirmedCheckbox && !isSubmitting
                 ? "bg-emerald-600 hover:bg-emerald-700 shadow-sm"
                 : "bg-slate-300 cursor-not-allowed"
-            }`}
+              }`}
           >
             {isSubmitting ? (
               <>

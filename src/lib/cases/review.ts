@@ -21,6 +21,8 @@ export interface ReporterReview {
   needs_confirmation_fields: string[];
   degraded: boolean;
   notices: string[];
+  amount_vnd?: number | null;
+  transaction_time?: string | null;
 }
 
 /**
@@ -83,5 +85,7 @@ export async function buildReporterReview(caseId: string): Promise<ReporterRevie
     needs_confirmation_fields: needsConfirmationFields,
     degraded: false,
     notices,
+    amount_vnd: caseRow.amount_vnd ?? null,
+    transaction_time: caseRow.transaction_time ? new Date(caseRow.transaction_time).toISOString() : null,
   };
 }
