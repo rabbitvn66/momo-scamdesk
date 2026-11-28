@@ -3,7 +3,7 @@ import { extractCaseDetails, readDigitsFromImage } from "../lib/ai/extract";
 import * as adapterModule from "../lib/ai/adapter";
 import { CaseExtractionResult } from "../lib/ai/schemas/extraction";
 import { DIGITS_PROMPT_V1 } from "../lib/ai/prompts/digits.v1";
-import { EXTRACT_PROMPT_V2 } from "../lib/ai/prompts/extract.v2";
+import { EXTRACT_PROMPT_V3 } from "../lib/ai/prompts/extract.v3";
 
 describe("Extraction Pipeline & Two-Pass Image Verification (extract.ts)", () => {
   beforeEach(() => {
@@ -105,7 +105,7 @@ describe("Extraction Pipeline & Two-Pass Image Verification (extract.ts)", () =>
     Truy cập link kiemtra-hoso.example để xem lệnh bắt.
   `;
 
-  it("Trích xuất văn bản thành công và dùng EXTRACT_PROMPT_V2", async () => {
+  it("Trích xuất văn bản thành công và dùng EXTRACT_PROMPT_V3", async () => {
     let usedSystem = "";
     vi.spyOn(adapterModule, "generateStructured").mockImplementation(async (options) => {
       usedSystem = options.system;
@@ -120,7 +120,7 @@ describe("Extraction Pipeline & Two-Pass Image Verification (extract.ts)", () =>
     const response = await extractCaseDetails({ rawText: sampleRawText });
 
     expect(response).not.toBeNull();
-    expect(usedSystem).toBe(EXTRACT_PROMPT_V2);
+    expect(usedSystem).toBe(EXTRACT_PROMPT_V3);
     expect(response?.result.summary).toContain("Đối tượng mạo danh công an");
     expect(response?.result.amount_vnd).toBe(50000000);
     expect(response?.result.entities.length).toBe(3);

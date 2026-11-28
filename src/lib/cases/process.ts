@@ -2,7 +2,7 @@ import { db } from "../db/client";
 import { cases, entities, evidenceRefs } from "../db/schema";
 import { eq } from "drizzle-orm";
 import { extractCaseDetails } from "../ai/extract";
-import { PROMPT_VERSION } from "../ai/prompts/extract.v2";
+import { PROMPT_VERSION } from "../ai/prompts/extract.v3";
 import { getCaseById } from "../db/queries/cases";
 import { getCaseFilesForProcessing, markCaseFilesExpired } from "../db/queries/caseFiles";
 import type { InsertEntityRow } from "../db/queries/entities";
