@@ -1,6 +1,6 @@
 import { generateStructured } from "./adapter";
 import { CaseExtractionResultSchema, CaseExtractionResult } from "./schemas/extraction";
-import { EXTRACT_PROMPT_V2 } from "./prompts/extract.v2";
+import { EXTRACT_PROMPT_V3 } from "./prompts/extract.v3";
 import { DIGITS_PROMPT_V1 } from "./prompts/digits.v1";
 import { DigitsReadingSchema, DigitsReading } from "./schemas/digits";
 import { validateExtractionResult, compareDigitReadings } from "./verify";
@@ -57,7 +57,7 @@ export async function extractCaseDetails(params: {
   // Lần 1: Trích xuất tổng quan (văn bản và/hoặc ảnh)
   const extractionResponse = await generateStructured({
     schema: CaseExtractionResultSchema,
-    system: EXTRACT_PROMPT_V2,
+    system: EXTRACT_PROMPT_V3,
     input: inputContent,
     images: params.images,
   });

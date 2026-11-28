@@ -8,6 +8,7 @@ import { LLMClient, GeminiLLMClient } from "./llm-client";
 // Import các prompt chuẩn và version của chúng
 import { EXTRACT_PROMPT_V1, PROMPT_VERSION as EXTRACT_VERSION_V1 } from "./prompts/extract.v1";
 import { EXTRACT_PROMPT_V2, PROMPT_VERSION as EXTRACT_VERSION_V2 } from "./prompts/extract.v2";
+import { EXTRACT_PROMPT_V3, PROMPT_VERSION as EXTRACT_VERSION_V3 } from "./prompts/extract.v3";
 import { COMPARE_PROMPT_V1, PROMPT_VERSION as COMPARE_VERSION_V1 } from "./prompts/compare.v1";
 import { COMPARE_PROMPT_V2, PROMPT_VERSION as COMPARE_VERSION_V2 } from "./prompts/compare.v2";
 import { DIGITS_PROMPT_V1, PROMPT_VERSION as DIGITS_VERSION } from "./prompts/digits.v1";
@@ -40,18 +41,18 @@ export type LLMResponseReason =
 
 export type LLMResponse<T> =
   | {
-      success: true;
-      data: T;
-      cached: boolean;
-      degraded: false;
-    }
+    success: true;
+    data: T;
+    cached: boolean;
+    degraded: false;
+  }
   | {
-      success: false;
-      data: null;
-      error: string;
-      reason?: LLMResponseReason;
-      degraded: true;
-    };
+    success: false;
+    data: null;
+    error: string;
+    reason?: LLMResponseReason;
+    degraded: true;
+  };
 
 export interface PromptMetadata {
   prompt_version: string;
@@ -76,6 +77,10 @@ export class DefaultPromptRegistry implements PromptRegistry {
     });
     this.registry.set(EXTRACT_PROMPT_V2.trim(), {
       prompt_version: EXTRACT_VERSION_V2,
+      taskType: "extraction",
+    });
+    this.registry.set(EXTRACT_PROMPT_V3.trim(), {
+      prompt_version: EXTRACT_VERSION_V3,
       taskType: "extraction",
     });
     this.registry.set(COMPARE_PROMPT_V1.trim(), {
