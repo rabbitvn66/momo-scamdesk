@@ -64,8 +64,10 @@ export async function getLinkByPair(caseA: string, caseB: string) {
     .select()
     .from(caseLinks)
     .where(
-      sql`LEAST(${caseLinks.case_a}, ${caseLinks.case_b}) = LEAST(${caseA}, ${caseB})
-      AND GREATEST(${caseLinks.case_a}, ${caseLinks.case_b}) = GREATEST(${caseA}, ${caseB})`
+      or(
+        and(eq(caseLinks.case_a, caseA), eq(caseLinks.case_b, caseB)),
+        and(eq(caseLinks.case_a, caseB), eq(caseLinks.case_b, caseA))
+      )
     )
     .limit(1);
   return result[0] ?? null;
