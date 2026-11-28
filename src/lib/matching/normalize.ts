@@ -25,6 +25,13 @@ export interface NormalizationResult {
 export function normalizePhone(phone: string): string {
   if (!phone || typeof phone !== "string") return "";
 
+  // Định danh synthetic (DEMO-PHONE-xxxx): xử lý riêng, không đi qua luồng số thật
+  const upper = phone.trim().toUpperCase();
+  if (upper.startsWith("DEMO-")) {
+    const cleanedDemo = upper.replace(/[^A-Z0-9-]/g, "");
+    return cleanedDemo.length >= 5 ? cleanedDemo : "";
+  }
+
   // Loại bỏ khoảng trắng, dấu gạch nối, dấu chấm, ngoặc đơn
   const cleaned = phone.replace(/[\s\-().]/g, "");
 
@@ -44,8 +51,7 @@ export function normalizePhone(phone: string): string {
   // Số cố định: 10-11 chữ số bắt đầu bằng 02
   const isValidVnPhone =
     /^(03|05|07|08|09)\d{8}$/.test(normalized) ||
-    /^02\d{8,9}$/.test(normalized) ||
-    normalized.startsWith("DEMO-PHONE");
+    /^02\d{8,9}$/.test(normalized);
 
   return isValidVnPhone ? normalized : "";
 }
