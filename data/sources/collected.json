@@ -1,0 +1,128 @@
+[
+  {
+    "source_id": "SRC-001",
+    "url": "https://baochinhphu.vn/canh-bao-nhung-thu-doan-lua-dao-moi-lien-quan-den-bhxh-bhyt-102261012160951962.htm",
+    "title": "Cảnh báo những thủ đoạn lừa đảo mới liên quan đến BHXH, BHYT",
+    "published_at": "2026-10-12T16:32:00+07:00",
+    "fetched_at": "2026-11-28T07:16:37.398Z",
+    "status": "ok",
+    "published_date": "2026-10-12"
+  },
+  {
+    "source_id": "SRC-003",
+    "url": "https://znews.vn/acb-canh-bao-30-kich-ban-lua-dao-truc-tuyen-pho-bien-tai-viet-nam-post1662349.html",
+    "title": "ACB cảnh báo 30 kịch bản lừa đảo trực tuyến phổ biến tại Việt Nam",
+    "published_at": "2026-06-23T16:00:55.000+07:00",
+    "fetched_at": "2026-11-28T07:16:39.772Z",
+    "status": "ok",
+    "published_date": "2026-06-23"
+  },
+  {
+    "source_id": "SRC-004",
+    "url": "https://baochinhphu.vn/canh-giac-thu-doan-gia-mao-buu-dien-viet-nam-yeu-cau-cap-nhat-dia-chi-giao-hang-de-lua-dao-102260814094341333.htm",
+    "title": "Cảnh giác thủ đoạn giả mạo Bưu điện Việt Nam yêu cầu cập nhật địa chỉ giao hàng để lừa đảo",
+    "published_at": "2026-08-14T09:04:00+07:00",
+    "fetched_at": "2026-11-28T07:16:42.150Z",
+    "status": "ok",
+    "published_date": "2026-08-14"
+  },
+  {
+    "source_id": "SRC-005",
+    "url": "https://kienthuc.net.vn/tin-nhan-evn-cskh-chua-ma-otp-gia-canh-bao-thu-doan-lua-dao-moi-post1623413.html",
+    "title": "Tin nhắn \"EVN CSKH\" chứa mã OTP giả, cảnh báo thủ đoạn lừa đảo mới",
+    "published_at": "2026-07-10T19:47:00+07:00",
+    "fetched_at": "2026-11-28T07:16:44.450Z",
+    "status": "ok",
+    "published_date": "2026-07-10"
+  },
+  {
+    "source_id": "SRC-006",
+    "url": "https://tienphong.vn/xuat-hien-thu-doan-lua-dao-moi-bao-thu-hoi-gap-don-hang-loi-hang-cam-de-hoan-tien-post1877879.tpo",
+    "title": "Xuất hiện thủ đoạn lừa đảo mới: 'Báo thu hồi gấp đơn hàng lỗi, hàng cấm để hoàn tiền'",
+    "published_at": "2026-09-20T09:07:18+07:00",
+    "fetched_at": "2026-11-28T07:16:46.779Z",
+    "status": "ok",
+    "published_date": "2026-09-20"
+  },
+  {
+    "source_id": "SRC-007",
+    "url": "https://hatinh.gov.vn/vi/bai-viet/nhung-dau-hieu-canh-bao-lua-dao-viec-lam-nguoi-lao-dong-can-biet",
+    "title": "Những dấu hiệu cảnh báo lừa đảo việc làm người lao động cần biết",
+    "published_at": "2025-02-01",
+    "fetched_at": "2026-11-28T07:16:49.743Z",
+    "status": "ok",
+    "published_date": "2025-02-01"
+  },
+  {
+    "source_id": "SRC-008",
+    "url": "https://hatinh.gov.vn/vi/bai-viet/ngam-trai-dang-khi-sap-bay-viec-nhe-luong-cao-tren-khong-gian-mang",
+    "title": "Ngậm trái đắng khi \"sập bẫy\" việc nhẹ lương cao trên không gian mạng",
+    "published_at": "2023-12-21",
+    "fetched_at": "2026-11-28T07:16:52.169Z",
+    "status": "ok",
+    "published_date": "2023-12-21"
+  },
+  {
+    "source_id": "SRC-009",
+    "url": "https://hatinh.gov.vn/vi/bai-viet/tai-dien-chieu-cong-tac-vien-online-lua-dao-tu-vai-trieu-dong-den-chuc-nghin-usd",
+    "title": "Tái diễn chiêu cộng tác viên online lừa đảo từ vài triệu đồng đến chục nghìn USD",
+    "published_at": "2024-02-28",
+    "fetched_at": "2026-11-28T07:16:54.677Z",
+    "status": "ok",
+    "published_date": "2024-02-28"
+  },
+  {
+    "source_id": "SRC-010",
+    "url": "https://nhandan.vn/tuyen-cong-tac-vien-online-de-lua-dao-co-the-bi-xu-ly-hinh-su-post947393.html",
+    "title": "Cảnh báo lừa đảo tuyển cộng tác viên online và hình phạt pháp lý",
+    "published_at": "2026-03-10T07:01:48+07:00",
+    "fetched_at": "2026-11-28T07:16:56.907Z",
+    "status": "ok",
+    "published_date": "2026-03-10"
+  },
+  {
+    "source_id": "SRC-013",
+    "url": "https://thoibaotaichinhvietnam.vn/bung-phat-chieu-tro-lua-dao-lam-viec-online-viec-nhe-luong-cao-146010.html",
+    "title": "Bùng phát chiêu trò lừa đảo làm việc online \"việc nhẹ lương cao\"",
+    "published_at": "2024-03-03T09:06:35+07:00",
+    "fetched_at": "2026-11-28T07:17:02.010Z",
+    "status": "ok",
+    "published_date": "2024-03-03"
+  },
+  {
+    "source_id": "SRC-014",
+    "url": "https://viettimes.vn/mac-bay-lua-dao-tuyen-cong-tac-vien-lam-viec-online-nan-nhan-mat-14-ty-dong-post173610.html",
+    "title": "Tái diễn trò lừa đảo tuyển cộng tác viên làm việc online, nạn nhân bị chiếm đoạt hơn 1 tỉ đồng",
+    "published_at": "2024-03-06T11:29:28+07:00",
+    "fetched_at": "2026-11-28T07:17:04.313Z",
+    "status": "ok",
+    "published_date": "2024-03-06"
+  },
+  {
+    "source_id": "SRC-015",
+    "url": "https://nhadautu.vn/cong-an-ha-noi-canh-bao-khan-ve-gia-danh-cong-an-video-call-lua-dao-d97661.html",
+    "title": "Công an Hà Nội cảnh báo tình trạng giả danh công an lừa đảo",
+    "published_at": "2025-07-14",
+    "fetched_at": "2026-11-28T07:17:06.972Z",
+    "status": "ok",
+    "published_date": "2025-07-14"
+  },
+  {
+    "source_id": "SRC-016",
+    "url": "https://daidoanket.vn/canh-bao-gia-tang-tinh-trang-lua-dao-gia-danh-cong-an-10307410.html",
+    "title": "Cảnh báo gia tăng tình trạng lừa đảo giả danh Công an",
+    "published_at": "2025-06-05T10:15:01+00:00",
+    "fetched_at": "2026-11-28T07:17:09.299Z",
+    "status": "ok",
+    "published_date": "2025-06-05"
+  },
+  {
+    "source_id": "SRC-017",
+    "url": "https://kenh14.vn/vua-chuyen-khoan-tra-tien-hang-shipper-bao-chuyen-nham-cong-an-canh-bao-cuoc-goi-tiep-theo-215261110103612162.chn",
+    "title": "Vừa chuyển khoản trả tiền hàng, shipper báo \"chuyển nhầm\": Công an cảnh báo cuộc gọi tiếp theo",
+    "published_at": "2026-11-10T11:00:00.000000",
+    "fetched_at": "2026-11-28T07:17:11.807Z",
+    "status": "ok",
+    "published_date": "2026-11-10"
+  }
+]
