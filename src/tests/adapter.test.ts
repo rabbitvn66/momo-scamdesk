@@ -7,7 +7,7 @@ import {
   DefaultPromptRegistry,
 } from "../lib/ai/adapter";
 import { LLMClient, LLMClientResult } from "../lib/ai/llm-client";
-import { CacheStore } from "../lib/ai/cache";
+import { CacheStore, computeCacheKey } from "../lib/ai/cache";
 import { QuotaService, QuotaCheckResult, UsageStore, UsageRecordParams, hashIpAndTask } from "../lib/ai/quota";
 import { EXTRACT_PROMPT_V1 } from "../lib/ai/prompts/extract.v1";
 import { EXTRACT_PROMPT_V2 } from "../lib/ai/prompts/extract.v2";
@@ -545,5 +545,52 @@ describe("AI Adapter — Core Orchestration & Invariants (TASK T7)", () => {
       prompt_version: "package.v2",
       taskType: "package",
     });
+  });
+
+  it("parse JSON có code fence và retry một lần khi đầu ra đầu tiên sai", async () => {
+    let calls = 0;
+    const mockLlm = new MockLLMClient(async () => {
+      calls++;
+      return { success: true, rawText: calls === 1 ? "not-json" : '```json\n{"score":95,"label":"ok"}\n```' };
+    });
+    const adapter = createAiAdapter({ llmClient: mockLlm, cacheStore: new MockCacheStore(),
+      quotaService: new MockQuotaService(), usageStore: new MockUsageStore() });
+    const result = await adapter.generateStructured({ schema: dummySchema, system: EXTRACT_PROMPT_V1, input: "DEMO" });
+    expect(result.success).toBe(true);
+    expect(mockLlm.callCount).toBe(2);
+  });
+
+  it("lỗi cache và audit không làm mất kết quả hợp lệ", async () => {
+    const cacheStore: CacheStore = {
+      get: async () => { throw new Error("db down"); },
+      set: async () => { throw new Error("db down"); },
+    };
+    const usageStore: UsageStore = { recordUsage: async () => { throw new Error("audit down"); } };
+    const adapter = createAiAdapter({ llmClient: new MockLLMClient(), cacheStore,
+      quotaService: new MockQuotaService(), usageStore });
+    const result = await adapter.generateStructured({ schema: dummySchema, system: EXTRACT_PROMPT_V1, input: "DEMO" });
+    expect(result.success).toBe(true);
+  });
+
+  it("khóa cache đổi khi model, system, schema hoặc ảnh đổi", () => {
+    const base = { promptVersion: "extract.v2", model: "model-a", system: "system-a",
+      schemaId: "schema-a", input: "DEMO", images: [{ mimeType: "image/png", dataBase64: "YQ==" }] };
+    const first = computeCacheKey(base);
+    expect(computeCacheKey({ ...base, model: "model-b" })).not.toBe(first);
+    expect(computeCacheKey({ ...base, system: "system-b" })).not.toBe(first);
+    expect(computeCacheKey({ ...base, schemaId: "schema-b" })).not.toBe(first);
+    expect(computeCacheKey({ ...base, images: [{ mimeType: "image/png", dataBase64: "Yg==" }] })).not.toBe(first);
+  });
+
+  it("onUsage chỉ nhận metadata một lần, không chứa input", async () => {
+    const usage: unknown[] = [];
+    const adapter = createAiAdapter({ llmClient: new MockLLMClient(), cacheStore: new MockCacheStore(),
+      quotaService: new MockQuotaService(), usageStore: new MockUsageStore(),
+      onUsage: (record) => { usage.push(record); } });
+    await adapter.generateStructured({ schema: dummySchema, system: EXTRACT_PROMPT_V1,
+      input: "DEMO-SECRET-INPUT" });
+    expect(usage).toHaveLength(1);
+    expect(JSON.stringify(usage)).not.toContain("DEMO-SECRET-INPUT");
+    expect(usage[0]).toMatchObject({ attempts: 1, cached: false, ok: true });
   });
 });

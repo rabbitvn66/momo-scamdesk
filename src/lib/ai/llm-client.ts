@@ -5,7 +5,7 @@ import { GoogleGenAI, createPartFromBase64 } from "@google/genai";
  * @description Client Gemini duy nhất trong hệ thống kết nối @google/genai với cơ chế timeout và retry.
  */
 
-export type LLMClientFailureReason = "no_api_key" | "timeout" | "provider_error";
+export type LLMClientFailureReason = "no_api_key" | "timeout" | "quota" | "provider_error";
 
 export type LLMClientResult =
   | { success: true; rawText: string }
@@ -44,10 +44,10 @@ function extractHttpStatus(err: unknown): number | null {
   return null;
 }
 
-/** Xác định lỗi có thuộc diện được retry hay không (429, 5xx, lỗi mạng tạm thời) */
+/** Chỉ retry lỗi tạm thời; 429 đã hết hạn mức nên dừng ngay. */
 function isRetryableError(err: unknown): boolean {
   const status = extractHttpStatus(err);
-  if (status === 429) return true;
+  if (status === 429) return false;
   if (status !== null && status >= 500 && status < 600) return true;
   if (err instanceof Error) {
     const msg = err.message.toLowerCase();
@@ -131,9 +131,12 @@ export class GeminiLLMClient implements LLMClient {
       }
     }
 
+    const escapedInput = params.input
+      .replaceAll("[UNTRUSTED USER DATA BEGIN]", "[UNTRUSTED USER DATA BEGIN (quoted)]")
+      .replaceAll("[UNTRUSTED USER DATA END]", "[UNTRUSTED USER DATA END (quoted)]");
     const isolatedInput =
       `[UNTRUSTED USER DATA BEGIN]\n` +
-      `${params.input}\n` +
+      `${escapedInput}\n` +
       `[UNTRUSTED USER DATA END]`;
 
     userContentParts.push({ text: isolatedInput });
@@ -156,7 +159,7 @@ export class GeminiLLMClient implements LLMClient {
       try {
         // Cấu hình timeout cho từng lượt gọi
         const remainingBudget = this.totalBudgetMs - (Date.now() - overallStart);
-        const effectiveTimeout = Math.min(timeoutMs, Math.max(1000, remainingBudget));
+        const effectiveTimeout = Math.min(timeoutMs, remainingBudget);
         const abortController = new AbortController();
         const timeoutHandle = setTimeout(() => {
           abortController.abort(new Error(`Lượt gọi thử ${attempt} bị timeout sau ${effectiveTimeout}ms`));
@@ -194,6 +197,10 @@ export class GeminiLLMClient implements LLMClient {
       } catch (err) {
         lastError = err;
 
+        if (extractHttpStatus(err) === 429) {
+          return { success: false, reason: "quota", error: "Gemini đã hết hạn mức gọi." };
+        }
+
         if (isTimeoutError(err)) {
           // Nếu đã hết tổng ngân sách hoặc lần thử cuối -> trả timeout
           const totalElapsed = Date.now() - overallStart;
@@ -206,7 +213,7 @@ export class GeminiLLMClient implements LLMClient {
           }
         }
 
-        if (!isRetryableError(err)) {
+        if (!isTimeoutError(err) && !isRetryableError(err)) {
           // Lỗi không thuộc diện retry (ví dụ 400 Bad Request) -> dừng ngay
           const status = extractHttpStatus(err);
           const rawMsg = err instanceof Error ? err.message : String(err);

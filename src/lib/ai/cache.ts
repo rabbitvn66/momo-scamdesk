@@ -13,6 +13,9 @@ export interface CacheStore {
 
 export interface CacheKeyParams {
   promptVersion: string;
+  model?: string;
+  system?: string;
+  schemaId?: string;
   input: string;
   images?: Array<{ mimeType: string; dataBase64: string }>;
   customKey?: string;
@@ -26,6 +29,9 @@ export function computeCacheKey(params: CacheKeyParams): string {
   const hasher = createHash("sha256");
 
   hasher.update(`v:${params.promptVersion}\n`);
+  hasher.update(`model:${params.model ?? ""}\n`);
+  hasher.update(`system:${params.system ?? ""}\n`);
+  hasher.update(`schema:${params.schemaId ?? ""}\n`);
 
   if (params.customKey) {
     hasher.update(`custom:${params.customKey}\n`);

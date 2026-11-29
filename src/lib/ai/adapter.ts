@@ -31,7 +31,7 @@ export interface GenerateStructuredOptions<T extends z.ZodTypeAny> {
   timeoutMs?: number;
 }
 
-export type LLMResponseReason =
+export type DegradedReason =
   | "no_api_key"
   | "timeout"
   | "quota"
@@ -49,7 +49,7 @@ export type LLMResponse<T> =
       success: false;
       data: null;
       error: string;
-      reason?: LLMResponseReason;
+      reason?: DegradedReason;
       degraded: true;
     };
 
@@ -136,6 +136,18 @@ export interface AiAdapterDependencies {
   usageStore: UsageStore;
   getRequestContext: () => Promise<RequestContext>;
   promptRegistry: PromptRegistry;
+  onUsage: (usage: UsageRecord) => void | Promise<void>;
+}
+
+export interface UsageRecord {
+  model: string;
+  latencyMs: number;
+  attempts: number;
+  cached: boolean;
+  ok: boolean;
+  reason?: DegradedReason;
+  promptTokens?: number;
+  outputTokens?: number;
 }
 
 /** Che chuỗi dài ≥ 20 ký tự trông giống API key khỏi thông điệp lỗi */
@@ -158,6 +170,7 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
 
   async function executeStructured<T extends z.ZodTypeAny>(
     options: GenerateStructuredOptions<T>,
+    onAttempt: () => void,
   ): Promise<LLMResponse<z.infer<T>>> {
     const startTime = Date.now();
     const promptMeta = promptRegistry.resolve(options.system);
@@ -167,17 +180,25 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
     const imageCount = options.images?.length ?? 0;
 
     try {
+      if (!dependencies?.llmClient && (!process.env["GEMINI_API_KEY"] || !process.env["GEMINI_MODEL"])) {
+        return {
+          success: false, data: null, error: "Chưa cấu hình Gemini", reason: "no_api_key", degraded: true,
+        };
+      }
       // 1. Kiểm tra Cache (chỉ khi prompt đã được đăng ký và xác định được version)
       let cacheKey: string | null = null;
       if (promptMeta) {
         cacheKey = computeCacheKey({
           promptVersion: promptMeta.prompt_version,
+          model: process.env["GEMINI_MODEL"],
+          system: options.system,
+          schemaId: JSON.stringify(options.schema._def),
           input: options.input,
           images: options.images,
           customKey: options.cacheKey,
         });
 
-        const cachedRaw = await cacheStore.get(cacheKey, promptMeta.prompt_version);
+        const cachedRaw = await cacheStore.get(cacheKey, promptMeta.prompt_version).catch(() => null);
         if (cachedRaw !== null) {
           const parsedCached = options.schema.safeParse(cachedRaw);
           if (parsedCached.success) {
@@ -190,7 +211,7 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
               imageCount,
               durationMs: Date.now() - startTime,
               success: true,
-            });
+            }).catch(() => undefined);
 
             return {
               success: true,
@@ -215,7 +236,7 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
           imageCount,
           durationMs: Date.now() - startTime,
           success: false,
-        });
+        }).catch(() => undefined);
 
         return {
           success: false,
@@ -227,7 +248,8 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
       }
 
       // 3. Gọi LLM Client
-      const llmResult = await llmClient.generate({
+      onAttempt();
+      let llmResult = await llmClient.generate({
         system: options.system,
         input: options.input,
         images: options.images,
@@ -243,7 +265,7 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
           imageCount,
           durationMs: Date.now() - startTime,
           success: false,
-        });
+        }).catch(() => undefined);
 
         return {
           success: false,
@@ -254,34 +276,30 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
         };
       }
 
-      // 4. Parse JSON
-      let parsedJson: unknown;
-      try {
-        parsedJson = JSON.parse(llmResult.rawText);
-      } catch (parseErr) {
-        await usageStore.recordUsage({
-          taskType,
-          promptVersion,
-          cached: false,
-          inputLength,
-          imageCount,
-          durationMs: Date.now() - startTime,
-          success: false,
+      // Thử sửa một lần nếu JSON hoặc schema sai. Không bao giờ trả dữ liệu chưa qua Zod.
+      const parseResponse = (rawText: string) => {
+        const jsonText = rawText.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+        try {
+          return options.schema.safeParse(JSON.parse(jsonText) as unknown);
+        } catch {
+          return null;
+        }
+      };
+      let validated = parseResponse(llmResult.rawText);
+      if (!validated?.success) {
+        onAttempt();
+        const retry = await llmClient.generate({
+          system: options.system,
+          input: options.input,
+          images: options.images,
+          timeoutMs: options.timeoutMs,
         });
-
-        const errMsg = parseErr instanceof Error ? parseErr.message : "Invalid JSON";
-        return {
-          success: false,
-          data: null,
-          error: `Đầu ra của mô hình không thể chuyển đổi thành JSON: ${errMsg}`,
-          reason: "invalid_output",
-          degraded: true,
-        };
+        if (retry.success) {
+          llmResult = retry;
+          validated = parseResponse(retry.rawText);
+        }
       }
-
-      // 5. Validate Zod Schema
-      const validated = options.schema.safeParse(parsedJson);
-      if (!validated.success) {
+      if (!validated?.success) {
         await usageStore.recordUsage({
           taskType,
           promptVersion,
@@ -290,12 +308,12 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
           imageCount,
           durationMs: Date.now() - startTime,
           success: false,
-        });
+        }).catch(() => undefined);
 
         return {
           success: false,
           data: null,
-          error: `Dữ liệu không khớp schema quy định: ${validated.error.message}`,
+          error: "Đầu ra JSON không khớp schema quy định",
           reason: "invalid_output",
           degraded: true,
         };
@@ -303,7 +321,7 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
 
       // 6. Lưu Cache (chỉ khi có version hợp lệ từ PromptRegistry)
       if (promptMeta && cacheKey) {
-        await cacheStore.set(cacheKey, promptMeta.prompt_version, validated.data);
+        await cacheStore.set(cacheKey, promptMeta.prompt_version, validated.data).catch(() => undefined);
       }
 
       // 7. Ghi nhận Usage Audit thành công
@@ -315,7 +333,7 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
         imageCount,
         durationMs: Date.now() - startTime,
         success: true,
-      });
+      }).catch(() => undefined);
 
       return {
         success: true,
@@ -337,7 +355,24 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
   }
 
   return {
-    generateStructured: executeStructured,
+    generateStructured: async <T extends z.ZodTypeAny>(options: GenerateStructuredOptions<T>) => {
+      const started = Date.now();
+      let attempts = 0;
+      const result = await executeStructured(options, () => { attempts++; });
+      try {
+        await dependencies?.onUsage?.({
+          model: process.env["GEMINI_MODEL"] ?? "unknown",
+          latencyMs: Date.now() - started,
+          attempts,
+          cached: result.success ? result.cached : false,
+          ok: result.success,
+          reason: result.success ? undefined : result.reason,
+        });
+      } catch {
+        // Ghi usage lỗi không được làm hỏng kết quả LLM.
+      }
+      return result;
+    },
   };
 }
 
