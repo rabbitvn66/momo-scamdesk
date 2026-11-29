@@ -6,6 +6,7 @@
 |---|---|---|
 | Ca do reporter/giám khảo gửi | Đầu vào của luồng chạy thật | Trong MVP chỉ dùng dữ liệu synthetic; có thể thử nhiều nội dung mô phỏng khác nhau, không nhập thông tin cá nhân/tài khoản/giao dịch thật |
 | Ca seed (kho nền để so khớp) | **Synthetic** | `is_synthetic = true`, hiển thị nhãn trong UI |
+| Ca seed viết lại từ cảnh báo công khai | **Synthetic** | Nguồn nằm trong allowlist `data/sources/sources.json`; chỉ lưu metadata, URL và tóm tắt tự viết, không lưu toàn văn bài báo; bằng chứng phải nguyên văn trong báo cáo giả; xem `docs/decisions/DECISIONS.md` (D01–D07) |
 | Biến thể do simulator sinh | **Synthetic**, có nhãn campaign | Dùng cho bộ đánh giá và gap report |
 | Ảnh/chat mẫu cho giám khảo | Synthetic | Kèm hướng dẫn 1 trang |
 | Mẫu Owner Action Package | Tự viết, gắn nhãn `illustrative` | Không ghi "đã xác minh" |

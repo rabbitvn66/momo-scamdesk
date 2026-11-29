@@ -37,7 +37,7 @@ Các chức năng được nhóm theo bốn năng lực sản phẩm và một l
 | ID | Chức năng | Mô tả | Ưu tiên | Việc |
 |---|---|---|---|---|
 | F15 | Lookup-lite | Endpoint + panel tra cứu chính xác chỉ báo đã xác nhận (không LLM) | P1 | W15 |
-| F16 | User warning / response guidance | Cung cấp cảnh báo và hướng dẫn đã được tổ chức duyệt; không tự ý thực hiện giao dịch hoặc khóa tài khoản | P2 | — |
+| F16 | User warning / response guidance | Cung cấp cảnh báo và hướng dẫn đã được tổ chức duyệt; không tự ý thực hiện giao dịch hoặc khóa tài khoản. Ý tưởng: trang hướng dẫn để nạn nhân tự xử lý, thư viện kịch bản công khai (xem D13, D14) | P2 | — |
 
 ### D. Security Training & Simulation
 

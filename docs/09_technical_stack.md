@@ -15,6 +15,7 @@ Ràng buộc: **chi phí 0 đồng**, nhóm 3 người, ~3 giờ/ngày/người,
 | LLM | Gemini API (free tier), qua SDK chính thức | Tên model qua biến `GEMINI_MODEL`; bọc sau adapter để đổi nhà cung cấp |
 | Kiểm thử | Vitest (unit), Playwright (một smoke test) | Playwright chỉ cho một luồng đầu-cuối |
 | Chạy script | `tsx` | `seed`, `sim:variants`, `eval:run`, `gap:report` |
+| Thu thập nguồn công khai (script) | `robots-parser` (MIT, devDependency) | Kiểm tra robots.txt từng URL cho `scripts/crawl`; chạy local, không nằm trong ứng dụng triển khai |
 | Deploy | Vercel Hobby | Xem lưu ý bên dưới |
 | Quản lý gói | **npm** | Theo `docs/development/CONTRACT.md` và `package-lock.json`; các tài liệu/README cũ ghi pnpm là chưa cập nhật |
 | Session | Cookie ký/xác minh bằng secret (theo CONTRACT) | Không dùng thư viện auth nặng; package triển khai phải được xác nhận và không tự ý thêm dependency |

@@ -155,7 +155,7 @@ Mọi route ghi audit event cho hành động quan trọng và áp rate limit ch
 |---|---|---|
 | Next.js UI/API | Một ứng dụng App Router | Có trang và Route Handler; từng luồng cần kiểm tra acceptance riêng |
 | Database | Supabase Postgres + Drizzle | Có client/schema/query modules; chưa xác nhận DB production qua repo |
-| AI | Gemini qua `generateStructured` | Adapter hiện degraded stub, chưa gọi provider thật |
+| AI | Gemini qua `generateStructured` | Adapter đã triển khai (cache, quota, Zod, audit); smoke test Gemini chính thức còn mở |
 | Matching | Normalize/retrieve/score xác định + LLM compare | Có module; chưa có bằng chứng pipeline end-to-end/persistence hoàn chỉnh |
 | Case API | CRUD và pipeline xử lý | POST chưa lưu case; GET detail thiếu kiểm tra quyền; PATCH chưa cập nhật |
 | Auth | Cookie analyst và access token reporter | Cookie hiện là chuỗi cố định, chưa ký; reporter token chưa được kiểm tra ở route detail |

@@ -1,5 +1,8 @@
 # 12. ScamDesk Source Code Audit Report
 
+> **Cập nhật 29/11/2026:** `src/lib/ai/adapter.ts` đã được triển khai (cache, quota, Gemini, Zod, audit); DB có bản ghi cache và audit từ ngày 28/11. Smoke test Gemini chính thức vẫn mở (xem `docs/decisions/DECISIONS.md`, D09). Các phát hiện khác trong báo cáo này chưa được kiểm tra lại.
+
+
 **Thời điểm thực hiện:** 26/11/2026  
 **Mục tiêu:** Đánh giá toàn diện mã nguồn hiện tại của ScamDesk, đối chiếu hiện trạng triển khai so với yêu cầu sản phẩm (`docs/01`–`11`, `CONTRACT.md`), phát hiện khoảng cách (gaps), phân loại mức độ sẵn sàng và kiến nghị lộ trình thực hiện tiếp theo.  
 **Nguyên tắc thực hiện:** Chỉ kiểm toán mã nguồn; không sửa đổi code, không đổi cấu hình, không thay đổi dependencies, không chạy thao tác phá hủy DB.
