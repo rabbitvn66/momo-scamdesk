@@ -1,0 +1,40 @@
+# Quyết định dự án ScamDesk
+
+**Cập nhật lần cuối:** 29/11/2026. Đây là nguồn sự thật duy nhất cho các quyết định đã chốt. Khi có thay đổi, thêm dòng mới, không xóa dòng cũ.
+
+| Mã | Quyết định | Trạng thái |
+|---|---|---|
+| D01 | Thu thập chỉ từ nguồn công khai trong allowlist (data/sources/sources.json), không crawl internet. | Chốt |
+| D02 | Kiểm tra robots.txt cho từng URL. content_policy mặc định metadata_only; VOV và PLO đặt manual. | Chốt |
+| D03 | Không lưu toàn văn bài báo. Chỉ lưu metadata, URL và tóm tắt do nhóm tự viết. | Chốt |
+| D04 | Tách ba loại dữ liệu: bằng chứng sự kiện, kiến thức thủ đoạn, ca synthetic. | Chốt |
+| D05 | Dữ liệu Hugging Face chỉ tham khảo cấu trúc, không nạp vào kho. Bỏ ThaiScamCall. | Chốt |
+| D06 | Seed demo dùng 7 nguồn: SRC-004, 005, 013, 014, 015, 016, 017. SRC-003 và SRC-007 không tạo ca. | Chốt |
+| D07 | Bằng chứng phải là nguyên văn trong đầu vào. Trường không có bằng chứng là null, và level không được high. | Chốt |
+| D08 | verified_verbatim tính bằng code (raw_text.includes(excerpt)). Nhãn nguồn gốc lấy từ input. Đã commit trên main, chờ kiểm chứng. | Chốt |
+| D09 | Gemini là mặc định. adapter.ts là điểm gọi LLM duy nhất. Không dùng mô hình local. Provider thứ hai chỉ sau smoke test. | Chốt |
+| D10 | Không thêm bảng DB mới trước đóng băng. Schema tactic-profile.v1 giữ nguyên. | Chốt |
+| D11 | Không theo dõi màn hình hay cuộc gọi của nạn nhân. Chỉ dùng tín hiệu app quan sát được lúc chuyển tiền. Là hướng phát triển. | Chốt |
+| D12 | Tố giác và liên hệ ngân hàng, công an là việc của nạn nhân. Hệ thống không gửi thay. | Chốt |
+| D13 | Trang hướng dẫn cho nạn nhân là tùy chọn, P2. | Mở |
+| D14 | Thư viện kịch bản công khai là P2. Chỉ đăng kịch bản đã xác nhận, không công khai định danh hay chi tiết nhận diện. | Chốt, chưa làm |
+| D15 | Không tự khóa tài khoản. | Chốt |
+| D16 | Quota fail-closed khi DB lỗi. Không bỏ kiểm tra quota. | Chốt |
+| D17 | Đổi prompt phải tăng version. Cache khóa theo prompt_version và input. | Chốt |
+| D18 | Bản nháp extract.v2 là nguồn sau hậu xử lý và analyst duyệt 6 ghi chú. | Chốt |
+| D19 | Cảnh báo thời gian thực cho analyst là hướng phát triển, không thuộc MVP. | Chốt |
+
+## Đã loại bỏ
+- Crawl toàn bộ internet.
+- Dùng báo cáo nạn nhân thật làm dữ liệu seed.
+- Mô hình local làm đường dự phòng.
+- Theo dõi màn hình hoặc cuộc gọi của nạn nhân.
+- Tự khóa tài khoản.
+- Hệ thống tự gửi thông tin cho công an hoặc ngân hàng.
+- Dùng bài báo nguyên văn làm đầu vào.
+
+## Đang mở
+- Pháp lý theo 91/2025/QH15 cho việc lưu và công khai dữ liệu. Chưa có tư vấn.
+- Kết quả smoke test Gemini.
+- Có làm trang hướng dẫn nạn nhân trước 01/12 hay không (D13).
+- Quota dùng chung cho IP "script" khi chạy batch.
