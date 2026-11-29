@@ -37,7 +37,11 @@ export interface RawSeedCase {
   transaction_time?: string | null;
   tactic_profile: unknown;
   entities: RawSeedEntity[];
+  // optional fields for provenance
+  prompt_version?: string;
+  model_name?: string;
 }
+
 
 export interface TransformedSeedCase {
   caseRecord: {
@@ -167,8 +171,8 @@ export function transformSeedCase(rawCase: RawSeedCase): TransformedSeedCase {
     transaction_time: rawCase.transaction_time ? new Date(rawCase.transaction_time) : null,
     tactic_profile: validProfile,
     urgency_score: rawCase.amount_vnd && rawCase.amount_vnd > 20000000 ? 8.5 : 5.0,
-    prompt_version: "seed.v1",
-    model_name: "seed-generator",
+    prompt_version: rawCase.prompt_version ?? "unknown",
+    model_name: rawCase.model_name ?? "unknown",
   };
 
   const entities: TransformedSeedCase["entities"] = (rawCase.entities || []).map((entity) => ({
@@ -208,7 +212,8 @@ export function transformSeedCase(rawCase: RawSeedCase): TransformedSeedCase {
           excerpt: ev.excerpt,
           provenance: field.provenance,
           level: field.level,
-          verified_verbatim: true,
+          verified_verbatim:
+            typeof rawCase.raw_text === "string" && rawCase.raw_text.includes(ev.excerpt),
         });
       });
     }
