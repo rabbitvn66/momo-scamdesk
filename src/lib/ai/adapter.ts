@@ -170,6 +170,10 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
     const promptVersion = promptMeta?.prompt_version ?? "unknown";
     const inputLength = options.input.length;
     const imageCount = options.images?.length ?? 0;
+    const modelName = process.env["GEMINI_MODEL"];
+    let failure: { errorKind?: string; httpStatus?: number } = {};
+    const logUsage = (p: Parameters<typeof usageStore.recordUsage>[0]) =>
+      usageStore.recordUsage({ ...p, modelName: p.cached ? undefined : modelName, ...failure });
 
     try {
       // 1. Kiểm tra Cache (chỉ khi prompt đã được đăng ký và xác định được version)
@@ -187,7 +191,7 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
           const parsedCached = options.schema.safeParse(cachedRaw);
           if (parsedCached.success) {
             // Cache hit: không gọi Gemini, không tiêu quota
-            await usageStore.recordUsage({
+            await logUsage({
               taskType,
               promptVersion,
               cached: true,
@@ -212,7 +216,8 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
       const quotaResult = await quotaService.reserveQuota(context.ip, taskType);
 
       if (!quotaResult.allowed) {
-        await usageStore.recordUsage({
+        failure = { errorKind: "quota" };
+        await logUsage({
           taskType,
           promptVersion,
           cached: false,
@@ -240,7 +245,11 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
       });
 
       if (!llmResult.success) {
-        await usageStore.recordUsage({
+        failure = {
+          errorKind: llmResult.httpStatus === 429 ? "rate_limited" : llmResult.reason,
+          httpStatus: llmResult.httpStatus,
+        };
+        await logUsage({
           taskType,
           promptVersion,
           cached: false,
@@ -264,7 +273,8 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
       try {
         parsedJson = JSON.parse(llmResult.rawText);
       } catch (parseErr) {
-        await usageStore.recordUsage({
+        failure = { errorKind: "invalid_output" };
+        await logUsage({
           taskType,
           promptVersion,
           cached: false,
@@ -287,7 +297,8 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
       // 5. Validate Zod Schema
       const validated = options.schema.safeParse(parsedJson);
       if (!validated.success) {
-        await usageStore.recordUsage({
+        failure = { errorKind: "invalid_output" };
+        await logUsage({
           taskType,
           promptVersion,
           cached: false,
@@ -312,7 +323,7 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
       }
 
       // 7. Ghi nhận Usage Audit thành công
-      await usageStore.recordUsage({
+      await logUsage({
         taskType,
         promptVersion,
         cached: false,
@@ -330,6 +341,20 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
       };
     } catch (unhandledErr) {
       // Tuyệt đối không throw ra ngoài adapter
+      failure = { errorKind: "provider_error" };
+      try {
+        await logUsage({
+          taskType,
+          promptVersion,
+          cached: false,
+          inputLength,
+          imageCount,
+          durationMs: Date.now() - startTime,
+          success: false,
+        });
+      } catch {
+        // ghi audit lỗi không được làm hỏng kết quả trả về
+      }
       const rawMsg = unhandledErr instanceof Error ? unhandledErr.message : String(unhandledErr);
       return {
         success: false,

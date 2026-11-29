@@ -13,6 +13,7 @@ export type LLMClientResult =
       success: false;
       error: string;
       reason: LLMClientFailureReason;
+      httpStatus?: number;
     };
 
 export interface LLMClientGenerateParams {
@@ -216,6 +217,7 @@ export class GeminiLLMClient implements LLMClient {
             error: redactKey(
               status ? `Gemini trả lỗi HTTP ${status}: ${rawMsg}` : `Lỗi gọi Gemini: ${rawMsg}`
             ),
+            httpStatus: status ?? undefined,
           };
         }
 
@@ -242,6 +244,7 @@ export class GeminiLLMClient implements LLMClient {
           ? `Gemini thất bại sau ${attempt} lần thử (HTTP ${status}): ${msg}`
           : `Gemini thất bại sau ${attempt} lần thử: ${msg}`
       ),
+      httpStatus: status ?? undefined,
     };
   }
 }

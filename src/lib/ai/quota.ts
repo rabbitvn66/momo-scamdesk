@@ -28,6 +28,9 @@ export interface UsageRecordParams {
   imageCount: number;
   durationMs: number;
   success: boolean;
+  modelName?: string;
+  errorKind?: string;
+  httpStatus?: number;
 }
 
 export interface UsageStore {
@@ -127,6 +130,9 @@ export class DbUsageStore implements UsageStore {
           image_count: params.imageCount,
           duration_ms: params.durationMs,
           success: params.success,
+          ...(params.modelName ? { model_name: params.modelName } : {}),
+          ...(params.errorKind ? { error_kind: params.errorKind } : {}),
+          ...(params.httpStatus !== undefined ? { http_status: params.httpStatus } : {}),
         },
         params.taskType,
       );
