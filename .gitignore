@@ -36,3 +36,4 @@ drizzle/meta
 next-env.d.ts
 *.tsbuildinfo
 .env*
+*.bak
