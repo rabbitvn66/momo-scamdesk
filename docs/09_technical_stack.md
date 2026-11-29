@@ -79,7 +79,7 @@ Tại lần rà soát repo ngày 26/11/2026, bảng spike W1 dưới đây **ch�
 
 | Mục | Kết quả | Ngày |
 |---|---|---|
-| Thời gian chờ tối đa hàm serverless | _(điền)_ | |
+| Thời gian chờ tối đa hàm serverless | Theo [tài liệu Vercel](https://vercel.com/docs/functions/configuring-functions/duration), Hobby tối đa 300 giây khi bật Fluid Compute; 60 giây khi tắt. **Chưa đo trên Preview của dự án** nên chưa xác nhận cấu hình thực tế. | 30/11/2026 (đọc tài liệu) |
 | Độ trễ trích xuất 1 ảnh qua Gemini | _(điền)_ | |
 | Giới hạn tốc độ của model đã chọn | _(điền)_ | |
 | Quyết định mô hình xử lý bất đồng bộ | _(điền)_ | |

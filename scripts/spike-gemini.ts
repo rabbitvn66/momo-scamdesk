@@ -8,7 +8,7 @@
  *   - Yêu cầu cả GEMINI_API_KEY và GEMINI_MODEL (không có giá trị mặc định cho model).
  *   - Thiếu biến nào in thông báo rõ và thoát mã khác 0.
  *   - Không đọc, in hoặc sao chép nội dung .env.local.
- *   - 3 phép đo, mỗi phép 3 lần liên tiếp:
+ *   - 6 cấu hình, mỗi cấu hình 5 lần liên tiếp:
  *       (a) Văn bản ngắn → JSON structured output
  *       (b) Ảnh + văn bản → JSON extraction
  *       (c) Ảnh → đọc số tài khoản / số tiền / thời gian
@@ -113,21 +113,26 @@ interface SingleRunResult {
   parseOk: boolean;
   errorCode?: string;
   errorMessage?: string;
+  promptTokens?: number;
+  outputTokens?: number;
 }
+
+interface TokenUsage { promptTokens?: number; outputTokens?: number }
 
 async function executeSingleRun(
   runIndex: number,
-  taskFn: () => Promise<void>,
+  taskFn: () => Promise<TokenUsage>,
 ): Promise<SingleRunResult> {
   const start = Date.now();
   try {
-    await taskFn();
+    const usage = await taskFn();
     const durationMs = Date.now() - start;
     return {
       runIndex,
       durationMs,
       callOk: true,
       parseOk: true,
+      ...usage,
     };
   } catch (err) {
     const durationMs = Date.now() - start;
@@ -149,6 +154,8 @@ function summarizeResults(label: string, runs: SingleRunResult[]): void {
   const min = Math.min(...durations);
   const max = Math.max(...durations);
   const avg = Math.round(durations.reduce((a, b) => a + b, 0) / durations.length);
+  const sorted = [...durations].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
 
   const errorCounts = new Map<string, number>();
   let totalErrors = 0;
@@ -168,8 +175,12 @@ function summarizeResults(label: string, runs: SingleRunResult[]): void {
           .join(", ");
 
   console.log(
-    `  ${label.padEnd(42)} | min: ${String(min).padStart(5)}ms | avg: ${String(avg).padStart(5)}ms | max: ${String(max).padStart(5)}ms | ${errorBreakdown}`,
+    `  ${label.padEnd(42)} | min: ${String(min).padStart(5)}ms | median: ${String(median).padStart(5)}ms | avg: ${String(avg).padStart(5)}ms | max: ${String(max).padStart(5)}ms | ${errorBreakdown}`,
   );
+}
+
+function tokenText(run: SingleRunResult): string {
+  return `tokens in/out: ${run.promptTokens ?? "?"}/${run.outputTokens ?? "?"}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -436,17 +447,28 @@ function ensureSyntheticImage(): string {
   return pngData.toString("base64");
 }
 
+/** Tăng kích thước payload PNG bằng metadata synthetic để đo giới hạn truyền tải.
+ * Kích thước raster giữ nguyên; kết quả này không đo chi phí xử lý thêm pixel. */
+function imagePayloadAtSize(targetBytes: number): string {
+  const base = generateSyntheticPng();
+  const paddingBytes = targetBytes - base.length - 12 - "Synthetic\0".length;
+  if (paddingBytes < 0) throw new Error("Ảnh gốc lớn hơn kích thước mục tiêu");
+  const metadata = Buffer.concat([Buffer.from("Synthetic\0"), Buffer.alloc(paddingBytes, 65)]);
+  const padded = Buffer.concat([base.subarray(0, -12), pngChunk("tEXt", metadata), base.subarray(-12)]);
+  return padded.toString("base64");
+}
+
 // ---------------------------------------------------------------------------
 // 7. Khởi tạo SDK & các hàm đo
 // ---------------------------------------------------------------------------
 const ai = new GoogleGenAI({ apiKey: API_KEY });
 
 /** (a) Văn bản ngắn synthetic → JSON structured output */
-async function measureTextToJson(): Promise<void> {
-  const prompt =
+async function measureTextToJson(): Promise<TokenUsage> {
+  const prompt = (
     '"""[DEMO] He thong DEMO thong bao yeu cau kiem tra giao dich DEMO-ACC-9999. ' +
     "Yeu cau chuyen 20,000,000 DEMO vao DEMO-ACC-5678 de doi chieu xac minh. " +
-    'Du lieu la synthetic, is_synthetic=true."""\n\n' +
+    'Du lieu la synthetic, is_synthetic=true."""\n\n').repeat(5) +
     "Phân tích đoạn tin nhắn trên và trả về kết quả định dạng JSON:";
 
   const response = await ai.models.generateContent({
@@ -465,10 +487,25 @@ async function measureTextToJson(): Promise<void> {
   const text = response.text;
   if (!text) throw new Error("Empty response from Gemini");
   JSON.parse(text); // Kiểm tra parse JSON hợp lệ; không in toàn văn response
+  return { promptTokens: response.usageMetadata?.promptTokenCount,
+    outputTokens: response.usageMetadata?.candidatesTokenCount };
+}
+
+/** Cùng prompt nhưng không truyền responseSchema: đối chứng JSON + parse cục bộ. */
+async function measureTextToJsonPlain(): Promise<TokenUsage> {
+  const response = await ai.models.generateContent({
+    model: MODEL_NAME,
+    contents: [{ text: "DEMO-ACC-0001: tóm tắt sự kiện synthetic bằng JSON gồm tactic_type, confidence_level, summary_vi." }],
+    config: { responseMimeType: "application/json" },
+  });
+  if (!response.text) throw new Error("Empty response from Gemini");
+  JSON.parse(response.text);
+  return { promptTokens: response.usageMetadata?.promptTokenCount,
+    outputTokens: response.usageMetadata?.candidatesTokenCount };
 }
 
 /** (b) Ảnh synthetic + văn bản → JSON extraction */
-async function measureImageTextToJson(imageBase64: string): Promise<void> {
+async function measureImageTextToJson(imageBase64: string): Promise<TokenUsage> {
   const imagePart = createPartFromBase64(imageBase64, "image/png");
   const prompt =
     "Trích xuất thông tin giao dịch từ ảnh chụp màn hình synthetic. " +
@@ -491,10 +528,12 @@ async function measureImageTextToJson(imageBase64: string): Promise<void> {
   const text = response.text;
   if (!text) throw new Error("Empty response from Gemini");
   JSON.parse(text);
+  return { promptTokens: response.usageMetadata?.promptTokenCount,
+    outputTokens: response.usageMetadata?.candidatesTokenCount };
 }
 
 /** (c) Ảnh synthetic → đọc số tài khoản / số tiền / thời gian */
-async function measureImageDigitsOnly(imageBase64: string): Promise<void> {
+async function measureImageDigitsOnly(imageBase64: string): Promise<TokenUsage> {
   const imagePart = createPartFromBase64(imageBase64, "image/png");
   const prompt =
     "Từ ảnh chụp màn hình synthetic bên trên, hãy đọc chính xác:\n" +
@@ -519,20 +558,25 @@ async function measureImageDigitsOnly(imageBase64: string): Promise<void> {
   const text = response.text;
   if (!text) throw new Error("Empty response from Gemini");
   JSON.parse(text);
+  return { promptTokens: response.usageMetadata?.promptTokenCount,
+    outputTokens: response.usageMetadata?.candidatesTokenCount };
 }
 
 // ---------------------------------------------------------------------------
 // 8. Main
 // ---------------------------------------------------------------------------
-const RUNS_PER_MEASURE = 3;
+const RUNS_PER_MEASURE = 5;
 
 async function main(): Promise<void> {
   console.log("\n🔬 ScamDesk — TASK T6 Spike: Đo hiệu năng Gemini API");
   console.log(`   Model: ${MODEL_NAME}`);
-  console.log(`   Phép đo × Số lần: 3 × ${RUNS_PER_MEASURE}`);
+  console.log(`   Phép đo × Số lần: 6 × ${RUNS_PER_MEASURE}`);
   console.log("   [SYNTHETIC DATA ONLY — Không có brand thật, không có tên người]\n");
 
   const imageBase64 = ensureSyntheticImage();
+  const smallImage = imagePayloadAtSize(200 * 1024);
+  const mediumImage = imagePayloadAtSize(1024 * 1024);
+  const maxImage = imagePayloadAtSize(2 * 1024 * 1024);
   const imageStat = fs.statSync(IMAGE_PATH);
   console.log(
     `🖼  Ảnh synthetic: ${path.relative(process.cwd(), IMAGE_PATH)} (${imageStat.size} bytes, < 2MB)\n`,
@@ -545,7 +589,7 @@ async function main(): Promise<void> {
     const result = await executeSingleRun(i, () => measureTextToJson());
     runsA.push(result);
     if (result.callOk && result.parseOk) {
-      console.log(`   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | JSON parse: THÀNH CÔNG ✓`);
+      console.log(`   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | ${tokenText(result)} | JSON parse: THÀNH CÔNG ✓`);
     } else {
       console.log(
         `   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | LỖI: [${result.errorCode}] ${result.errorMessage} ✗`,
@@ -557,10 +601,10 @@ async function main(): Promise<void> {
   console.log("\n⏱  Phép đo (b): Ảnh + văn bản → JSON extraction");
   const runsB: SingleRunResult[] = [];
   for (let i = 1; i <= RUNS_PER_MEASURE; i++) {
-    const result = await executeSingleRun(i, () => measureImageTextToJson(imageBase64));
+    const result = await executeSingleRun(i, () => measureImageTextToJson(smallImage));
     runsB.push(result);
     if (result.callOk && result.parseOk) {
-      console.log(`   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | JSON parse: THÀNH CÔNG ✓`);
+      console.log(`   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | ${tokenText(result)} | JSON parse: THÀNH CÔNG ✓`);
     } else {
       console.log(
         `   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | LỖI: [${result.errorCode}] ${result.errorMessage} ✗`,
@@ -575,7 +619,7 @@ async function main(): Promise<void> {
     const result = await executeSingleRun(i, () => measureImageDigitsOnly(imageBase64));
     runsC.push(result);
     if (result.callOk && result.parseOk) {
-      console.log(`   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | JSON parse: THÀNH CÔNG ✓`);
+      console.log(`   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | ${tokenText(result)} | JSON parse: THÀNH CÔNG ✓`);
     } else {
       console.log(
         `   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | LỖI: [${result.errorCode}] ${result.errorMessage} ✗`,
@@ -594,6 +638,20 @@ async function main(): Promise<void> {
   summarizeResults("(a) Văn bản → JSON structured output", runsA);
   summarizeResults("(b) Ảnh + văn bản → JSON extraction", runsB);
   summarizeResults("(c) Ảnh → số tài khoản/số tiền/thời gian", runsC);
+
+  for (const [label, taskFn] of [
+    ["(d) Ảnh payload 1 MB → JSON", () => measureImageTextToJson(mediumImage)],
+    ["(e) Ảnh payload 2 MB → JSON", () => measureImageTextToJson(maxImage)],
+    ["(f) Văn bản → JSON thường", () => measureTextToJsonPlain()],
+  ] as const) {
+    const runs: SingleRunResult[] = [];
+    for (let i = 1; i <= RUNS_PER_MEASURE; i++) {
+      const result = await executeSingleRun(i, taskFn);
+      runs.push(result);
+      console.log(`   ${label}, lần ${i}: ${result.durationMs}ms | ${tokenText(result)} | ${result.errorCode ?? "OK"}`);
+    }
+    summarizeResults(label, runs);
+  }
 
   console.log(
     "\n✅ Hoàn thành đo spike. Vui lòng ghi nhận các chỉ số đo thực tế vào docs/09_technical_stack.md mục 6.\n",
