@@ -59,10 +59,13 @@ type TacticProfile = {
 
 **Quy ước đã chốt (`tactic-profile.v1`, hằng `TACTIC_PROFILE_SCHEMA_VERSION`):**
 - Bốn trường `impersonated_role`, `requested_action`, `requested_tool`, `payment_channel` bắt buộc là slug `^[a-z0-9_]+$`. Danh sách giá trị gợi ý nằm ở `src/lib/ai/schemas/vocab.ts`; hàm thuần `toSlug()` chuẩn hóa chuỗi tự do (bỏ dấu, chữ thường, `_`) để so khớp bằng code và tính độ hiếm nhất quán.
-- `value = null` thì `level` không được là `high`.
+- `excerpt` phải có ít nhất một ký tự khác khoảng trắng; `file_id` là tùy chọn vì server gán sau khi lưu tệp.
+- Sau khi parse Zod, `validateProfileInvariants()` kiểm tra: `value = null` thì `level = low` và `evidence = []`; `inferred` không có `level = high`; giá trị `in_material` phải có ít nhất một bằng chứng; mảng rỗng dùng `null`. Kiểm tra này tách khỏi schema gửi Gemini để không phụ thuộc vào khả năng xử lý `refine` của SDK.
 - `level` chỉ nhận `high | medium | low`; không có điểm confidence tự khai.
 
 Định danh cụ thể lưu ở bảng `entities` (xem `08_data_design.md`), **không** nằm trong profile.
+
+Đầu ra trích xuất hiện dùng `CaseExtractionResultSchema`: `summary` từ 1 đến 300 ký tự, `amount_vnd` là số nguyên không âm hoặc `null`, `transaction_time` là ISO 8601 có múi giờ hoặc `null`, và không nhận trường top-level lạ. Entity hiện vẫn có `value_normalized` và `confidence_level` để tương thích prompt và luồng W5 đã triển khai; đổi hợp đồng này cần review cùng phần gọi LLM và chuẩn hóa entity.
 
 ## 4. Trích xuất và kiểm tra xác định
 

@@ -18,11 +18,11 @@ export const ExtractedEntitySchema = z.object({
 });
 
 export const CaseExtractionResultSchema = z.object({
-  summary: z.string().describe("Tóm tắt ngắn gọn thủ đoạn lừa đảo trong 1-2 câu"),
-  amount_vnd: z.number().nullable().describe("Số tiền bị chiếm đoạt nếu có bằng chứng"),
-  transaction_time: z.string().nullable().describe("Thời điểm diễn ra nếu có"),
+  summary: z.string().trim().min(1).max(300).describe("Tóm tắt ngắn gọn thủ đoạn lừa đảo trong 1-2 câu"),
+  amount_vnd: z.number().int().nonnegative().nullable().describe("Số tiền bị chiếm đoạt nếu có bằng chứng"),
+  transaction_time: z.string().datetime({ offset: true }).nullable().describe("Thời điểm diễn ra nếu có"),
   entities: z.array(ExtractedEntitySchema).default([]),
   tactic_profile: TacticProfileSchema,
-});
+}).strict();
 
 export type CaseExtractionResult = z.infer<typeof CaseExtractionResultSchema>;

@@ -5,8 +5,9 @@ import {
   TacticProfileSchema,
   TACTIC_PROFILE_SCHEMA_VERSION,
   SlugSchema,
+  validateProfileInvariants,
 } from "../lib/ai/schemas/tactic-profile";
-import { toSlug, SLUG_REGEX } from "../lib/ai/schemas/vocab";
+import { toSlug } from "../lib/ai/schemas/vocab";
 import { CaseExtractionResultSchema } from "../lib/ai/schemas/extraction";
 
 const validBase = {
@@ -61,6 +62,7 @@ describe("Tactic Profile Schema & Vocab Normalization (Task T5)", () => {
       const content = JSON.parse(fs.readFileSync(fixturePath, "utf-8"));
       const result = TacticProfileSchema.safeParse(content);
       expect(result.success).toBe(true);
+      if (result.success) expect(validateProfileInvariants(result.data)).toEqual([]);
     });
 
     it("pass profile cho họ investment_or_job", () => {
@@ -68,6 +70,7 @@ describe("Tactic Profile Schema & Vocab Normalization (Task T5)", () => {
       const content = JSON.parse(fs.readFileSync(fixturePath, "utf-8"));
       const result = TacticProfileSchema.safeParse(content);
       expect(result.success).toBe(true);
+      if (result.success) expect(validateProfileInvariants(result.data)).toEqual([]);
     });
 
     it("pass profile cho họ fake_receipt", () => {
@@ -75,6 +78,7 @@ describe("Tactic Profile Schema & Vocab Normalization (Task T5)", () => {
       const content = JSON.parse(fs.readFileSync(fixturePath, "utf-8"));
       const result = TacticProfileSchema.safeParse(content);
       expect(result.success).toBe(true);
+      if (result.success) expect(validateProfileInvariants(result.data)).toEqual([]);
     });
   });
 
@@ -118,8 +122,8 @@ describe("Tactic Profile Schema & Vocab Normalization (Task T5)", () => {
           evidence: [],
         },
       };
-      const res = TacticProfileSchema.safeParse(invalid);
-      expect(res.success).toBe(false);
+      const res = TacticProfileSchema.parse(invalid);
+      expect(validateProfileInvariants(res)).toContain("requested_tool: giá trị null phải có level low");
     });
 
     it("từ chối khi level chứa điểm số tự khai hoặc không thuộc enum high|medium|low", () => {
@@ -168,5 +172,47 @@ describe("Tactic Profile Schema & Vocab Normalization (Task T5)", () => {
       const res = CaseExtractionResultSchema.safeParse(extraction);
       expect(res.success).toBe(true);
     });
+  });
+
+  it("kiểm tra bất biến sau parse, không ép Gemini dùng schema refine", () => {
+    const profile = TacticProfileSchema.parse(validBase);
+    expect(validateProfileInvariants(profile)).toContain("attack_vector: in_material cần evidence");
+    const changed = structuredClone(validBase);
+    changed.attack_vector.value = null as never;
+    changed.attack_vector.level = "medium";
+    changed.attack_vector.evidence = [{ source: "text", excerpt: "trích dẫn" }] as never;
+    const parsed = TacticProfileSchema.parse(changed);
+    expect(validateProfileInvariants(parsed)).toContain("attack_vector: giá trị null phải có level low");
+    expect(validateProfileInvariants(parsed)).toContain("attack_vector: giá trị null không được có evidence");
+    const inferred = structuredClone(validBase);
+    inferred.attack_vector.provenance = "inferred";
+    expect(validateProfileInvariants(TacticProfileSchema.parse(inferred))).toContain("attack_vector: inferred không được có level high");
+    const emptyArray = structuredClone(validBase);
+    emptyArray.scenario_steps.value = [];
+    expect(validateProfileInvariants(TacticProfileSchema.parse(emptyArray))).toContain("scenario_steps: mảng rỗng phải dùng null");
+  });
+
+  it("mọi giá trị null với evidence rỗng và level low đều hợp lệ", () => {
+    const empty = Object.fromEntries(Object.keys(validBase).map((key) => [key,
+      key === "scenario_family" ? "other" : { value: null, provenance: "inferred", level: "low", evidence: [] },
+    ]));
+    const parsed = TacticProfileSchema.parse(empty);
+    expect(validateProfileInvariants(parsed)).toEqual([]);
+  });
+
+  it("từ chối excerpt rỗng, trường lạ, số tiền và thời gian sai", () => {
+    expect(TacticProfileSchema.safeParse({ ...validBase, extra: true }).success).toBe(false);
+    const badEvidence = structuredClone(validBase);
+    badEvidence.attack_vector.evidence = [{ source: "text", excerpt: " " }] as never;
+    expect(TacticProfileSchema.safeParse(badEvidence).success).toBe(false);
+    const baseExtraction = {
+      summary: "Mạo danh công an", amount_vnd: 0, transaction_time: null,
+      entities: [], tactic_profile: validBase,
+    };
+    for (const amount_vnd of [-1, 1.5]) {
+      expect(CaseExtractionResultSchema.safeParse({ ...baseExtraction, amount_vnd }).success).toBe(false);
+    }
+    expect(CaseExtractionResultSchema.safeParse({ ...baseExtraction, transaction_time: "20/11/2026" }).success).toBe(false);
+    expect(CaseExtractionResultSchema.safeParse({ ...baseExtraction, summary: " " }).success).toBe(false);
   });
 });
