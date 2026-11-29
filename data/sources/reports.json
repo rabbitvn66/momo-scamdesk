@@ -1,0 +1,257 @@
+[
+  {
+    "source_id": "SRC-004",
+    "scenario_family": "other",
+    "amount_vnd": null,
+    "raw_text": "Tôi nhận được tin nhắn SMS từ số DEMO-PHONE-0104 tự xưng là Bưu điện DEMO-ORG-02, báo có bưu gửi chưa phát được vì thiếu địa chỉ. Tin nhắn yêu cầu tôi bấm vào đường dẫn buudien-capnhat.example để cập nhật địa chỉ nhận hàng trong vòng 24 giờ, nếu không bưu gửi sẽ bị hoàn lại. Tôi mở thử thì trang yêu cầu nhập họ tên, số điện thoại và thông tin thẻ ngân hàng. Tôi nghi ngờ nên dừng lại và gửi báo cáo.",
+    "entities": [
+      {
+        "type": "phone",
+        "value": "DEMO-PHONE-0104"
+      },
+      {
+        "type": "domain",
+        "value": "buudien-capnhat.example"
+      }
+    ],
+    "evidence": {
+      "attack_vector": [
+        "Tôi nhận được tin nhắn SMS"
+      ],
+      "impersonated_role": [
+        "tự xưng là Bưu điện DEMO-ORG-02"
+      ],
+      "impersonated_organization": [
+        "Bưu điện DEMO-ORG-02"
+      ],
+      "requested_action": [
+        "yêu cầu tôi bấm vào đường dẫn buudien-capnhat.example"
+      ],
+      "url_pattern": [
+        "buudien-capnhat.example"
+      ],
+      "scenario_steps": [
+        "báo có bưu gửi chưa phát được vì thiếu địa chỉ",
+        "để cập nhật địa chỉ nhận hàng trong vòng 24 giờ"
+      ],
+      "distinctive_markers": [
+        "chưa phát được vì thiếu địa chỉ"
+      ]
+    }
+  },
+  {
+    "source_id": "SRC-005",
+    "scenario_family": "other",
+    "amount_vnd": null,
+    "raw_text": "Tôi nhận được tin nhắn hiển thị tên DEMO-SMS-DIEN từ số DEMO-PHONE-0105, tự xưng là Điện lực DEMO-ORG-03, báo hóa đơn tiền điện tháng này chưa thanh toán và sẽ bị cắt điện. Tin nhắn kèm đường dẫn dienluc-thanhtoan.example và yêu cầu nhập mã OTP vừa gửi về điện thoại để xác nhận thanh toán. Tôi chưa bấm vào link vì thấy số tiền và tên khách hàng không đúng.",
+    "entities": [
+      {
+        "type": "phone",
+        "value": "DEMO-PHONE-0105"
+      },
+      {
+        "type": "domain",
+        "value": "dienluc-thanhtoan.example"
+      }
+    ],
+    "evidence": {
+      "attack_vector": [
+        "Tôi nhận được tin nhắn"
+      ],
+      "impersonated_role": [
+        "tự xưng là Điện lực DEMO-ORG-03"
+      ],
+      "impersonated_organization": [
+        "Điện lực DEMO-ORG-03"
+      ],
+      "requested_action": [
+        "kèm đường dẫn dienluc-thanhtoan.example"
+      ],
+      "requested_tool": [
+        "tin nhắn hiển thị tên DEMO-SMS-DIEN"
+      ],
+      "url_pattern": [
+        "dienluc-thanhtoan.example"
+      ],
+      "scenario_steps": [
+        "báo hóa đơn tiền điện tháng này chưa thanh toán và sẽ bị cắt điện",
+        "yêu cầu nhập mã OTP vừa gửi về điện thoại"
+      ],
+      "distinctive_markers": [
+        "hóa đơn tiền điện",
+        "nhập mã OTP vừa gửi về điện thoại"
+      ]
+    }
+  },
+  {
+    "source_id": "SRC-013",
+    "scenario_family": "investment_or_job",
+    "amount_vnd": null,
+    "raw_text": "Tôi nhận được lời mời trên mạng xã hội từ tài khoản DEMO-ACC-0113, người này tự xưng là nhà tuyển dụng và mời làm cộng tác viên thanh toán đơn hàng cho sàn thương mại điện tử DEMO-SHOP, quảng cáo là việc nhẹ lương cao. Họ yêu cầu tôi tự ứng tiền thanh toán các đơn hàng trước, sau đó sẽ hoàn lại kèm hoa hồng. Hai đơn đầu được hoàn tiền đúng hạn, nhưng đơn thứ ba giá trị lớn hơn bị báo lỗi và họ bảo tôi phải ứng thêm. Tôi dừng lại và gửi báo cáo.",
+    "entities": [
+      {
+        "type": "account",
+        "value": "DEMO-ACC-0113"
+      }
+    ],
+    "evidence": {
+      "attack_vector": [
+        "lời mời trên mạng xã hội"
+      ],
+      "impersonated_role": [
+        "tự xưng là nhà tuyển dụng"
+      ],
+      "requested_action": [
+        "tự ứng tiền thanh toán các đơn hàng trước"
+      ],
+      "scenario_steps": [
+        "mời làm cộng tác viên thanh toán đơn hàng",
+        "sau đó sẽ hoàn lại kèm hoa hồng",
+        "đơn thứ ba giá trị lớn hơn bị báo lỗi"
+      ],
+      "distinctive_markers": [
+        "việc nhẹ lương cao",
+        "cộng tác viên thanh toán đơn hàng"
+      ]
+    }
+  },
+  {
+    "source_id": "SRC-014",
+    "scenario_family": "investment_or_job",
+    "amount_vnd": 20500000,
+    "raw_text": "Tôi gặp quảng cáo tuyển cộng tác viên online trên mạng xã hội, sau đó được thêm vào nhóm Zalo của nhà tuyển dụng DEMO-ACC-0114. Người này giao nhiệm vụ kiếm tiền và yêu cầu tôi chuyển tiền để làm nhiệm vụ vào tài khoản DEMO-ACC-0214, hứa hoàn lại kèm hoa hồng. Lần đầu tôi chuyển 500.000 đồng và được hoàn, lần sau chuyển 20.000.000 đồng thì bị báo sai thao tác và phải chuyển tiếp mới rút được.",
+    "entities": [
+      {
+        "type": "account",
+        "value": "DEMO-ACC-0114"
+      },
+      {
+        "type": "account",
+        "value": "DEMO-ACC-0214"
+      }
+    ],
+    "evidence": {
+      "attack_vector": [
+        "quảng cáo tuyển cộng tác viên online trên mạng xã hội"
+      ],
+      "impersonated_role": [
+        "nhóm Zalo của nhà tuyển dụng"
+      ],
+      "requested_action": [
+        "yêu cầu tôi chuyển tiền để làm nhiệm vụ"
+      ],
+      "scenario_steps": [
+        "được thêm vào nhóm Zalo",
+        "giao nhiệm vụ kiếm tiền",
+        "bị báo sai thao tác và phải chuyển tiếp mới rút được"
+      ],
+      "distinctive_markers": [
+        "tuyển cộng tác viên online",
+        "giao nhiệm vụ kiếm tiền"
+      ]
+    }
+  },
+  {
+    "source_id": "SRC-015",
+    "scenario_family": "police_impersonation",
+    "amount_vnd": 80000000,
+    "raw_text": "Tôi nhận cuộc gọi video qua Zalo từ số DEMO-PHONE-0115, người gọi tự xưng là cán bộ công an của Cơ quan Cảnh sát điều tra DEMO-ORG-01. Họ nói tôi liên quan vụ rửa tiền và yêu cầu chuyển tiền để chứng minh không liên quan, vào tài khoản DEMO-ACC-0115 tại Ngân hàng DEMO-BANK. Họ dặn không được nói với ai và phải chuyển 80.000.000 đồng trong ngày.",
+    "entities": [
+      {
+        "type": "phone",
+        "value": "DEMO-PHONE-0115"
+      },
+      {
+        "type": "account",
+        "value": "DEMO-ACC-0115"
+      }
+    ],
+    "evidence": {
+      "attack_vector": [
+        "cuộc gọi video qua Zalo"
+      ],
+      "impersonated_role": [
+        "tự xưng là cán bộ công an"
+      ],
+      "impersonated_organization": [
+        "Cơ quan Cảnh sát điều tra DEMO-ORG-01"
+      ],
+      "requested_action": [
+        "yêu cầu chuyển tiền để chứng minh không liên quan"
+      ],
+      "scenario_steps": [
+        "Họ nói tôi liên quan vụ rửa tiền",
+        "phải chuyển 80.000.000 đồng trong ngày"
+      ],
+      "distinctive_markers": [
+        "liên quan vụ rửa tiền",
+        "không được nói với ai"
+      ]
+    }
+  },
+  {
+    "source_id": "SRC-016",
+    "scenario_family": "police_impersonation",
+    "amount_vnd": null,
+    "raw_text": "Tôi nhận cuộc gọi từ số DEMO-PHONE-0116, người gọi tự xưng là cán bộ công an của Cơ quan Cảnh sát điều tra DEMO-ORG-01 và đe dọa tôi. Sau đó họ chuyển sang gọi video, trong đó có người mặc quân phục đọc lệnh bắt giữ và thông báo sẽ phong tỏa tài khoản của tôi. Họ yêu cầu tôi giữ bí mật và chờ hướng dẫn tiếp theo. Tôi hoảng sợ nên cúp máy và không làm theo.",
+    "entities": [
+      {
+        "type": "phone",
+        "value": "DEMO-PHONE-0116"
+      }
+    ],
+    "evidence": {
+      "attack_vector": [
+        "Tôi nhận cuộc gọi từ số DEMO-PHONE-0116"
+      ],
+      "impersonated_role": [
+        "tự xưng là cán bộ công an"
+      ],
+      "impersonated_organization": [
+        "Cơ quan Cảnh sát điều tra DEMO-ORG-01"
+      ],
+      "scenario_steps": [
+        "họ chuyển sang gọi video",
+        "người mặc quân phục đọc lệnh bắt giữ"
+      ],
+      "distinctive_markers": [
+        "người mặc quân phục đọc lệnh bắt giữ",
+        "phong tỏa tài khoản của tôi"
+      ]
+    }
+  },
+  {
+    "source_id": "SRC-017",
+    "scenario_family": "police_impersonation",
+    "amount_vnd": null,
+    "raw_text": "Sau khi tôi chuyển khoản trả tiền hàng, người tự xưng là shipper gọi từ số DEMO-PHONE-0117 và báo tôi chuyển nhầm. Ít phút sau, một người tự xưng là nhân viên Bưu điện DEMO-ORG-02 gọi lại, rồi kết bạn Zalo và gọi video với một người tự xưng là công an. Họ yêu cầu tôi đọc mã OTP vừa nhận để xác minh hoàn tiền. Tôi nghi ngờ nên dừng lại.",
+    "entities": [
+      {
+        "type": "phone",
+        "value": "DEMO-PHONE-0117"
+      }
+    ],
+    "evidence": {
+      "attack_vector": [
+        "kết bạn Zalo và gọi video"
+      ],
+      "impersonated_role": [
+        "người tự xưng là shipper"
+      ],
+      "impersonated_organization": [
+        "Bưu điện DEMO-ORG-02"
+      ],
+      "requested_action": [
+        "yêu cầu tôi đọc mã OTP vừa nhận"
+      ],
+      "scenario_steps": [
+        "báo tôi chuyển nhầm",
+        "một người tự xưng là nhân viên Bưu điện DEMO-ORG-02 gọi lại"
+      ],
+      "distinctive_markers": [
+        "báo tôi chuyển nhầm",
+        "kết bạn Zalo và gọi video"
+      ]
+    }
+  }
+]
