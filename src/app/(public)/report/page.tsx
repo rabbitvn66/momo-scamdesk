@@ -10,6 +10,7 @@ import {
 } from "@/lib/client/compress";
 import { submitCaseReport } from "@/lib/client/api";
 import { SAMPLE_POLICE_CHAT } from "@/components/report/SamplePoliceChat";
+import { colorTransition, controlFocus, primaryButton, secondaryButton } from "@/components/ui/button-styles";
 import {
   AlertCircle,
   Upload,
@@ -17,11 +18,11 @@ import {
   Image as ImageIcon,
   X,
   Loader2,
-  Sparkles,
   ShieldAlert,
 } from "lucide-react";
 
 const MAX_TEXT_LENGTH = 5000;
+const REPORT_STEPS = ["Gửi nội dung", "AI đọc", "Xác nhận"];
 
 type SubmitStep = "idle" | "uploading" | "analyzing";
 
@@ -187,21 +188,29 @@ export default function ReportPage() {
   const canSubmit = (text.trim().length > 0 || Boolean(compressedBlob)) && !isSubmitting && !isCompressing;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
-      {/* Banner thông báo dữ liệu mẫu */}
-      <div className="mb-6 p-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm flex items-start gap-3">
-        <ShieldAlert className="w-5 h-5 flex-shrink-0 text-amber-600 mt-0.5" />
-        <div>
-          <span className="font-semibold block mb-0.5">Lưu ý bảo mật & Dữ liệu mô phỏng:</span>
-          Chỉ nhập dữ liệu mẫu synthetic (định danh <code className="bg-amber-100 px-1 py-0.5 rounded text-xs font-mono font-bold">DEMO-*</code>, tên miền <code className="bg-amber-100 px-1 py-0.5 rounded text-xs font-mono font-bold">.example</code>). Tuyệt đối không nhập thông tin cá nhân hoặc tài khoản thật của bạn.
-        </div>
-      </div>
+    <div className="mx-auto max-w-3xl px-4 py-6 md:py-10">
+      <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm md:p-6">
+        <ol aria-label="Các bước báo cáo" className="grid grid-cols-3 gap-2 border-b border-line pb-5">
+          {REPORT_STEPS.map((label, index) => (
+            <li
+              key={label}
+              aria-current={index === 0 ? "step" : undefined}
+              className="flex flex-col items-center gap-2 text-center text-xs font-medium text-ink-600 sm:flex-row sm:justify-center sm:text-sm"
+            >
+              <span className={`flex size-7 shrink-0 items-center justify-center rounded-full font-semibold ${index === 0 ? "bg-primary text-white" : "bg-bg"}`}>
+                {index + 1}
+              </span>
+              <span className={index === 0 ? "font-semibold text-primary" : undefined}>{label}</span>
+            </li>
+          ))}
+        </ol>
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Báo cáo tình huống lừa đảo</h1>
-            <p className="text-sm text-slate-500 mt-1">
+        <div className="mb-4 mt-5 flex flex-wrap items-start justify-between gap-x-4">
+          <div className="min-w-0 flex-1 basis-64">
+            <h1 className="text-2xl font-bold leading-8 text-plum-900 md:text-[28px] md:leading-9">
+              Báo cáo tình huống lừa đảo
+            </h1>
+            <p className="mt-1 text-sm text-ink-600">
               Cung cấp nội dung cuộc trò chuyện, tin nhắn hoặc ảnh chụp biên lai giao dịch.
             </p>
           </div>
@@ -209,47 +218,47 @@ export default function ReportPage() {
             type="button"
             onClick={handleFillExample}
             disabled={isSubmitting}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors self-start"
+            className={`min-h-11 rounded-lg text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-700 disabled:cursor-not-allowed disabled:text-ink-600 ${colorTransition} ${controlFocus}`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-            Điền dữ liệu ví dụ
+            Điền ví dụ
           </button>
+        </div>
+
+        <div className="mb-5 flex items-start gap-3 rounded-xl border-l-4 border-warning bg-warning-bg p-4 text-sm text-ink-900">
+          <ShieldAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-warning" />
+          <div>
+            <p className="mb-0.5 font-semibold">Lưu ý bảo mật &amp; Dữ liệu mô phỏng:</p>
+            <p>
+              Chỉ nhập dữ liệu mẫu synthetic (định danh <code className="font-semibold">DEMO-*</code>, tên miền{" "}
+              <code className="font-semibold">.example</code>). Tuyệt đối không nhập thông tin cá nhân hoặc tài khoản thật của bạn.
+            </p>
+          </div>
         </div>
 
         {errorMessage && (
           <div
             role="alert"
             aria-live="polite"
-            className="mb-6 p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3"
+            className="mb-5 flex items-center gap-3 rounded-xl border-l-4 border-danger bg-danger-bg px-4 py-2 text-sm text-danger"
           >
-            <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-600 mt-0.5" />
-            <div className="flex-1">{errorMessage}</div>
+            <AlertCircle aria-hidden="true" className="size-5 shrink-0" />
+            <div className="min-w-0 flex-1 break-words">{errorMessage}</div>
             <button
               type="button"
               onClick={() => setErrorMessage(null)}
-              className="text-rose-500 hover:text-rose-700"
+              className={`flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface ${colorTransition} ${controlFocus}`}
               aria-label="Đóng thông báo"
             >
-              <X className="w-4 h-4" />
+              <X aria-hidden="true" className="size-4" />
             </button>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Ô nhập văn bản */}
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <div className="flex justify-between items-center mb-1.5">
-              <label htmlFor="report-text" className="block text-sm font-medium text-slate-800">
-                Nội dung sự việc / Lời khai người báo cáo
-              </label>
-              <span
-                className={`text-xs ${
-                  text.length > MAX_TEXT_LENGTH ? "text-rose-600 font-bold" : "text-slate-400"
-                }`}
-              >
-                {text.length}/{MAX_TEXT_LENGTH} ký tự
-              </span>
-            </div>
+            <label htmlFor="report-text" className="mb-1.5 block text-[13px] font-semibold">
+              Nội dung sự việc / Lời khai người báo cáo
+            </label>
             <textarea
               id="report-text"
               rows={6}
@@ -257,135 +266,127 @@ export default function ReportPage() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Dán nội dung tin nhắn đe dọa, kịch bản cuộc gọi hoặc mô tả chi tiết: Đối tượng tự xưng cán bộ điều tra yêu cầu chuyển 30,000,000 VND vào tài khoản DEMO-ACC-0012..."
-              className="w-full p-3 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors placeholder:text-slate-400 disabled:bg-slate-50 disabled:text-slate-500"
+              aria-describedby="report-text-count"
+              className={`block w-full rounded-xl border border-line bg-surface p-3 text-sm placeholder:text-ink-600 focus:border-primary disabled:cursor-not-allowed disabled:bg-bg ${colorTransition} ${controlFocus}`}
             />
+            <p
+              id="report-text-count"
+              className={`mt-1 text-right text-xs tabular-nums ${text.length > MAX_TEXT_LENGTH ? "font-bold text-danger" : "text-ink-600"}`}
+            >
+              {text.length}/{MAX_TEXT_LENGTH} ký tự
+            </p>
           </div>
 
-          {/* Vùng tải lên & nén ảnh */}
           <div>
-            <label className="block text-sm font-medium text-slate-800 mb-1.5">
+            <p id="report-image-label" className="mb-1.5 text-[13px] font-semibold">
               Hình ảnh đính kèm (Biên lai / Ảnh chụp tin nhắn)
-            </label>
-
+            </p>
             {!selectedFile ? (
-              <div
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onClick={() => !isSubmitting && fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
-                  isDragging
-                    ? "border-blue-500 bg-blue-50"
-                    : "border-slate-300 hover:border-slate-400 hover:bg-slate-50"
-                } ${isSubmitting ? "opacity-60 cursor-not-allowed" : ""}`}
-              >
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleFileChange}
-                  accept="image/png,image/jpeg,image/jpg"
-                  className="hidden"
-                  disabled={isSubmitting}
-                />
-                <div className="flex flex-col items-center justify-center gap-2">
-                  <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
-                    <Upload className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-sm font-medium text-blue-600 hover:underline">
-                      Nhấp để tải ảnh lên
-                    </span>
-                    <span className="text-sm text-slate-500"> hoặc kéo thả vào đây</span>
-                  </div>
-                  <p className="text-xs text-slate-400">
+              <div onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
+                <label
+                  className={`flex flex-col items-center gap-2 rounded-xl border-2 border-dashed p-4 text-center focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary-100 ${colorTransition} ${
+                    isSubmitting
+                      ? "cursor-not-allowed border-line bg-bg"
+                      : isDragging
+                        ? "cursor-pointer border-primary bg-primary-100"
+                        : "cursor-pointer border-primary-500 bg-primary-50 hover:bg-primary-100"
+                  }`}
+                >
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    accept="image/png,image/jpeg,image/jpg"
+                    aria-labelledby="report-image-label"
+                    aria-describedby="report-image-hint"
+                    className="sr-only"
+                    disabled={isSubmitting}
+                  />
+                  <span className="flex size-10 items-center justify-center rounded-full bg-primary-100 text-primary">
+                    <Upload aria-hidden="true" className="size-5" />
+                  </span>
+                  <span className="text-sm text-ink-600">
+                    <span className="font-semibold text-primary underline underline-offset-4">Nhấp để tải ảnh lên</span>{" "}
+                    hoặc kéo thả vào đây
+                  </span>
+                  <span id="report-image-hint" className="text-xs text-ink-600">
                     Chấp nhận PNG, JPEG (Tự động nén dưới 2MB, cạnh dài tối đa 1600px)
-                  </p>
-                </div>
+                  </span>
+                </label>
               </div>
             ) : (
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 overflow-hidden">
-                  <div className="w-12 h-12 rounded-lg bg-slate-200 flex-shrink-0 flex items-center justify-center overflow-hidden border">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-bg p-3 sm:gap-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-surface">
                     {previewUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={previewUrl} alt="Xem trước" className="w-full h-full object-cover" />
+                      <img src={previewUrl} alt="Xem trước" className="size-full object-cover" />
                     ) : (
-                      <ImageIcon className="w-6 h-6 text-slate-500" />
+                      <ImageIcon aria-hidden="true" className="size-6 text-ink-600" />
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-800 truncate">{selectedFile.name}</p>
-                    <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                    <p className="truncate text-sm font-medium">{selectedFile.name}</p>
+                    <div className="mt-0.5 text-xs text-ink-600">
                       {isCompressing ? (
-                        <span className="inline-flex items-center gap-1 text-blue-600">
-                          <Loader2 className="w-3 h-3 animate-spin" /> Đang nén ảnh...
+                        <span className="inline-flex items-center gap-1 text-info">
+                          <Loader2 aria-hidden="true" className="size-3 shrink-0 motion-safe:animate-spin" /> Đang nén ảnh...
                         </span>
                       ) : (
                         <span>
                           Gốc: <strong>{formatFileSize(originalSize)}</strong> &rarr; Nén:{" "}
-                          <strong className="text-emerald-600">{formatFileSize(compressedSize)}</strong>
+                          <strong className="text-success">{formatFileSize(compressedSize)}</strong>
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
-
                 {!isSubmitting && (
                   <button
                     type="button"
                     onClick={handleClearImage}
-                    className="p-1 text-slate-400 hover:text-rose-600 rounded-md hover:bg-white transition-colors"
+                    className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-danger hover:bg-danger-bg ${colorTransition} ${controlFocus}`}
                     aria-label="Xóa ảnh"
                   >
-                    <X className="w-5 h-5" />
+                    <X aria-hidden="true" className="size-5" />
                   </button>
                 )}
               </div>
             )}
           </div>
 
-          {/* Trạng thái tiến trình gửi thật */}
           {isSubmitting && (
-            <div className="p-4 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
-                <span className="text-sm font-medium">
-                  {step === "uploading" ? "Đang tải lên dữ liệu ca..." : "AI đang đọc và phân tích nội dung..."}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={handleCancel}
-                className="px-2.5 py-1 text-xs font-medium text-rose-700 bg-white border border-rose-300 rounded hover:bg-rose-50 transition-colors"
-              >
-                Hủy bỏ
-              </button>
+            <div role="status" className="flex items-center gap-3 rounded-xl border border-line bg-bg p-3 text-sm font-medium text-info">
+              <Loader2 aria-hidden="true" className="size-5 shrink-0 motion-safe:animate-spin" />
+              <span>
+                {step === "uploading" ? "Đang tải lên dữ liệu ca..." : "AI đang đọc và phân tích nội dung..."}
+              </span>
             </div>
           )}
 
-          {/* Nút Submit */}
-          <div className="pt-2">
+          <div className="flex items-stretch gap-2 sm:justify-end">
             <button
               type="submit"
               disabled={!canSubmit}
-              className={`w-full py-3 px-4 rounded-lg text-sm font-semibold text-white transition-all flex items-center justify-center gap-2 ${
-                canSubmit
-                  ? "bg-blue-600 hover:bg-blue-700 shadow-sm"
-                  : "bg-slate-300 cursor-not-allowed"
-              }`}
+              className={`min-w-0 flex-1 sm:flex-none ${primaryButton}`}
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 aria-hidden="true" className="size-4 shrink-0 motion-safe:animate-spin" />
                   Đang xử lý hồ sơ...
                 </>
               ) : (
                 <>
-                  <FileText className="w-4 h-4" />
+                  <FileText aria-hidden="true" className="size-4 shrink-0" />
                   Gửi thông tin để AI phân tích
                 </>
               )}
             </button>
+            {isSubmitting && (
+              <button type="button" onClick={handleCancel} className={secondaryButton}>
+                Hủy
+              </button>
+            )}
           </div>
         </form>
       </div>

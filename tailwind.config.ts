@@ -21,9 +21,36 @@ export default {
           foreground: "hsl(var(--popover-foreground))",
         },
         primary: {
-          DEFAULT: "hsl(var(--primary))",
+          DEFAULT: "var(--brand-600)",
+          50: "var(--brand-50)",
+          100: "var(--brand-100)",
+          500: "var(--brand-500)",
+          600: "var(--brand-600)",
+          700: "var(--brand-700)",
           foreground: "hsl(var(--primary-foreground))",
         },
+        plum: {
+          DEFAULT: "var(--plum-900)",
+          900: "var(--plum-900)",
+        },
+        ink: {
+          900: "var(--ink-900)",
+          600: "var(--ink-600)",
+          400: "var(--ink-400)",
+        },
+        line: "var(--line)",
+        surface: "var(--surface)",
+        bg: "var(--bg)",
+        success: "var(--success)",
+        warning: {
+          DEFAULT: "var(--warning)",
+          bg: "var(--warning-bg)",
+        },
+        danger: {
+          DEFAULT: "var(--danger)",
+          bg: "var(--danger-bg)",
+        },
+        info: "var(--info)",
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",

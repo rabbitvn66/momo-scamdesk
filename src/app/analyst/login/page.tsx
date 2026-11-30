@@ -48,71 +48,71 @@ function LoginForm() {
   };
 
   return (
-    <div className="bg-white p-8 rounded-lg border shadow-sm">
-      <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Đăng nhập Analyst</h1>
-        <p className="text-sm text-slate-500 mt-1">Không gian làm việc phòng chống gian lận & rủi ro</p>
+    <div className="w-full max-w-[400px] rounded-2xl border border-line bg-surface p-6 shadow-sm md:p-8">
+      <div className="mb-5 text-center">
+        <h1 className="text-2xl font-bold leading-8 text-plum-900">Đăng nhập Analyst</h1>
+        <p className="mt-1 text-sm text-ink-600">Không gian làm việc phòng chống gian lận & rủi ro</p>
       </div>
 
-      {errorMsg && (
-        <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-md">
-          {errorMsg}
-        </div>
-      )}
+      <p className="mb-5 rounded-xl border border-primary-100 bg-primary-50 p-3 text-sm text-plum-900">
+        <span className="block font-semibold">Tài khoản demo:</span>
+        <span className="block break-words font-mono text-xs sm:text-sm">analyst@scamdesk.example</span>
+      </p>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
+        <label className="block">
+          <span className="mb-1.5 block text-[13px] font-semibold">
             Email công vụ (Demo)
-          </label>
+          </span>
           <input
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            className="block h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm placeholder:text-ink-600 transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-100 disabled:cursor-not-allowed disabled:bg-bg motion-reduce:transition-none"
             placeholder="analyst@scamdesk.example"
             disabled={loading}
           />
-        </div>
+        </label>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
+        <label className="block">
+          <span className="mb-1.5 block text-[13px] font-semibold">
             Mật khẩu
-          </label>
+          </span>
           <input
             type="password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            className="block h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm placeholder:text-ink-600 transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-100 disabled:cursor-not-allowed disabled:bg-bg motion-reduce:transition-none"
             placeholder="••••••••"
             disabled={loading}
           />
-        </div>
+        </label>
 
-        <div className="pt-2">
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 px-4 bg-slate-900 text-white rounded-md text-sm font-medium hover:bg-slate-800 disabled:opacity-50 transition-colors"
-          >
-            {loading ? "Đang xác thực..." : "Đăng nhập vào Workspace"}
-          </button>
-        </div>
+        {errorMsg && (
+          <div role="alert" className="flex items-start gap-2 rounded-xl border-l-4 border-danger bg-danger-bg p-3 text-sm text-danger">
+            <span aria-hidden="true" className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">!</span>
+            <span className="min-w-0 break-words">{errorMsg}</span>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-4 py-2 text-center text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-700 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary focus-visible:ring-[3px] focus-visible:ring-primary-100 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-600 disabled:hover:bg-line motion-reduce:transition-none"
+        >
+          {loading ? "Đang xác thực..." : "Đăng nhập vào Workspace"}
+        </button>
       </form>
-
-      <div className="mt-6 border-t pt-4 text-xs text-slate-400 text-center">
-        Tài khoản demo: <span className="font-mono text-slate-600">analyst@scamdesk.example</span>
-      </div>
     </div>
   );
 }
 
 export default function AnalystLoginPage() {
   return (
-    <div className="max-w-md mx-auto px-6 py-12">
-      <Suspense fallback={<div className="text-center p-8 text-slate-500">Đang tải biểu mẫu...</div>}>
+    <div className="grid min-h-[calc(100svh-14rem)] place-items-center px-4 py-8 md:min-h-[calc(100svh-10rem)]">
+      <Suspense fallback={<div role="status" className="p-8 text-center text-ink-600">Đang tải biểu mẫu...</div>}>
         <LoginForm />
       </Suspense>
     </div>
