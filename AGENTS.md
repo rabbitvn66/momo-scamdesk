@@ -91,3 +91,16 @@ Nếu hai tài liệu mâu thuẫn: `10_mvp_scope.md` thắng về phạm vi; `0
 ## 11. Khi bị kẹt
 
 Dừng lại, nêu: bạn đang cố làm gì, đã thử gì, giả định nào, và 2–3 lựa chọn kèm hệ quả. Đừng chọn đường vòng làm vi phạm mục 3.
+
+## 12. QUY TẮC TRIỂN KHAI VERCEL
+
+- Repo ScamDesk đã tích hợp Vercel tự động deployment từ GitHub.
+- Agent chủ động commit và push lên nhánh được giao để tạo Preview.
+- Sau khi push, tự kiểm tra trạng thái deployment và lấy URL Preview mới nhất.
+- Kiểm tra /api/health và các chức năng thuộc phạm vi task.
+- Nếu owner vừa cập nhật Environment Variables, có thể tạo empty commit trên nhánh được giao để kích hoạt deployment mới.
+- Không yêu cầu owner Redeploy thủ công nếu có thể thực hiện thông qua Git.
+- Không tự merge vào main hoặc deploy Production khi chưa được owner cho phép.
+- Không yêu cầu owner gửi DATABASE_URL, GEMINI_API_KEY hoặc các secret qua chat.
+- Nếu deployment bị Blocked, báo nguyên nhân cụ thể, không tìm cách vượt qua kiểm soát bảo mật.
+- Khi báo cáo hoàn thành, đính kèm branch, commit SHA, PR URL, Preview URL và kết quả kiểm thử thực tế.
