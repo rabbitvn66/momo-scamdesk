@@ -227,19 +227,19 @@ export default function ReportDetailPage({
   // Trường hợp không có token
   if (tokenChecked && !token) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-16 text-center">
-        <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-500 mx-auto flex items-center justify-center mb-4">
-          <AlertCircle className="w-8 h-8" />
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-danger-bg text-danger">
+          <AlertCircle aria-hidden="true" className="size-8" />
         </div>
-        <h1 className="text-xl font-bold text-slate-800 mb-2">
+        <h1 className="mb-2 text-2xl font-bold text-plum-900">
           Không tìm thấy ca hoặc bạn không có quyền xem
         </h1>
-        <p className="text-sm text-slate-600 mb-6">
+        <p className="mb-6 text-sm text-ink-600">
           Đường dẫn không hợp lệ hoặc phiên báo cáo của bạn đã kết thúc. Vui lòng tạo một báo cáo mới.
         </p>
         <Link
           href="/report"
-          className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+          className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-700 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary focus-visible:ring-[3px] focus-visible:ring-primary-100 motion-reduce:transition-none"
         >
           Tạo báo cáo mới
         </Link>
@@ -250,9 +250,9 @@ export default function ReportDetailPage({
   // Trường hợp đang tải ban đầu
   if (loading) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-20 text-center">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600 mx-auto mb-3" />
-        <p className="text-sm font-medium text-slate-600">Đang tải thông tin hồ sơ ca...</p>
+      <div role="status" className="mx-auto max-w-xl px-4 py-20 text-center">
+        <Loader2 aria-hidden="true" className="mx-auto mb-3 size-8 text-info motion-safe:animate-spin" />
+        <p className="text-sm font-medium text-ink-600">Đang tải thông tin hồ sơ ca...</p>
       </div>
     );
   }
@@ -260,19 +260,21 @@ export default function ReportDetailPage({
   // Trường hợp đang xử lý AI và đang polling
   if (review?.status === "processing") {
     return (
-      <div className="max-w-xl mx-auto px-4 py-16 text-center bg-white rounded-xl border p-8 shadow-sm my-8">
-        <div className="w-16 h-16 rounded-full bg-blue-50 text-blue-600 mx-auto flex items-center justify-center mb-4">
-          <Loader2 className="w-8 h-8 animate-spin" />
-        </div>
-        <h1 className="text-xl font-bold text-slate-900 mb-2">AI đang phân tích hồ sơ ca</h1>
-        <p className="text-sm text-slate-600 mb-6">
-          Hệ thống đang trích xuất dữ kiện từ văn bản và hình ảnh. Trang sẽ tự động cập nhật khi hoàn tất (còn {pollingTimeLeft}s).
-        </p>
-        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden max-w-xs mx-auto">
-          <div
-            className="bg-blue-600 h-full transition-all duration-1000"
-            style={{ width: `${Math.max(5, ((30 - pollingTimeLeft) / 30) * 100)}%` }}
-          />
+      <div className="mx-auto my-8 max-w-xl px-4">
+        <div className="rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
+          <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-bg text-info">
+            <Loader2 aria-hidden="true" className="size-8 motion-safe:animate-spin" />
+          </div>
+          <h1 className="mb-2 text-2xl font-bold text-plum-900">AI đang phân tích hồ sơ ca</h1>
+          <p className="mb-6 text-sm text-ink-600">
+            Hệ thống đang trích xuất dữ kiện từ văn bản và hình ảnh. Trang sẽ tự động cập nhật khi hoàn tất (còn {pollingTimeLeft}s).
+          </p>
+          <div className="mx-auto h-2 w-full max-w-xs overflow-hidden rounded-full bg-line">
+            <div
+              className="h-full bg-info transition-[width] duration-1000 motion-reduce:transition-none"
+              style={{ width: `${Math.max(5, ((30 - pollingTimeLeft) / 30) * 100)}%` }}
+            />
+          </div>
         </div>
       </div>
     );
@@ -281,29 +283,26 @@ export default function ReportDetailPage({
   // Màn hình hoàn thành sau khi xác nhận thành công
   if (isConfirmedSuccess) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-16 text-center my-8">
-        <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center mb-4">
-          <ShieldCheck className="w-10 h-10" />
-        </div>
-        <h1 className="text-2xl font-bold text-slate-900 mb-2">Xác nhận thông tin thành công</h1>
-        <p className="text-sm text-slate-600 mb-4">
-          Cảm ơn bạn đã đối soát và xác nhận dữ kiện. Hồ sơ đã được chuyển sang trạng thái sẵn sàng để phân tích mạng lưới thủ đoạn.
-        </p>
-
-        <div className="p-4 rounded-lg bg-slate-100 border text-slate-700 text-sm font-mono inline-block mb-6">
-          Mã hồ sơ ca: <strong className="text-slate-900 font-bold">{id.slice(0, 8)}</strong>
-        </div>
-
-        <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs text-left mb-6">
-          <strong>Lưu ý:</strong> ScamDesk là môi trường mô phỏng nghiên cứu & luyện tập phòng chống gian lận. Hệ thống không cam kết thu hồi tiền và không thay thế cơ quan chức năng.
-        </div>
-
-        <div className="flex justify-center gap-3">
+      <div className="mx-auto my-8 max-w-xl px-4">
+        <div className="rounded-2xl border border-line bg-surface p-6 text-center shadow-sm md:p-8">
+          <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-bg text-success">
+            <ShieldCheck aria-hidden="true" className="size-10" />
+          </div>
+          <h1 className="mb-2 text-2xl font-bold text-plum-900">Xác nhận thông tin thành công</h1>
+          <p className="mb-4 text-sm text-ink-600">
+            Cảm ơn bạn đã đối soát và xác nhận dữ kiện. Hồ sơ đã được chuyển sang trạng thái sẵn sàng để phân tích mạng lưới thủ đoạn.
+          </p>
+          <div className="mb-6 inline-block rounded-xl border border-line bg-bg p-3 font-mono text-sm text-ink-600">
+            Mã hồ sơ ca: <strong className="font-bold text-ink-900">{id.slice(0, 8)}</strong>
+          </div>
+          <div className="mb-6 rounded-xl border-l-4 border-warning bg-warning-bg p-4 text-left text-sm text-ink-900">
+            <strong>Lưu ý:</strong> ScamDesk là môi trường mô phỏng nghiên cứu & luyện tập phòng chống gian lận. Hệ thống không cam kết thu hồi tiền và không thay thế cơ quan chức năng.
+          </div>
           <Link
             href="/report"
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-primary bg-surface px-4 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-primary-50 hover:text-primary-700 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary focus-visible:ring-[3px] focus-visible:ring-primary-100 motion-reduce:transition-none"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw aria-hidden="true" className="size-4" />
             Tạo báo cáo khác
           </Link>
         </div>
@@ -314,17 +313,35 @@ export default function ReportDetailPage({
   const isDegraded = review?.degraded || review?.status === "degraded";
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
+    <div className="mx-auto max-w-3xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:py-10">
+      <ol aria-label="Các bước báo cáo" className="mb-6 grid grid-cols-3 gap-2 rounded-2xl border border-line bg-surface p-4">
+        <li className="flex flex-col items-center gap-2 text-center text-xs font-medium text-ink-600 sm:flex-row sm:justify-center sm:text-sm">
+          <span aria-label="Hoàn tất" role="img" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-bg text-success">
+            <CheckCircle2 aria-hidden="true" className="size-4" />
+          </span>
+          <span>Gửi nội dung</span>
+        </li>
+        <li className="flex flex-col items-center gap-2 text-center text-xs font-medium text-ink-600 sm:flex-row sm:justify-center sm:text-sm">
+          <span aria-label="Hoàn tất" role="img" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-bg text-success">
+            <CheckCircle2 aria-hidden="true" className="size-4" />
+          </span>
+          <span>AI đọc</span>
+        </li>
+        <li aria-current="step" className="flex flex-col items-center gap-2 text-center text-xs font-semibold text-primary sm:flex-row sm:justify-center sm:text-sm">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-white">3</span>
+          <span>Xác nhận</span>
+        </li>
+      </ol>
       {/* Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="mb-6 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+          <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h1 className="text-2xl font-bold leading-8 text-plum-900 md:text-[28px] md:leading-9">
               Kiểm tra & Xác nhận hồ sơ
             </h1>
-            <span className="text-sm font-mono text-slate-500">#{id.slice(0, 8)}</span>
+            <span className="font-mono text-sm text-ink-600">#{id.slice(0, 8)}</span>
           </div>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-ink-600">
             Hãy đối chiếu lại các dữ kiện AI đã trích xuất từ nội dung bạn cung cấp.
           </p>
         </div>
@@ -334,17 +351,17 @@ export default function ReportDetailPage({
       {errorMessage && (
         <div
           role="alert"
-          className="mb-6 p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-3"
+          className="mb-6 flex items-start gap-3 rounded-xl border-l-4 border-danger bg-danger-bg p-4 text-sm text-danger"
         >
-          <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-600 mt-0.5" />
-          <div>{errorMessage}</div>
+          <AlertCircle aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+          <div className="min-w-0 break-words">{errorMessage}</div>
         </div>
       )}
 
       {/* Banner AI degraded */}
       {isDegraded && (
-        <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 flex items-start gap-3 shadow-sm">
-          <AlertTriangle className="w-5 h-5 flex-shrink-0 text-amber-600 mt-0.5" />
+        <div className="mb-6 flex items-start gap-3 rounded-xl border-l-4 border-warning bg-warning-bg p-4">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-warning" />
           <div className="text-sm">
             <span className="font-bold block mb-1">AI không đọc được đầy đủ dữ liệu</span>
             Hệ thống AI tạm thời không thể nhận diện các trường tự động từ ảnh hoặc nội dung đã gửi. Bạn có thể tự điền các trường chính (số tài khoản, số tiền, số điện thoại) bên dưới để tiếp tục.
@@ -354,14 +371,14 @@ export default function ReportDetailPage({
 
       {/* Xem lại ảnh đính kèm nếu có trong phiên */}
       {previewImage && (
-        <div className="mb-6 p-4 rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="mb-6 rounded-2xl border border-line bg-surface p-5 shadow-sm">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-              <ImageIcon className="w-4 h-4 text-slate-400" />
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-ink-600">
+              <ImageIcon aria-hidden="true" className="size-4" />
               Hình ảnh đối chiếu trong phiên
             </span>
           </div>
-          <div className="max-h-60 overflow-hidden rounded-lg border bg-slate-50 flex items-center justify-center">
+          <div className="flex max-h-60 items-center justify-center overflow-hidden rounded-xl border border-line bg-bg">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={previewImage}
@@ -372,38 +389,35 @@ export default function ReportDetailPage({
         </div>
       )}
 
-      <form onSubmit={handleConfirmSubmit} className="space-y-6">
+      <form onSubmit={handleConfirmSubmit} className="space-y-4">
         {/* Tóm tắt thủ đoạn */}
-        <div className="p-5 rounded-xl border border-slate-200 bg-white shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-800 mb-2">Tóm tắt thủ đoạn nhận diện</h2>
-          <p className="text-sm text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-100">
+        <div className="rounded-2xl border border-primary-100 bg-primary-50 p-5 md:p-6">
+          <h2 className="mb-2 text-lg font-semibold text-plum-900">Tóm tắt thủ đoạn nhận diện</h2>
+          <p className="break-words text-sm leading-relaxed text-ink-900">
             {review?.summary || "Chưa có bản tóm tắt tự động."}
           </p>
         </div>
 
         {/* Danh sách định danh trích xuất */}
-        <div className="p-5 rounded-xl border border-slate-200 bg-white shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-800 mb-3 flex items-center justify-between">
+        <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm md:p-6">
+          <h2 className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-lg font-semibold text-plum-900">
             <span>Danh sách định danh đối tượng (Tài khoản, SĐT, Link)</span>
-            <span className="text-xs text-slate-400 font-normal">
+            <span className="shrink-0 text-xs font-normal text-ink-600">
               {review?.entities.length || 0} định danh
             </span>
           </h2>
 
           {review?.entities && review.entities.length > 0 ? (
-            <div className="space-y-4">
+            <div className="grid gap-3">
               {review.entities.map((entity: ReporterReviewEntity) => {
                 const isNeedsConfirmation = entity.needs_confirmation;
                 return (
                   <div
                     key={entity.id}
-                    className={`p-3.5 rounded-lg border transition-colors ${isNeedsConfirmation
-                        ? "border-amber-300 bg-amber-50/50"
-                        : "border-slate-200 bg-white"
-                      }`}
+                    className={`rounded-xl border p-4 ${isNeedsConfirmation ? "border-warning bg-warning-bg" : "border-line bg-bg"}`}
                   >
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <span id={`entity-label-${entity.id}`} className="min-w-0 break-words text-[13px] font-semibold">
                         {entity.type === "account"
                           ? `Số tài khoản${entity.bank ? ` (${entity.bank})` : ""}`
                           : entity.type === "phone"
@@ -413,14 +427,14 @@ export default function ReportDetailPage({
                               : "Đường dẫn URL"}
                       </span>
                       {isNeedsConfirmation && (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
-                          <AlertTriangle className="w-3 h-3 text-amber-600" /> Cần đối chiếu kỹ
+                        <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-warning">
+                          <AlertTriangle aria-hidden="true" className="size-3 shrink-0" /> Cần đối chiếu kỹ
                         </span>
                       )}
                     </div>
 
                     {isNeedsConfirmation && (
-                      <p className="text-xs text-amber-800 mb-2">
+                      <p id={`entity-warning-${entity.id}`} className="mb-2 text-xs text-ink-900">
                         AI đọc có thể sai chữ số — hãy đối chiếu với ảnh/nội dung gốc trước khi xác nhận.
                       </p>
                     )}
@@ -429,39 +443,38 @@ export default function ReportDetailPage({
                       type="text"
                       value={editableEntities[entity.id] || ""}
                       onChange={(e) => handleEntityValueChange(entity.id, e.target.value)}
-                      className={`w-full p-2.5 text-sm font-mono rounded-md border focus:ring-2 focus:ring-blue-500 focus:outline-none ${isNeedsConfirmation
-                          ? "border-amber-300 bg-white focus:border-amber-500"
-                          : "border-slate-300 bg-white focus:border-blue-500"
-                        }`}
+                      aria-labelledby={`entity-label-${entity.id}`}
+                      aria-describedby={isNeedsConfirmation ? `entity-warning-${entity.id}` : undefined}
+                      className={`min-h-12 w-full min-w-0 rounded-xl border bg-surface px-3 font-mono text-sm transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-100 motion-reduce:transition-none ${isNeedsConfirmation ? "border-warning" : "border-line"}`}
                     />
                   </div>
                 );
               })}
             </div>
           ) : (
-            <p className="text-sm text-slate-500 italic py-2">
+            <p className="py-2 text-sm text-ink-600">
               Chưa có định danh nào được trích xuất tự động.
             </p>
           )}
 
           {/* Form thêm định danh thủ công (khi degraded hoặc muốn bổ sung) */}
           {isDegraded && (
-            <div className="mt-4 pt-4 border-t">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-slate-700">
+            <div className="mt-4 space-y-3 border-t border-line pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
+                <span className="text-[13px] font-semibold">
                   Nhập bổ sung định danh thủ công
                 </span>
                 <button
                   type="button"
                   onClick={handleAddManualEntity}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-md text-sm font-semibold text-primary transition-colors duration-150 hover:text-primary-700 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary focus-visible:ring-[3px] focus-visible:ring-primary-100 motion-reduce:transition-none"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Thêm định danh
+                  <Plus aria-hidden="true" className="size-4" /> Thêm định danh
                 </button>
               </div>
 
               {manualEntities.map((me, idx) => (
-                <div key={idx} className="flex gap-2 items-center mb-2">
+                <div key={idx} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-line bg-bg p-4">
                   <select
                     value={me.type}
                     onChange={(e) =>
@@ -471,7 +484,8 @@ export default function ReportDetailPage({
                         e.target.value as ManualNewEntity["type"]
                       )
                     }
-                    className="p-2 border rounded text-xs bg-white"
+                    aria-label="Loại định danh"
+                    className="col-span-2 min-h-12 w-full min-w-0 rounded-xl border border-line bg-surface px-3 text-sm font-semibold transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-100 motion-reduce:transition-none"
                   >
                     <option value="account">Tài khoản</option>
                     <option value="phone">Số điện thoại</option>
@@ -483,14 +497,16 @@ export default function ReportDetailPage({
                     placeholder="Giá trị định danh (ví dụ DEMO-ACC-0012)"
                     value={me.value}
                     onChange={(e) => handleManualEntityChange(idx, "value", e.target.value)}
-                    className="flex-1 p-2 border rounded text-xs font-mono"
+                    aria-label="Giá trị định danh"
+                    className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-surface px-3 font-mono text-sm placeholder:text-ink-600 transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-100 motion-reduce:transition-none"
                   />
                   <button
                     type="button"
                     onClick={() => handleRemoveManualEntity(idx)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600"
+                    aria-label="Xóa định danh"
+                    className="flex size-11 items-center justify-center rounded-lg text-danger transition-colors duration-150 hover:bg-danger-bg focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary focus-visible:ring-[3px] focus-visible:ring-primary-100 motion-reduce:transition-none"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 aria-hidden="true" className="size-4" />
                   </button>
                 </div>
               ))}
@@ -499,66 +515,65 @@ export default function ReportDetailPage({
         </div>
 
         {/* Các trường bổ sung: số tiền và thời gian */}
-        <div className="p-5 rounded-xl border border-slate-200 bg-white shadow-sm space-y-4">
-          <h2 className="text-sm font-semibold text-slate-800">Thông tin thiệt hại & Thời gian</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1 flex items-center gap-1">
-                <DollarSign className="w-3.5 h-3.5 text-slate-400" /> Số tiền thiệt hại (VND)
-              </label>
+        <div className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-sm md:p-6">
+          <h2 className="text-lg font-semibold text-plum-900">Thông tin thiệt hại & Thời gian</h2>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <label className="block min-w-0">
+              <span className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold">
+                <DollarSign aria-hidden="true" className="size-4 text-ink-600" /> Số tiền thiệt hại (VND)
+              </span>
               <input
                 type="text"
                 placeholder="Ví dụ: 30,000,000"
                 value={amountVnd}
                 onChange={(e) => setAmountVnd(e.target.value)}
-                className="w-full p-2.5 text-sm rounded-md border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-surface px-3 text-sm font-semibold tabular-nums placeholder:text-ink-600 transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-100 motion-reduce:transition-none"
               />
-            </div>
+            </label>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1 flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-slate-400" /> Thời gian giao dịch
-              </label>
+            <label className="block min-w-0">
+              <span className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold">
+                <Clock aria-hidden="true" className="size-4 text-ink-600" /> Thời gian giao dịch
+              </span>
               <input
                 type="datetime-local"
                 value={transactionTime}
                 onChange={(e) => setTransactionTime(e.target.value)}
-                className="w-full p-2.5 text-sm rounded-md border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                className="block min-h-12 w-full min-w-0 rounded-xl border border-line bg-surface px-3 text-sm tabular-nums transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary-100 motion-reduce:transition-none"
               />
-            </div>
+            </label>
           </div>
         </div>
 
         {/* Hộp cam kết & Nút xác nhận */}
-        <div className="p-5 rounded-xl border border-slate-200 bg-slate-50 space-y-4">
-          <label className="flex items-start gap-3 cursor-pointer">
+        <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm md:p-6">
+          <label className="flex min-h-11 cursor-pointer items-start gap-3">
             <input
               type="checkbox"
               checked={hasConfirmedCheckbox}
               onChange={(e) => setHasConfirmedCheckbox(e.target.checked)}
-              className="mt-1 w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
+              className="mt-0.5 size-5 shrink-0 accent-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary focus-visible:ring-[3px] focus-visible:ring-primary-100"
             />
-            <span className="text-xs sm:text-sm text-slate-700 leading-normal">
+            <span className="text-sm leading-normal text-ink-900">
               <strong>Tôi đã kiểm tra kỹ các thông tin:</strong> Các chữ số tài khoản, số điện thoại và dữ kiện trên hoàn toàn khớp với bằng chứng tôi nắm giữ. Tôi hiểu đây là hệ thống phân tích mô phỏng phục vụ đánh giá rủi ro.
             </span>
           </label>
+        </div>
 
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 md:static md:flex md:justify-end md:border-0 md:bg-transparent md:p-0">
           <button
             type="submit"
             disabled={!hasConfirmedCheckbox || isSubmitting}
-            className={`w-full py-3 px-4 rounded-lg text-sm font-semibold text-white transition-all flex items-center justify-center gap-2 ${hasConfirmedCheckbox && !isSubmitting
-                ? "bg-emerald-600 hover:bg-emerald-700 shadow-sm"
-                : "bg-slate-300 cursor-not-allowed"
-              }`}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-700 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary focus-visible:ring-[3px] focus-visible:ring-primary-100 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-600 disabled:hover:bg-line motion-reduce:transition-none md:w-auto"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 aria-hidden="true" className="size-4 shrink-0 motion-safe:animate-spin" />
                 Đang gửi xác nhận...
               </>
             ) : (
               <>
-                <CheckCircle2 className="w-4 h-4" />
+                <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
                 Xác nhận thông tin & Gửi phân tích
               </>
             )}
