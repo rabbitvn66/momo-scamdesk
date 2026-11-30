@@ -30,7 +30,9 @@ async function check(label: string, input: string, images?: Array<{ mimeType: st
   const start = Date.now();
   const result = await adapter.generateStructured({ schema, system, input, images });
   console.info(JSON.stringify({ label, ok: result.success, cached: result.success ? result.cached : false,
-    reason: result.success ? undefined : result.reason, latencyMs: Date.now() - start }));
+    reason: result.success ? undefined : result.reason,
+    message: result.success ? undefined : result.error.slice(0, 180),
+    latencyMs: Date.now() - start }));
   if (!result.success) process.exitCode = 1;
 }
 

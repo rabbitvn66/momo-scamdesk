@@ -369,7 +369,7 @@ describe("AI Adapter — Core Orchestration & Invariants (TASK T7)", () => {
     }
   });
 
-  it("9. Unregistered prompt: Xử lý an toàn, không cache sai version", async () => {
+  it("9. Unregistered prompt: cache theo nội dung system và schema", async () => {
     const mockLlm = new MockLLMClient();
     const mockCache = new MockCacheStore();
     const mockQuota = new MockQuotaService();
@@ -391,9 +391,13 @@ describe("AI Adapter — Core Orchestration & Invariants (TASK T7)", () => {
     });
 
     expect(response.success).toBe(true);
-    // Với prompt chưa đăng ký, cacheStore không được đọc hoặc ghi
-    expect(mockCache.getCount).toBe(0);
-    expect(mockCache.setCount).toBe(0);
+    expect(mockCache.getCount).toBe(1);
+    expect(mockCache.setCount).toBe(1);
+    const repeated = await adapter.generateStructured({
+      schema: dummySchema, system: unregisteredSystemPrompt, input: "Test unregistered prompt",
+    });
+    expect(repeated.success && repeated.cached).toBe(true);
+    expect(mockLlm.callCount).toBe(1);
     expect(mockUsage.events[0]?.taskType).toBe("unregistered");
     expect(mockUsage.events[0]?.promptVersion).toBe("unknown");
   });
@@ -592,5 +596,15 @@ describe("AI Adapter — Core Orchestration & Invariants (TASK T7)", () => {
     expect(usage).toHaveLength(1);
     expect(JSON.stringify(usage)).not.toContain("DEMO-SECRET-INPUT");
     expect(usage[0]).toMatchObject({ attempts: 1, cached: false, ok: true });
+  });
+
+  it("quota guard ném lỗi thì degraded quota và không gọi client", async () => {
+    const client = new MockLLMClient();
+    const quotaService: QuotaService = { reserveQuota: async () => { throw new Error("db down"); } };
+    const adapter = createAiAdapter({ llmClient: client, quotaService,
+      cacheStore: new MockCacheStore(), usageStore: new MockUsageStore() });
+    const result = await adapter.generateStructured({ schema: dummySchema, system: EXTRACT_PROMPT_V1, input: "DEMO" });
+    expect(result).toMatchObject({ success: false, reason: "quota", degraded: true });
+    expect(client.callCount).toBe(0);
   });
 });

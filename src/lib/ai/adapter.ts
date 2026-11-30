@@ -185,11 +185,9 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
           success: false, data: null, error: "Chưa cấu hình Gemini", reason: "no_api_key", degraded: true,
         };
       }
-      // 1. Kiểm tra Cache (chỉ khi prompt đã được đăng ký và xác định được version)
-      let cacheKey: string | null = null;
-      if (promptMeta) {
-        cacheKey = computeCacheKey({
-          promptVersion: promptMeta.prompt_version,
+      // 1. Khóa cache luôn gắn system, model và schema; prompt chưa đăng ký vẫn an toàn để cache.
+      const cacheKey = computeCacheKey({
+          promptVersion,
           model: process.env["GEMINI_MODEL"],
           system: options.system,
           schemaId: JSON.stringify(options.schema._def),
@@ -198,7 +196,7 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
           customKey: options.cacheKey,
         });
 
-        const cachedRaw = await cacheStore.get(cacheKey, promptMeta.prompt_version).catch(() => null);
+        const cachedRaw = await cacheStore.get(cacheKey, promptVersion).catch(() => null);
         if (cachedRaw !== null) {
           const parsedCached = options.schema.safeParse(cachedRaw);
           if (parsedCached.success) {
@@ -221,11 +219,12 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
             };
           }
         }
-      }
 
       // 2. Kiểm tra Quota (Atomic: reserve & check)
       const context = await getRequestContext().catch(() => ({ ip: "script" }));
-      const quotaResult = await quotaService.reserveQuota(context.ip, taskType);
+      const quotaResult = await quotaService.reserveQuota(context.ip, taskType).catch(() => ({
+        allowed: false, error: "Không thể kiểm tra hạn mức AI", reason: "db_error" as const,
+      }));
 
       if (!quotaResult.allowed) {
         await usageStore.recordUsage({
@@ -319,10 +318,8 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
         };
       }
 
-      // 6. Lưu Cache (chỉ khi có version hợp lệ từ PromptRegistry)
-      if (promptMeta && cacheKey) {
-        await cacheStore.set(cacheKey, promptMeta.prompt_version, validated.data).catch(() => undefined);
-      }
+      // 6. Chỉ lưu dữ liệu đã qua Zod.
+      await cacheStore.set(cacheKey, promptVersion, validated.data).catch(() => undefined);
 
       // 7. Ghi nhận Usage Audit thành công
       await usageStore.recordUsage({
