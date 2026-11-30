@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { ActionPackageRecipient } from "@/lib/ai/schemas/package";
 import { PackagesCard } from "./PackagesCard";
+import { primaryButton } from "@/components/ui/button-styles";
 import {
   PackageSchema,
   nextPackageStatus,
@@ -131,14 +132,14 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
     <section
       data-testid="packages-panel"
       aria-busy={loading || busy !== null}
-      className="space-y-4"
+      className="min-w-0 space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5"
     >
-      <h2 className="text-xl font-bold">Gói đề nghị xử lý</h2>
-      <p className="text-sm text-slate-600">
+      <h2 className="text-lg font-bold text-plum-900">Gói đề nghị xử lý</h2>
+      <p className="text-sm text-ink-600">
         Analyst tự gửi qua kênh chính thức; ScamDesk không gửi hộ
       </p>
       {caseStatus !== "ready" && (
-        <p id="packages-unavailable">Chỉ có thể soạn nháp khi ca ở trạng thái sẵn sàng (ready).</p>
+        <p id="packages-unavailable" className="rounded-xl border-l-4 border-warning bg-warning-bg p-3 text-sm">Chỉ có thể soạn nháp khi ca ở trạng thái sẵn sàng (ready).</p>
       )}
       <div className="flex flex-wrap gap-3">
         {(["risk_lead", "legal"] as const).map((recipient) => (
@@ -149,23 +150,23 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
             aria-describedby={caseStatus !== "ready" ? "packages-unavailable" : undefined}
             disabled={loading || busy !== null || caseStatus !== "ready"}
             onClick={() => createDraft(recipient)}
-            className="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50"
+            className={`w-full sm:w-auto lg:w-full ${primaryButton}`}
           >
             {recipient === "risk_lead" ? "Soạn nháp cho Risk lead" : "Soạn nháp cho Pháp chế"}
           </button>
         ))}
       </div>
-      {busy?.startsWith("create-") && <p role="status">Đang soạn nháp...</p>}
+      {busy?.startsWith("create-") && <p role="status" className="text-sm text-info">Đang soạn nháp...</p>}
       {error && (
-        <p role="alert" data-testid="packages-error" className="text-red-700">
+        <p role="alert" data-testid="packages-error" className="break-words rounded-xl border-l-4 border-danger bg-danger-bg p-3 text-sm text-danger">
           {error}
         </p>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p role="status" className="text-sm text-success">{notice}</p>}
       {loading ? (
-        <p role="status">Đang tải bản nháp...</p>
+        <p role="status" className="text-sm text-ink-600">Đang tải bản nháp...</p>
       ) : (
-        !packages.length && <p>Chưa có bản nháp.</p>
+        !packages.length && <p className="text-sm text-ink-600">Chưa có bản nháp.</p>
       )}
       {packages.map((pkg) => (
         <PackagesCard

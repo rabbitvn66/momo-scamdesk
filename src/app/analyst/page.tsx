@@ -3,16 +3,73 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { mapApiErrorToMessage } from "@/lib/client/api";
+import { colorTransition, controlFocus, secondaryButton } from "@/components/ui/button-styles";
 
 type QueueCase = {
   id: string; is_synthetic: boolean; status: string; summary: string | null;
   scenario_family: string | null; urgency_score: number | null; owner: string | null;
-  due_at: string | null; linked_count: number; created_at: string;
+  due_at: string | null; linked_count: number; created_at: string; amount_vnd: number | null;
 };
 const statusLabels: Record<string, string> = {
   processing: "Đang xử lý", needs_confirmation: "Chờ xác nhận", ready: "Sẵn sàng",
   in_progress: "Đang điều tra", closed: "Đã đóng", degraded: "Cần nhập tay",
 };
+const filterBase = `mt-1 block h-12 w-full border px-3 text-sm ${colorTransition} ${controlFocus}`;
+const filterClass = `${filterBase} rounded-xl border-line bg-surface text-ink-900`;
+const queueColumns = [
+  {
+    label: "Ca / Tóm tắt",
+    render: (item: QueueCase) => (
+      <>
+        <Link href={`/analyst/cases/${item.id}`} className={`rounded-sm font-mono font-semibold text-primary underline underline-offset-2 hover:text-primary-700 ${controlFocus}`}>
+          #{item.id.slice(0, 8)}
+        </Link>
+        <p className="mt-1 line-clamp-2 break-words">{item.summary || "Chưa có tóm tắt"}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-600">
+          <span>{item.scenario_family?.replaceAll("_", " ") || "Chưa phân loại"}</span>
+          <span className="rounded-full bg-primary-100 px-2 py-1 font-semibold text-plum-900">
+            {item.is_synthetic ? "Mô phỏng" : "Chưa xác định"}
+          </span>
+        </div>
+      </>
+    ),
+  },
+  {
+    label: "Ưu tiên",
+    render: (item: QueueCase) => (
+      <span className="inline-flex min-h-6 items-center whitespace-nowrap rounded-full bg-warning-bg px-2 text-xs font-semibold tabular-nums text-warning">
+        Ưu tiên {item.urgency_score == null ? "—" : item.urgency_score.toFixed(1)}
+      </span>
+    ),
+  },
+  {
+    label: "Số tiền",
+    render: (item: QueueCase) => (
+      <span className="whitespace-nowrap font-semibold tabular-nums">{item.amount_vnd == null ? "—" : `${item.amount_vnd.toLocaleString("vi-VN")} ₫`}</span>
+    ),
+  },
+  {
+    label: "Trạng thái",
+    render: (item: QueueCase) => (
+      <span className="inline-flex min-h-6 items-center whitespace-nowrap rounded-full bg-bg px-2 text-xs font-semibold text-ink-600">
+        {statusLabels[item.status] || item.status}
+      </span>
+    ),
+  },
+  { label: "Liên kết", render: (item: QueueCase) => item.linked_count },
+  {
+    label: "Người phụ trách / Hạn",
+    render: (item: QueueCase) => (
+      <>
+        {item.owner || "Chưa phân công"}<br />
+        <span className="text-xs text-ink-600">
+          {item.due_at ? new Date(item.due_at).toLocaleDateString("vi-VN") : "Chưa có hạn"}
+        </span>
+      </>
+    ),
+  },
+  { label: "Thời gian", render: (item: QueueCase) => new Date(item.created_at).toLocaleString("vi-VN") },
+];
 
 export default function AnalystQueuePage() {
   const [cases, setCases] = useState<QueueCase[]>([]);
@@ -41,20 +98,91 @@ export default function AnalystQueuePage() {
   ).sort((a, b) => sort === "newest"
     ? new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     : (b.urgency_score ?? -1) - (a.urgency_score ?? -1) || new Date(b.created_at).getTime() - new Date(a.created_at).getTime()), [cases, status, family, synthetic, sort]);
-  return <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-    <header className="flex flex-wrap justify-between gap-4 items-start">
-      <div><p className="text-xs font-semibold uppercase tracking-widest text-violet-700">Analyst workspace</p><h1 className="text-3xl font-bold mt-1">Hàng đợi ca</h1><p className="text-sm text-slate-600 mt-2">Ưu tiên điều tra và theo dõi các báo cáo mô phỏng.</p></div>
-      <Link href="/analyst/audit" className="text-sm text-violet-700 underline">Nhật ký kiểm toán</Link>
-    </header>
-    <section aria-label="Bộ lọc hàng đợi" className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white border rounded-xl p-4">
-      <label className="text-xs font-medium text-slate-600">Trạng thái<select value={status} onChange={(event) => setStatus(event.target.value)} className="mt-1 block w-full border rounded-md p-2 text-sm text-slate-900"><option value="all">Tất cả</option>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label className="text-xs font-medium text-slate-600">Họ kịch bản<select value={family} onChange={(event) => setFamily(event.target.value)} className="mt-1 block w-full border rounded-md p-2 text-sm text-slate-900"><option value="all">Tất cả</option>{families.map((value) => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}</select></label>
-      <label className="text-xs font-medium text-slate-600">Dữ liệu<select value={synthetic} onChange={(event) => setSynthetic(event.target.value)} className="mt-1 block w-full border rounded-md p-2 text-sm text-slate-900"><option value="all">Tất cả</option><option value="true">Mô phỏng</option><option value="false">Khác</option></select></label>
-      <label className="text-xs font-medium text-slate-600">Sắp xếp<select value={sort} onChange={(event) => setSort(event.target.value)} className="mt-1 block w-full border rounded-md p-2 text-sm text-slate-900"><option value="priority">Ưu tiên cao nhất</option><option value="newest">Mới nhất</option></select></label>
-    </section>
-    <div className="bg-white border rounded-xl overflow-x-auto">
-      {loading ? <p role="status" className="p-8 text-slate-600">Đang tải hàng đợi…</p> : error ? <p role="alert" className="p-8 text-rose-700">{error}</p> : visible.length === 0 ? <p className="p-8 text-slate-600">Không có ca phù hợp bộ lọc.</p> : <table className="w-full min-w-[900px] text-sm text-left"><thead className="bg-slate-100 text-slate-600"><tr><th className="p-4">Ca / Tóm tắt</th><th className="p-4">Ưu tiên</th><th className="p-4">Trạng thái</th><th className="p-4">Liên kết</th><th className="p-4">Người phụ trách / Hạn</th><th className="p-4">Thời gian</th></tr></thead><tbody className="divide-y">{visible.map((item) => <tr key={item.id} className="hover:bg-slate-50"><td className="p-4 max-w-xs"><Link href={`/analyst/cases/${item.id}`} className="font-semibold text-violet-700 underline">#{item.id.slice(0, 8)}</Link><p className="text-slate-700 line-clamp-2 mt-1">{item.summary || "Chưa có tóm tắt"}</p><p className="text-xs text-slate-500 mt-1">{item.scenario_family?.replaceAll("_", " ") || "Chưa phân loại"} · {item.is_synthetic ? "Mô phỏng" : "Chưa xác định"}</p></td><td className="p-4 font-semibold">{item.urgency_score == null ? "—" : item.urgency_score.toFixed(1)}</td><td className="p-4">{statusLabels[item.status] || item.status}</td><td className="p-4">{item.linked_count}</td><td className="p-4">{item.owner || "Chưa phân công"}<br/><span className="text-xs text-slate-500">{item.due_at ? new Date(item.due_at).toLocaleDateString("vi-VN") : "Chưa có hạn"}</span></td><td className="p-4 text-slate-600">{new Date(item.created_at).toLocaleString("vi-VN")}</td></tr>)}</tbody></table>}
+  return (
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:px-6 md:py-8">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold text-primary">Analyst workspace</p>
+          <h1 className="mt-1 text-3xl font-bold text-plum-900">Hàng đợi ca</h1>
+          <p className="mt-2 text-sm text-ink-600">Ưu tiên điều tra và theo dõi các báo cáo mô phỏng.</p>
+        </div>
+        <Link href="/analyst/audit" className={secondaryButton}>Nhật ký kiểm toán</Link>
+      </header>
+      <section aria-label="Bộ lọc hàng đợi" className="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
+          Trạng thái
+          <select value={status} onChange={(event) => setStatus(event.target.value)} className={`${filterBase} rounded-full border-primary-100 bg-primary-50 font-semibold text-primary`}>
+            <option value="all">Tất cả</option>
+            {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
+          Họ kịch bản
+          <select value={family} onChange={(event) => setFamily(event.target.value)} className={filterClass}>
+            <option value="all">Tất cả</option>
+            {families.map((value) => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
+          Dữ liệu
+          <select value={synthetic} onChange={(event) => setSynthetic(event.target.value)} className={filterClass}>
+            <option value="all">Tất cả</option><option value="true">Mô phỏng</option><option value="false">Khác</option>
+          </select>
+        </label>
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
+          Sắp xếp
+          <select value={sort} onChange={(event) => setSort(event.target.value)} className={filterClass}>
+            <option value="priority">Ưu tiên cao nhất</option><option value="newest">Mới nhất</option>
+          </select>
+        </label>
+      </section>
+      {loading ? (
+        <p role="status" className="rounded-2xl border border-line bg-surface p-6 text-ink-600">Đang tải hàng đợi…</p>
+      ) : error ? (
+        <p role="alert" className="rounded-xl border-l-4 border-danger bg-danger-bg p-4 text-danger">{error}</p>
+      ) : visible.length === 0 ? (
+        <p className="rounded-2xl border border-line bg-surface p-6 text-ink-600">Không có ca phù hợp bộ lọc.</p>
+      ) : (
+        <>
+          <ul className="grid gap-3 md:hidden">
+            {visible.map((item) => (
+              <li key={item.id} className="min-w-0 rounded-2xl border border-line bg-surface p-4 text-sm shadow-sm">
+                {queueColumns[0].render(item)}
+                <dl className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-2 border-t border-line pt-3">
+                  {queueColumns.slice(1).map(({ label, render }) => (
+                    <div className="contents" key={label}>
+                      <dt className="text-ink-600">{label}</dt>
+                      <dd className="min-w-0 break-words">{render(item)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-2xl border border-line bg-surface md:block">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-line bg-primary-50 text-xs uppercase text-ink-600">
+                <tr>{queueColumns.map(({ label }) => <th key={label} scope="col" className="px-2 py-3 lg:px-3">{label}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {visible.map((item) => (
+                  <tr key={item.id} className={`align-top hover:bg-bg ${colorTransition}`}>
+                    {queueColumns.map(({ label, render }) => (
+                      <td key={label} className="max-w-xs break-words px-2 py-3 lg:px-3">{render(item)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      {!loading && !error && (
+        <div className="space-y-1 text-xs text-ink-600">
+          <p>Hiển thị {visible.length} / {cases.length} ca trong 50 ca gần nhất theo API.</p>
+          <p>Mức ưu tiên là thứ tự xử lý theo quy tắc, không phải xác suất lừa đảo.</p>
+        </div>
+      )}
     </div>
-    {!loading && !error && <p className="text-xs text-slate-500">Hiển thị {visible.length} / {cases.length} ca trong 50 ca gần nhất theo API.</p>}
-  </div>;
+  );
 }

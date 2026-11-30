@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { getAuditEventsPage } from "@/lib/db/queries/audit";
+import { colorTransition, controlFocus, primaryButton } from "@/components/ui/button-styles";
 import {
   AUDIT_ACTOR_LABELS,
   auditPageHref,
@@ -12,6 +13,14 @@ import {
 } from "@/components/analyst/AuditModel";
 
 export const dynamic = "force-dynamic";
+const actorColors = {
+  ai: "bg-primary-100 text-plum-900",
+  analyst: "bg-bg text-info",
+  reporter: "bg-warning-bg text-warning",
+  system: "bg-line text-ink-600",
+};
+const filterClass = `mt-1 block h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink-900 placeholder:text-ink-600 ${colorTransition} ${controlFocus}`;
+const auditLink = `inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-700 ${colorTransition} ${controlFocus}`;
 
 export default async function AuditPage({
   searchParams,
@@ -29,22 +38,22 @@ export default async function AuditPage({
   }
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-6 py-8" data-testid="audit-page">
-      <Link href="/analyst" className="text-blue-700 underline">
+    <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 md:px-6 md:py-8" data-testid="audit-page">
+      <Link href="/analyst" className={auditLink}>
         Quay lại hàng đợi
       </Link>
-      <h1 className="text-2xl font-bold">Nhật ký kiểm toán</h1>
-      <p className="text-sm text-slate-600">
+      <h1 className="text-3xl font-bold text-plum-900">Nhật ký kiểm toán</h1>
+      <p className="text-sm text-ink-600">
         Mới nhất trước · 50 dòng mỗi trang · Giờ Việt Nam. Nội dung người dùng được ẩn; văn bản dài
         được cắt và ẩn.
       </p>
-      <form method="get" className="flex flex-wrap items-end gap-4">
-        <label>
+      <form method="get" className="grid items-end gap-3 rounded-2xl border border-line bg-surface p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
           Người thực hiện
           <select
             name="actor"
             defaultValue={filters.actor ?? ""}
-            className="block rounded border p-2"
+            className={filterClass}
           >
             <option value="">Tất cả</option>
             {Object.entries(AUDIT_ACTOR_LABELS).map(([actor, label]) => (
@@ -54,30 +63,30 @@ export default async function AuditPage({
             ))}
           </select>
         </label>
-        <label>
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
           Hành động
           <input
             name="action"
             defaultValue={filters.action ?? ""}
             maxLength={100}
             placeholder="Ví dụ: create_package"
-            className="block rounded border p-2"
+            className={filterClass}
           />
         </label>
-        <button className="rounded bg-blue-700 px-4 py-2 text-white">Lọc</button>
-        <Link href="/analyst/audit" className="py-2 text-blue-700 underline">
+        <button className={primaryButton}>Lọc</button>
+        <Link href="/analyst/audit" className={`${auditLink} justify-self-start md:self-center`}>
           Xóa bộ lọc
         </Link>
       </form>
       {!data ? (
-        <p role="alert" data-testid="audit-error">
+        <p role="alert" data-testid="audit-error" className="rounded-xl border-l-4 border-danger bg-danger-bg p-4 text-danger">
           Không thể tải nhật ký. Vui lòng thử lại sau.
         </p>
       ) : (
         <>
-          <div className="overflow-x-auto rounded border bg-white">
-            <table className="w-full text-left text-sm" data-testid="audit-table">
-              <thead className="bg-slate-100">
+          <div role="region" aria-label="Bảng nhật ký kiểm toán" tabIndex={0} className={`overflow-x-auto rounded-2xl border border-line bg-surface ${controlFocus}`}>
+            <table className="w-full min-w-[42rem] text-left text-sm" data-testid="audit-table">
+              <thead className="border-b border-line bg-primary-50 text-xs uppercase text-ink-600">
                 <tr>
                   {[
                     "Thời gian",
@@ -86,34 +95,34 @@ export default async function AuditPage({
                     "Đối tượng",
                     "Chi tiết (JSON rút gọn)",
                   ].map((label) => (
-                    <th key={label} scope="col" className="p-3">
+                    <th key={label} scope="col" className="px-3 py-2">
                       {label}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-line">
                 {data.events.map((event) => (
-                  <tr key={event.id} className="border-t align-top">
-                    <td className="whitespace-nowrap p-3">
+                  <tr key={event.id} className={`align-top hover:bg-bg ${colorTransition}`}>
+                    <td className="whitespace-nowrap px-3 py-2 tabular-nums">
                       <time dateTime={event.created_at.toISOString()}>
                         {formatAuditTime(event.created_at)}
                       </time>
                     </td>
-                    <td className="p-3">
+                    <td className="px-3 py-2">
                       <span
-                        className={`rounded px-2 py-1 ${{ ai: "bg-violet-100 text-violet-900", analyst: "bg-blue-100 text-blue-900", reporter: "bg-amber-100 text-amber-900", system: "bg-slate-100 text-slate-900" }[event.actor]}`}
+                        className={`inline-flex min-h-6 items-center rounded-full px-2 py-1 text-xs font-semibold ${actorColors[event.actor]}`}
                       >
                         {AUDIT_ACTOR_LABELS[event.actor]}
                       </span>
                     </td>
-                    <td className="break-all p-3">{event.action.slice(0, 100)}</td>
-                    <td className="p-3">
+                    <td className="min-w-28 break-words px-3 py-2">{event.action.slice(0, 100)}</td>
+                    <td className="px-3 py-2 font-mono text-xs">
                       {event.target_type.slice(0, 60)} · {event.target_id.slice(0, 8)}
                       {event.target_id.length > 8 ? "…" : ""}
                     </td>
-                    <td className="p-3">
-                      <pre className="max-w-sm whitespace-pre-wrap break-all">
+                    <td className="min-w-56 px-3 py-2">
+                      <pre className="max-w-sm whitespace-pre-wrap break-words text-xs text-ink-600">
                         {formatAuditDetail(event.detail)}
                       </pre>
                     </td>
@@ -121,7 +130,7 @@ export default async function AuditPage({
                 ))}
                 {!data.events.length && (
                   <tr>
-                    <td colSpan={5} className="p-6 text-center">
+                    <td colSpan={5} className="p-6 text-center text-ink-600">
                       Không có sự kiện phù hợp.
                     </td>
                   </tr>
@@ -129,11 +138,11 @@ export default async function AuditPage({
               </tbody>
             </table>
           </div>
-          <nav aria-label="Phân trang nhật ký" className="flex gap-4">
+          <nav aria-label="Phân trang nhật ký" className="flex flex-wrap items-center gap-4 text-sm text-ink-600">
             {filters.page > 1 && (
               <Link
                 href={auditPageHref(filters, filters.page - 1)}
-                className="text-blue-700 underline"
+                className={auditLink}
               >
                 Trang trước
               </Link>
@@ -142,7 +151,7 @@ export default async function AuditPage({
             {data.hasNext && (
               <Link
                 href={auditPageHref(filters, filters.page + 1)}
-                className="text-blue-700 underline"
+                className={auditLink}
               >
                 Trang tiếp
               </Link>
@@ -150,6 +159,6 @@ export default async function AuditPage({
           </nav>
         </>
       )}
-    </main>
+    </div>
   );
 }
