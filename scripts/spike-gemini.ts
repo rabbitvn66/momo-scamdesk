@@ -92,7 +92,7 @@ function classifyError(err: unknown): { code: string; message: string } {
   }
   if (err instanceof Error) {
     const msg = err.message.toLowerCase();
-    if (msg.includes("timeout") || msg.includes("deadline")) {
+    if (err.name === "AbortError" || msg.includes("abort") || msg.includes("timeout") || msg.includes("deadline")) {
       return { code: "timeout", message: "Request timed out" };
     }
     if (msg.includes("json") || msg.includes("parse") || msg.includes("syntaxerror")) {
@@ -121,11 +121,13 @@ interface TokenUsage { promptTokens?: number; outputTokens?: number }
 
 async function executeSingleRun(
   runIndex: number,
-  taskFn: () => Promise<TokenUsage>,
+  taskFn: (signal: AbortSignal) => Promise<TokenUsage>,
 ): Promise<SingleRunResult> {
   const start = Date.now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
   try {
-    const usage = await taskFn();
+    const usage = await taskFn(controller.signal);
     const durationMs = Date.now() - start;
     return {
       runIndex,
@@ -146,6 +148,8 @@ async function executeSingleRun(
       errorCode: classified.code,
       errorMessage: classified.message,
     };
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -464,18 +468,23 @@ function imagePayloadAtSize(targetBytes: number): string {
 const ai = new GoogleGenAI({ apiKey: API_KEY });
 
 /** (a) Văn bản ngắn synthetic → JSON structured output */
-async function measureTextToJson(): Promise<TokenUsage> {
-  const prompt = (
+function makeTextPrompt(): string {
+  return (
     '"""[DEMO] He thong DEMO thong bao yeu cau kiem tra giao dich DEMO-ACC-9999. ' +
     "Yeu cau chuyen 20,000,000 DEMO vao DEMO-ACC-5678 de doi chieu xac minh. " +
     'Du lieu la synthetic, is_synthetic=true."""\n\n').repeat(5) +
     "Phân tích đoạn tin nhắn trên và trả về kết quả định dạng JSON:";
+}
+
+async function measureTextToJson(signal: AbortSignal): Promise<TokenUsage> {
+  const prompt = makeTextPrompt();
 
   const response = await ai.models.generateContent({
     model: MODEL_NAME,
     contents: [{ text: prompt }],
     config: {
       responseMimeType: "application/json",
+      abortSignal: signal,
       responseSchema: SCHEMA_A as Parameters<
         typeof ai.models.generateContent
       >[0]["config"] extends { responseSchema?: infer S }
@@ -492,11 +501,11 @@ async function measureTextToJson(): Promise<TokenUsage> {
 }
 
 /** Cùng prompt nhưng không truyền responseSchema: đối chứng JSON + parse cục bộ. */
-async function measureTextToJsonPlain(): Promise<TokenUsage> {
+async function measureTextToJsonPlain(signal: AbortSignal): Promise<TokenUsage> {
   const response = await ai.models.generateContent({
     model: MODEL_NAME,
-    contents: [{ text: "DEMO-ACC-0001: tóm tắt sự kiện synthetic bằng JSON gồm tactic_type, confidence_level, summary_vi." }],
-    config: { responseMimeType: "application/json" },
+    contents: [{ text: makeTextPrompt() }],
+    config: { responseMimeType: "application/json", abortSignal: signal },
   });
   if (!response.text) throw new Error("Empty response from Gemini");
   JSON.parse(response.text);
@@ -505,7 +514,7 @@ async function measureTextToJsonPlain(): Promise<TokenUsage> {
 }
 
 /** (b) Ảnh synthetic + văn bản → JSON extraction */
-async function measureImageTextToJson(imageBase64: string): Promise<TokenUsage> {
+async function measureImageTextToJson(imageBase64: string, signal: AbortSignal): Promise<TokenUsage> {
   const imagePart = createPartFromBase64(imageBase64, "image/png");
   const prompt =
     "Trích xuất thông tin giao dịch từ ảnh chụp màn hình synthetic. " +
@@ -517,6 +526,7 @@ async function measureImageTextToJson(imageBase64: string): Promise<TokenUsage> 
     contents: [imagePart, { text: prompt }],
     config: {
       responseMimeType: "application/json",
+      abortSignal: signal,
       responseSchema: SCHEMA_B as Parameters<
         typeof ai.models.generateContent
       >[0]["config"] extends { responseSchema?: infer S }
@@ -533,7 +543,7 @@ async function measureImageTextToJson(imageBase64: string): Promise<TokenUsage> 
 }
 
 /** (c) Ảnh synthetic → đọc số tài khoản / số tiền / thời gian */
-async function measureImageDigitsOnly(imageBase64: string): Promise<TokenUsage> {
+async function measureImageDigitsOnly(imageBase64: string, signal: AbortSignal): Promise<TokenUsage> {
   const imagePart = createPartFromBase64(imageBase64, "image/png");
   const prompt =
     "Từ ảnh chụp màn hình synthetic bên trên, hãy đọc chính xác:\n" +
@@ -547,6 +557,7 @@ async function measureImageDigitsOnly(imageBase64: string): Promise<TokenUsage> 
     contents: [imagePart, { text: prompt }],
     config: {
       responseMimeType: "application/json",
+      abortSignal: signal,
       responseSchema: SCHEMA_C as Parameters<
         typeof ai.models.generateContent
       >[0]["config"] extends { responseSchema?: infer S }
@@ -566,6 +577,7 @@ async function measureImageDigitsOnly(imageBase64: string): Promise<TokenUsage> 
 // 8. Main
 // ---------------------------------------------------------------------------
 const RUNS_PER_MEASURE = 5;
+const SPIKE_ONLY = process.env["SPIKE_ONLY"];
 
 async function main(): Promise<void> {
   console.log("\n🔬 ScamDesk — TASK T6 Spike: Đo hiệu năng Gemini API");
@@ -585,8 +597,8 @@ async function main(): Promise<void> {
   // --- Phép đo (a) ---
   console.log("⏱  Phép đo (a): Văn bản ngắn → JSON structured output");
   const runsA: SingleRunResult[] = [];
-  for (let i = 1; i <= RUNS_PER_MEASURE; i++) {
-    const result = await executeSingleRun(i, () => measureTextToJson());
+  for (let i = 1; i <= (SPIKE_ONLY && SPIKE_ONLY !== "a" ? 0 : RUNS_PER_MEASURE); i++) {
+    const result = await executeSingleRun(i, measureTextToJson);
     runsA.push(result);
     if (result.callOk && result.parseOk) {
       console.log(`   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | ${tokenText(result)} | JSON parse: THÀNH CÔNG ✓`);
@@ -600,8 +612,8 @@ async function main(): Promise<void> {
   // --- Phép đo (b) ---
   console.log("\n⏱  Phép đo (b): Ảnh + văn bản → JSON extraction");
   const runsB: SingleRunResult[] = [];
-  for (let i = 1; i <= RUNS_PER_MEASURE; i++) {
-    const result = await executeSingleRun(i, () => measureImageTextToJson(smallImage));
+  for (let i = 1; i <= (SPIKE_ONLY && SPIKE_ONLY !== "b" ? 0 : RUNS_PER_MEASURE); i++) {
+    const result = await executeSingleRun(i, (signal) => measureImageTextToJson(smallImage, signal));
     runsB.push(result);
     if (result.callOk && result.parseOk) {
       console.log(`   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | ${tokenText(result)} | JSON parse: THÀNH CÔNG ✓`);
@@ -615,8 +627,8 @@ async function main(): Promise<void> {
   // --- Phép đo (c) ---
   console.log("\n⏱  Phép đo (c): Ảnh → đọc số tài khoản/số tiền/thời gian");
   const runsC: SingleRunResult[] = [];
-  for (let i = 1; i <= RUNS_PER_MEASURE; i++) {
-    const result = await executeSingleRun(i, () => measureImageDigitsOnly(imageBase64));
+  for (let i = 1; i <= (SPIKE_ONLY && SPIKE_ONLY !== "c" ? 0 : RUNS_PER_MEASURE); i++) {
+    const result = await executeSingleRun(i, (signal) => measureImageDigitsOnly(imageBase64, signal));
     runsC.push(result);
     if (result.callOk && result.parseOk) {
       console.log(`   Lần ${i}/${RUNS_PER_MEASURE}: ${result.durationMs}ms | ${tokenText(result)} | JSON parse: THÀNH CÔNG ✓`);
@@ -635,15 +647,16 @@ async function main(): Promise<void> {
   console.log(
     "  -------------------------------------------|-----------|-----------|-----------|------------------",
   );
-  summarizeResults("(a) Văn bản → JSON structured output", runsA);
-  summarizeResults("(b) Ảnh + văn bản → JSON extraction", runsB);
-  summarizeResults("(c) Ảnh → số tài khoản/số tiền/thời gian", runsC);
+  if (runsA.length) summarizeResults("(a) Văn bản → JSON structured output", runsA);
+  if (runsB.length) summarizeResults("(b) Ảnh + văn bản → JSON extraction", runsB);
+  if (runsC.length) summarizeResults("(c) Ảnh → số tài khoản/số tiền/thời gian", runsC);
 
   for (const [label, taskFn] of [
-    ["(d) Ảnh payload 1 MB → JSON", () => measureImageTextToJson(mediumImage)],
-    ["(e) Ảnh payload 2 MB → JSON", () => measureImageTextToJson(maxImage)],
-    ["(f) Văn bản → JSON thường", () => measureTextToJsonPlain()],
+    ["(d) Ảnh payload 1 MB → JSON", (signal: AbortSignal) => measureImageTextToJson(mediumImage, signal)],
+    ["(e) Ảnh payload 2 MB → JSON", (signal: AbortSignal) => measureImageTextToJson(maxImage, signal)],
+    ["(f) Văn bản → JSON thường", measureTextToJsonPlain],
   ] as const) {
+    if (SPIKE_ONLY && !label.startsWith(`(${SPIKE_ONLY})`)) continue;
     const runs: SingleRunResult[] = [];
     for (let i = 1; i <= RUNS_PER_MEASURE; i++) {
       const result = await executeSingleRun(i, taskFn);
