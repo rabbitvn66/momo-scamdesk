@@ -3,13 +3,31 @@
 @tailwind utilities;
 
 :root {
+  --brand-600: #A50064;
+  --brand-700: #85004F;
+  --brand-500: #C2185B;
+  --brand-100: #FCE4F1;
+  --brand-50: #FFF5FA;
+  --plum-900: #3B0A2A;
+  --ink-900: #1F2330;
+  --ink-600: #515A6B;
+  --ink-400: #8A93A3;
+  --line: #E6E8EE;
+  --surface: #FFFFFF;
+  --bg: #F7F7FA;
+  --success: #15803D;
+  --warning: #B45309;
+  --warning-bg: #FEF3C7;
+  --danger: #C62828;
+  --danger-bg: #FDECEC;
+  --info: #1D4ED8;
+
   --background: 0 0% 100%;
   --foreground: 222.2 84% 4.9%;
   --card: 0 0% 100%;
   --card-foreground: 222.2 84% 4.9%;
   --popover: 0 0% 100%;
   --popover-foreground: 222.2 84% 4.9%;
-  --primary: 221.2 83.2% 53.3%;
   --primary-foreground: 210 40% 98%;
   --secondary: 210 40% 96.1%;
   --secondary-foreground: 222.2 47.4% 11.2%;
