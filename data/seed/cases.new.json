@@ -1,0 +1,912 @@
+[
+  {
+    "id": "c0000000-0000-0000-0000-000000000104",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "scenario_family": "other",
+    "raw_text": "Tôi nhận được tin nhắn SMS từ số DEMO-PHONE-0104 tự xưng là Bưu điện DEMO-ORG-02, báo có bưu gửi chưa phát được vì thiếu địa chỉ. Tin nhắn yêu cầu tôi bấm vào đường dẫn buudien-capnhat.example để cập nhật địa chỉ nhận hàng trong vòng 24 giờ, nếu không bưu gửi sẽ bị hoàn lại. Tôi mở thử thì trang yêu cầu nhập họ tên, số điện thoại và thông tin thẻ ngân hàng. Tôi nghi ngờ nên dừng lại và gửi báo cáo.",
+    "summary": "Tin nhắn mạo danh bưu điện báo bưu gửi thiếu địa chỉ, dẫn tới trang giả yêu cầu thông tin thẻ.",
+    "amount_vnd": null,
+    "transaction_time": null,
+    "tactic_profile": {
+      "attack_vector": {
+        "value": "sms",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Tôi nhận được tin nhắn SMS"
+          }
+        ]
+      },
+      "impersonated_role": {
+        "value": "other",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "tự xưng là Bưu điện DEMO-ORG-02"
+          }
+        ]
+      },
+      "impersonated_organization": {
+        "value": "Bưu điện DEMO-ORG-02",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Bưu điện DEMO-ORG-02"
+          }
+        ]
+      },
+      "requested_action": {
+        "value": "access_link",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "yêu cầu tôi bấm vào đường dẫn buudien-capnhat.example"
+          }
+        ]
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "Mạo danh Bưu điện Việt Nam thông báo bưu gửi sắp phát nhưng thiếu địa chỉ",
+          "Yêu cầu nạn nhân bấm vào link lạ"
+        ],
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "báo có bưu gửi chưa phát được vì thiếu địa chỉ"
+          },
+          {
+            "source": "text",
+            "excerpt": "để cập nhật địa chỉ nhận hàng trong vòng 24 giờ"
+          }
+        ]
+      },
+      "url_pattern": {
+        "value": "buudien-capnhat.example",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "buudien-capnhat.example"
+          }
+        ]
+      },
+      "distinctive_markers": {
+        "value": [
+          "Lợi dụng danh nghĩa Bưu điện",
+          "Thông báo bưu gửi chưa đủ địa chỉ"
+        ],
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chưa phát được vì thiếu địa chỉ"
+          }
+        ]
+      },
+      "scenario_family": "other"
+    },
+    "entities": [
+      {
+        "type": "phone",
+        "value_normalized": "DEMO-PHONE-0104",
+        "bank": null,
+        "needs_confirmation": false,
+        "confirmed_by": "analyst",
+        "lookup_eligible": false
+      },
+      {
+        "type": "domain",
+        "value_normalized": "buudien-capnhat.example",
+        "bank": null,
+        "needs_confirmation": false,
+        "confirmed_by": "analyst",
+        "lookup_eligible": false
+      }
+    ],
+    "prompt_version": "extract.v2",
+    "model_name": "unknown"
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000105",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "scenario_family": "other",
+    "raw_text": "Tôi nhận được tin nhắn hiển thị tên DEMO-SMS-DIEN từ số DEMO-PHONE-0105, tự xưng là Điện lực DEMO-ORG-03, báo hóa đơn tiền điện tháng này chưa thanh toán và sẽ bị cắt điện. Tin nhắn kèm đường dẫn dienluc-thanhtoan.example và yêu cầu nhập mã OTP vừa gửi về điện thoại để xác nhận thanh toán. Tôi chưa bấm vào link vì thấy số tiền và tên khách hàng không đúng.",
+    "summary": "Tin nhắn mạo danh điện lực báo nợ hóa đơn điện, kèm đường dẫn giả và yêu cầu nhập mã OTP.",
+    "amount_vnd": null,
+    "transaction_time": null,
+    "tactic_profile": {
+      "attack_vector": {
+        "value": "sms",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Tôi nhận được tin nhắn"
+          }
+        ]
+      },
+      "impersonated_role": {
+        "value": "other",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "tự xưng là Điện lực DEMO-ORG-03"
+          }
+        ]
+      },
+      "impersonated_organization": {
+        "value": "Điện lực DEMO-ORG-03",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Điện lực DEMO-ORG-03"
+          }
+        ]
+      },
+      "requested_action": {
+        "value": "access_link",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "kèm đường dẫn dienluc-thanhtoan.example"
+          }
+        ]
+      },
+      "requested_tool": {
+        "value": "sms_brandname_fake",
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "tin nhắn hiển thị tên DEMO-SMS-DIEN"
+          }
+        ]
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "Giả mạo thương hiệu EVN gửi tin nhắn SMS",
+          "Cung cấp thông tin hóa đơn điện kèm đường link và mã OTP",
+          "Lợi dụng thói quen thanh toán để đánh cắp thông tin"
+        ],
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "báo hóa đơn tiền điện tháng này chưa thanh toán và sẽ bị cắt điện"
+          },
+          {
+            "source": "text",
+            "excerpt": "yêu cầu nhập mã OTP vừa gửi về điện thoại"
+          }
+        ]
+      },
+      "url_pattern": {
+        "value": "dienluc-thanhtoan.example",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "dienluc-thanhtoan.example"
+          }
+        ]
+      },
+      "distinctive_markers": {
+        "value": [
+          "Giả mạo thương hiệu EVN",
+          "Dùng tin nhắn hóa đơn điện kèm OTP"
+        ],
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "hóa đơn tiền điện"
+          },
+          {
+            "source": "text",
+            "excerpt": "nhập mã OTP vừa gửi về điện thoại"
+          }
+        ]
+      },
+      "scenario_family": "other"
+    },
+    "entities": [
+      {
+        "type": "phone",
+        "value_normalized": "DEMO-PHONE-0105",
+        "bank": null,
+        "needs_confirmation": false,
+        "confirmed_by": "analyst",
+        "lookup_eligible": false
+      },
+      {
+        "type": "domain",
+        "value_normalized": "dienluc-thanhtoan.example",
+        "bank": null,
+        "needs_confirmation": false,
+        "confirmed_by": "analyst",
+        "lookup_eligible": false
+      }
+    ],
+    "prompt_version": "extract.v2",
+    "model_name": "unknown"
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000113",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "scenario_family": "investment_or_job",
+    "raw_text": "Tôi nhận được lời mời trên mạng xã hội từ tài khoản DEMO-ACC-0113, người này tự xưng là nhà tuyển dụng và mời làm cộng tác viên thanh toán đơn hàng cho sàn thương mại điện tử DEMO-SHOP, quảng cáo là việc nhẹ lương cao. Họ yêu cầu tôi tự ứng tiền thanh toán các đơn hàng trước, sau đó sẽ hoàn lại kèm hoa hồng. Hai đơn đầu được hoàn tiền đúng hạn, nhưng đơn thứ ba giá trị lớn hơn bị báo lỗi và họ bảo tôi phải ứng thêm. Tôi dừng lại và gửi báo cáo.",
+    "summary": "Mời làm cộng tác viên thanh toán đơn hàng cho sàn, yêu cầu ứng tiền trước rồi báo lỗi để ứng thêm.",
+    "amount_vnd": null,
+    "transaction_time": null,
+    "tactic_profile": {
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "lời mời trên mạng xã hội"
+          }
+        ]
+      },
+      "impersonated_role": {
+        "value": "recruiter",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "tự xưng là nhà tuyển dụng"
+          }
+        ]
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "advance_payment",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "tự ứng tiền thanh toán các đơn hàng trước"
+          }
+        ]
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "Tuyển cộng tác viên làm việc online việc nhẹ lương cao",
+          "Lôi kéo nạn nhân qua mạng xã hội",
+          "Yêu cầu thanh toán đơn hàng cho sàn thương mại điện tử"
+        ],
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "mời làm cộng tác viên thanh toán đơn hàng"
+          },
+          {
+            "source": "text",
+            "excerpt": "sau đó sẽ hoàn lại kèm hoa hồng"
+          },
+          {
+            "source": "text",
+            "excerpt": "đơn thứ ba giá trị lớn hơn bị báo lỗi"
+          }
+        ]
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [
+          "Việc nhẹ lương cao",
+          "Tuyển cộng tác viên thanh toán đơn hàng"
+        ],
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "việc nhẹ lương cao"
+          },
+          {
+            "source": "text",
+            "excerpt": "cộng tác viên thanh toán đơn hàng"
+          }
+        ]
+      },
+      "scenario_family": "investment_or_job"
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0113",
+        "bank": null,
+        "needs_confirmation": false,
+        "confirmed_by": "analyst",
+        "lookup_eligible": false
+      }
+    ],
+    "prompt_version": "extract.v2",
+    "model_name": "unknown"
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000114",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "scenario_family": "investment_or_job",
+    "raw_text": "Tôi gặp quảng cáo tuyển cộng tác viên online trên mạng xã hội, sau đó được thêm vào nhóm Zalo của nhà tuyển dụng DEMO-ACC-0114. Người này giao nhiệm vụ kiếm tiền và yêu cầu tôi chuyển tiền để làm nhiệm vụ vào tài khoản DEMO-ACC-0214, hứa hoàn lại kèm hoa hồng. Lần đầu tôi chuyển 500.000 đồng và được hoàn, lần sau chuyển 20.000.000 đồng thì bị báo sai thao tác và phải chuyển tiếp mới rút được.",
+    "summary": "Tuyển cộng tác viên online qua mạng xã hội và Zalo, yêu cầu chuyển tiền làm nhiệm vụ rồi báo sai thao tác để chuyển thêm.",
+    "amount_vnd": 20500000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "quảng cáo tuyển cộng tác viên online trên mạng xã hội"
+          }
+        ]
+      },
+      "impersonated_role": {
+        "value": "recruiter",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nhóm Zalo của nhà tuyển dụng"
+          }
+        ]
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "yêu cầu tôi chuyển tiền để làm nhiệm vụ"
+          }
+        ]
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "Tiếp cận nạn nhân qua mạng xã hội và Zalo",
+          "Mời tham gia tuyển cộng tác viên online",
+          "Yêu cầu chuyển tiền để làm nhiệm vụ",
+          "Chiếm đoạt tiền của nạn nhân"
+        ],
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "được thêm vào nhóm Zalo"
+          },
+          {
+            "source": "text",
+            "excerpt": "giao nhiệm vụ kiếm tiền"
+          },
+          {
+            "source": "text",
+            "excerpt": "bị báo sai thao tác và phải chuyển tiếp mới rút được"
+          }
+        ]
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [
+          "Tuyển cộng tác viên online",
+          "Làm nhiệm vụ kiếm tiền"
+        ],
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "tuyển cộng tác viên online"
+          },
+          {
+            "source": "text",
+            "excerpt": "giao nhiệm vụ kiếm tiền"
+          }
+        ]
+      },
+      "scenario_family": "investment_or_job"
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0114",
+        "bank": null,
+        "needs_confirmation": false,
+        "confirmed_by": "analyst",
+        "lookup_eligible": false
+      },
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0214",
+        "bank": null,
+        "needs_confirmation": false,
+        "confirmed_by": "analyst",
+        "lookup_eligible": false
+      }
+    ],
+    "prompt_version": "extract.v2",
+    "model_name": "unknown"
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000115",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "scenario_family": "police_impersonation",
+    "raw_text": "Tôi nhận cuộc gọi video qua Zalo từ số DEMO-PHONE-0115, người gọi tự xưng là cán bộ công an của Cơ quan Cảnh sát điều tra DEMO-ORG-01. Họ nói tôi liên quan vụ rửa tiền và yêu cầu chuyển tiền để chứng minh không liên quan, vào tài khoản DEMO-ACC-0115 tại Ngân hàng DEMO-BANK. Họ dặn không được nói với ai và phải chuyển 80.000.000 đồng trong ngày.",
+    "summary": "Gọi video mạo danh công an, vu liên quan rửa tiền, yêu cầu chuyển 80 triệu đồng để chứng minh không liên quan.",
+    "amount_vnd": 80000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "attack_vector": {
+        "value": "call",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "cuộc gọi video qua Zalo"
+          }
+        ]
+      },
+      "impersonated_role": {
+        "value": "police_officer",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "tự xưng là cán bộ công an"
+          }
+        ]
+      },
+      "impersonated_organization": {
+        "value": "Cơ quan Cảnh sát điều tra DEMO-ORG-01",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Cơ quan Cảnh sát điều tra DEMO-ORG-01"
+          }
+        ]
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "yêu cầu chuyển tiền để chứng minh không liên quan"
+          }
+        ]
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "Giả danh công an gọi video cho nạn nhân",
+          "Vu cáo nạn nhân liên quan đến vụ việc rửa tiền",
+          "Yêu cầu chuyển tiền để chứng minh không liên quan"
+        ],
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Họ nói tôi liên quan vụ rửa tiền"
+          },
+          {
+            "source": "text",
+            "excerpt": "phải chuyển 80.000.000 đồng trong ngày"
+          }
+        ]
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [
+          "Sử dụng hình thức gọi video để mạo danh công an",
+          "Vu cáo liên quan đến rửa tiền"
+        ],
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "liên quan vụ rửa tiền"
+          },
+          {
+            "source": "text",
+            "excerpt": "không được nói với ai"
+          }
+        ]
+      },
+      "scenario_family": "police_impersonation"
+    },
+    "entities": [
+      {
+        "type": "phone",
+        "value_normalized": "DEMO-PHONE-0115",
+        "bank": null,
+        "needs_confirmation": false,
+        "confirmed_by": "analyst",
+        "lookup_eligible": false
+      },
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0115",
+        "bank": "DEMO-BANK",
+        "needs_confirmation": false,
+        "confirmed_by": "analyst",
+        "lookup_eligible": false
+      }
+    ],
+    "prompt_version": "extract.v2",
+    "model_name": "unknown"
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000116",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "scenario_family": "police_impersonation",
+    "raw_text": "Tôi nhận cuộc gọi từ số DEMO-PHONE-0116, người gọi tự xưng là cán bộ công an của Cơ quan Cảnh sát điều tra DEMO-ORG-01 và đe dọa tôi. Sau đó họ chuyển sang gọi video, trong đó có người mặc quân phục đọc lệnh bắt giữ và thông báo sẽ phong tỏa tài khoản của tôi. Họ yêu cầu tôi giữ bí mật và chờ hướng dẫn tiếp theo. Tôi hoảng sợ nên cúp máy và không làm theo.",
+    "summary": "Mạo danh công an gọi điện rồi gọi video, đọc lệnh bắt giữ giả và dọa phong tỏa tài khoản.",
+    "amount_vnd": null,
+    "transaction_time": null,
+    "tactic_profile": {
+      "attack_vector": {
+        "value": "call",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Tôi nhận cuộc gọi từ số DEMO-PHONE-0116"
+          }
+        ]
+      },
+      "impersonated_role": {
+        "value": "police_officer",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "tự xưng là cán bộ công an"
+          }
+        ]
+      },
+      "impersonated_organization": {
+        "value": "Cơ quan Cảnh sát điều tra DEMO-ORG-01",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Cơ quan Cảnh sát điều tra DEMO-ORG-01"
+          }
+        ]
+      },
+      "requested_action": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "Gọi điện giả danh công an",
+          "Sử dụng video call mặc quân phục đọc lệnh bắt giữ và phong tỏa tài khoản"
+        ],
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "họ chuyển sang gọi video"
+          },
+          {
+            "source": "text",
+            "excerpt": "người mặc quân phục đọc lệnh bắt giữ"
+          }
+        ]
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [
+          "Mặc quân phục qua video call",
+          "Đọc lệnh bắt giữ và phong tỏa tài khoản"
+        ],
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "người mặc quân phục đọc lệnh bắt giữ"
+          },
+          {
+            "source": "text",
+            "excerpt": "phong tỏa tài khoản của tôi"
+          }
+        ]
+      },
+      "scenario_family": "police_impersonation"
+    },
+    "entities": [
+      {
+        "type": "phone",
+        "value_normalized": "DEMO-PHONE-0116",
+        "bank": null,
+        "needs_confirmation": false,
+        "confirmed_by": "analyst",
+        "lookup_eligible": false
+      }
+    ],
+    "prompt_version": "extract.v2",
+    "model_name": "unknown"
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000117",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "scenario_family": "police_impersonation",
+    "raw_text": "Sau khi tôi chuyển khoản trả tiền hàng, người tự xưng là shipper gọi từ số DEMO-PHONE-0117 và báo tôi chuyển nhầm. Ít phút sau, một người tự xưng là nhân viên Bưu điện DEMO-ORG-02 gọi lại, rồi kết bạn Zalo và gọi video với một người tự xưng là công an. Họ yêu cầu tôi đọc mã OTP vừa nhận để xác minh hoàn tiền. Tôi nghi ngờ nên dừng lại.",
+    "summary": "Giả shipper báo chuyển nhầm, sau đó giả bưu điện và công an qua Zalo video để yêu cầu đọc mã OTP.",
+    "amount_vnd": null,
+    "transaction_time": null,
+    "tactic_profile": {
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "kết bạn Zalo và gọi video"
+          }
+        ]
+      },
+      "impersonated_role": {
+        "value": "shipper",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "người tự xưng là shipper"
+          }
+        ]
+      },
+      "impersonated_organization": {
+        "value": "Bưu điện DEMO-ORG-02",
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Bưu điện DEMO-ORG-02"
+          }
+        ]
+      },
+      "requested_action": {
+        "value": "share_otp",
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "yêu cầu tôi đọc mã OTP vừa nhận"
+          }
+        ]
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "Giả shipper báo chuyển nhầm tiền hoặc mất hàng",
+          "Nhân viên bưu điện gọi tiếp",
+          "Kết bạn Zalo gọi video giả danh công an để lấy OTP"
+        ],
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "báo tôi chuyển nhầm"
+          },
+          {
+            "source": "text",
+            "excerpt": "một người tự xưng là nhân viên Bưu điện DEMO-ORG-02 gọi lại"
+          }
+        ]
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "inferred",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [
+          "Kết hợp nhiều đối tượng giả mạo (shipper, bưu điện, công an)",
+          "Sử dụng Zalo để gọi video giả danh"
+        ],
+        "provenance": "in_material",
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "báo tôi chuyển nhầm"
+          },
+          {
+            "source": "text",
+            "excerpt": "kết bạn Zalo và gọi video"
+          }
+        ]
+      },
+      "scenario_family": "police_impersonation"
+    },
+    "entities": [
+      {
+        "type": "phone",
+        "value_normalized": "DEMO-PHONE-0117",
+        "bank": null,
+        "needs_confirmation": false,
+        "confirmed_by": "analyst",
+        "lookup_eligible": false
+      }
+    ],
+    "prompt_version": "extract.v2",
+    "model_name": "unknown"
+  }
+]

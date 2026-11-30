@@ -1,0 +1,1396 @@
+[
+  {
+    "source_id": "SRC-001",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Cảnh báo thủ đoạn lừa đảo mạo danh cán bộ bảo hiểm xã hội, công an hoặc cán bộ phường xã tiếp cận người dân",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": "other",
+          "provenance": "in_material",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Kẻ gian mạo danh cán bộ BHXH, công an hoặc cán bộ phường xã để tiếp cận người dân."
+            }
+          ]
+        },
+        "impersonated_role": {
+          "value": "other",
+          "provenance": "in_material",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "mạo danh cán bộ BHXH, công an hoặc cán bộ phường xã"
+            }
+          ]
+        },
+        "impersonated_organization": {
+          "value": "Bảo hiểm xã hội, Cơ quan Công an, Ủy ban nhân dân phường xã",
+          "provenance": "in_material",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "cán bộ BHXH, công an hoặc cán bộ phường xã"
+            }
+          ]
+        },
+        "requested_action": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Mạo danh cán bộ cơ quan nhà nước tiếp cận người dân",
+            "Đưa ra yêu cầu cần người dân làm theo"
+          ],
+          "provenance": "in_material",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Kẻ gian mạo danh cán bộ BHXH, công an hoặc cán bộ phường xã để tiếp cận người dân."
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Mạo danh nhiều cơ quan chức năng khác nhau để lừa đảo"
+          ],
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_family": "other"
+      }
+    },
+    "knowledge_only": false,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-003",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Tài liệu tổng hợp 30 kịch bản lừa đảo phổ biến do ngân hàng cảnh báo, nổi bật với thủ đoạn sử dụng AI và deepfake.",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": "other",
+          "provenance": "in_material",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Bài tổng hợp 30 kịch bản lừa đảo phổ biến do một ngân hàng cảnh báo."
+            }
+          ]
+        },
+        "impersonated_role": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "impersonated_organization": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_action": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Sử dụng AI và deepfake để tạo niềm tin giả"
+          ],
+          "provenance": "in_material",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Nội dung nổi bật là lừa đảo dùng AI và deepfake để tạo niềm tin giả."
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Sử dụng công nghệ AI và deepfake"
+          ],
+          "provenance": "in_material",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "lừa đảo dùng AI và deepfake để tạo niềm tin giả"
+            }
+          ]
+        },
+        "scenario_family": "other"
+      }
+    },
+    "knowledge_only": true,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-004",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Kẻ gian mạo danh Bưu điện Việt Nam gửi thông báo bưu gửi thiếu địa chỉ và yêu cầu nạn nhân bấm vào đường dẫn lạ để lừa đảo.",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "impersonated_role": {
+          "value": "other",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "mạo danh Bưu điện Việt Nam"
+            }
+          ]
+        },
+        "impersonated_organization": {
+          "value": "Bưu điện Việt Nam",
+          "provenance": "in_material",
+          "level": "high",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Bưu điện Việt Nam"
+            }
+          ]
+        },
+        "requested_action": {
+          "value": "access_link",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "yêu cầu bấm link lạ"
+            }
+          ]
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Mạo danh Bưu điện Việt Nam thông báo bưu gửi sắp phát nhưng thiếu địa chỉ",
+            "Yêu cầu nạn nhân bấm vào link lạ"
+          ],
+          "provenance": "in_material",
+          "level": "high",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Kẻ gian mạo danh Bưu điện Việt Nam, báo bưu gửi sắp được phát nhưng địa chỉ chưa đầy đủ, rồi yêu cầu bấm link lạ."
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Lợi dụng danh nghĩa Bưu điện",
+            "Thông báo bưu gửi chưa đủ địa chỉ"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "mạo danh Bưu điện Việt Nam, báo bưu gửi sắp được phát nhưng địa chỉ chưa đầy đủ"
+            }
+          ]
+        },
+        "scenario_family": "other"
+      }
+    },
+    "knowledge_only": false,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-005",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Kẻ gian giả mạo thương hiệu EVN gửi tin nhắn hóa đơn điện kèm mã OTP và đường link độc hại nhằm chiếm đoạt tài khoản hoặc thông tin của nạn nhân.",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": "sms",
+          "provenance": "reporter_statement",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "gửi tin nhắn về hóa đơn điện kèm mã OTP và đường link"
+            }
+          ]
+        },
+        "impersonated_role": {
+          "value": "other",
+          "provenance": "reporter_statement",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "giả mạo thương hiệu EVN"
+            }
+          ]
+        },
+        "impersonated_organization": {
+          "value": "EVN",
+          "provenance": "reporter_statement",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "giả mạo thương hiệu EVN"
+            }
+          ]
+        },
+        "requested_action": {
+          "value": "access_link",
+          "provenance": "reporter_statement",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "kèm mã OTP và đường link"
+            }
+          ]
+        },
+        "requested_tool": {
+          "value": "sms_brandname_fake",
+          "provenance": "reporter_statement",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "gửi tin nhắn về hóa đơn điện"
+            }
+          ]
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Giả mạo thương hiệu EVN gửi tin nhắn SMS",
+            "Cung cấp thông tin hóa đơn điện kèm đường link và mã OTP",
+            "Lợi dụng thói quen thanh toán để đánh cắp thông tin"
+          ],
+          "provenance": "reporter_statement",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Kẻ gian giả mạo thương hiệu EVN, gửi tin nhắn về hóa đơn điện kèm mã OTP và đường link. Chúng lợi dụng thói quen thanh toán hóa đơn điện trực tuyến để lấy OTP."
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Giả mạo thương hiệu EVN",
+            "Dùng tin nhắn hóa đơn điện kèm OTP"
+          ],
+          "provenance": "reporter_statement",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Kẻ gian giả mạo thương hiệu EVN, gửi tin nhắn về hóa đơn điện kèm mã OTP và đường link."
+            }
+          ]
+        },
+        "scenario_family": "other"
+      }
+    },
+    "knowledge_only": false,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-006",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Kẻ gian thông báo đơn hàng lỗi hoặc có hàng cấm, cần thu hồi để hoàn tiền và dẫn nạn nhân làm theo quy trình giả mạo",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": "other",
+          "provenance": "reporter_statement",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Kẻ gian thông báo đơn hàng lỗi hoặc có hàng cấm, cần thu hồi để hoàn tiền, rồi dẫn nạn nhân làm theo quy trình giả mạo."
+            }
+          ]
+        },
+        "impersonated_role": {
+          "value": "e_commerce_staff",
+          "provenance": "reporter_statement",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "thông báo đơn hàng lỗi hoặc có hàng cấm, cần thu hồi để hoàn tiền"
+            }
+          ]
+        },
+        "impersonated_organization": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_action": {
+          "value": null,
+          "provenance": "reporter_statement",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "dẫn nạn nhân làm theo quy trình giả mạo"
+            }
+          ]
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Thông báo đơn hàng lỗi hoặc có hàng cấm",
+            "Yêu cầu thu hồi để hoàn tiền",
+            "Dẫn dụ nạn nhân thực hiện quy trình giả mạo"
+          ],
+          "provenance": "reporter_statement",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Kẻ gian thông báo đơn hàng lỗi hoặc có hàng cấm, cần thu hồi để hoàn tiền, rồi dẫn nạn nhân làm theo quy trình giả mạo."
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Giả mạo quy trình xử lý đơn hàng lỗi hoặc hàng cấm"
+          ],
+          "provenance": "reporter_statement",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "thông báo đơn hàng lỗi hoặc có hàng cấm, cần thu hồi để hoàn tiền"
+            }
+          ]
+        },
+        "scenario_family": "other"
+      }
+    },
+    "knowledge_only": false,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-007",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Bài viết cảnh báo về các dấu hiệu nhận biết lừa đảo tuyển dụng việc làm online với mức lương hoa hồng hấp dẫn.",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "impersonated_role": {
+          "value": "recruiter",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "lừa đảo tuyển dụng việc làm online"
+            }
+          ]
+        },
+        "impersonated_organization": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_action": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Đăng tin tuyển dụng việc nhẹ lương cao",
+            "Dụ dỗ nạn nhân tham gia công việc online hưởng hoa hồng"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "việc nhẹ lương cao, và mức lương hoa hồng quá hấp dẫn"
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Tài khoản đăng tin đáng ngờ",
+            "Cụm từ việc nhẹ lương cao",
+            "Mức lương hoa hồng quá hấp dẫn"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "tài khoản đăng tin đáng ngờ, cụm từ việc nhẹ lương cao, và mức lương hoa hồng quá hấp dẫn"
+            }
+          ]
+        },
+        "scenario_family": "investment_or_job"
+      }
+    },
+    "knowledge_only": true,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-008",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Người lao động bị dụ dỗ vào công việc nhẹ lương cao trên mạng xã hội rồi bị chiếm đoạt tiền từ tài khoản ngân hàng",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": "social_chat",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "bị dụ vào công việc nhẹ lương cao trên mạng xã hội"
+            }
+          ]
+        },
+        "impersonated_role": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "impersonated_organization": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_action": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Dụ dỗ nạn nhân tham gia công việc nhẹ lương cao trên mạng xã hội",
+            "Chiếm đoạt tiền từ tài khoản ngân hàng của nạn nhân"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "bị dụ vào công việc nhẹ lương cao trên mạng xã hội rồi bị chiếm đoạt tiền từ tài khoản ngân hàng"
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Công việc nhẹ lương cao"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "công việc nhẹ lương cao"
+            }
+          ]
+        },
+        "scenario_family": "investment_or_job"
+      }
+    },
+    "knowledge_only": false,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-009",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Bài viết cảnh báo về các hình thức lừa đảo phổ biến bao gồm tuyển cộng tác viên online, đầu tư tiền số hoặc chứng khoán quốc tế ảo, và giả danh công an, kiểm sát viên gọi điện.",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": "social_chat",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "tuyển cộng tác viên online với số tiền ban đầu nhỏ, và đầu tư tiền số hoặc chứng khoán quốc tế ảo với số tiền lớn. Bài cũng đề cập giả danh công an, kiểm sát viên gọi điện."
+            }
+          ]
+        },
+        "impersonated_role": {
+          "value": "recruiter",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "tuyển cộng tác viên online"
+            }
+          ]
+        },
+        "impersonated_organization": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_action": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Tuyển cộng tác viên online với số tiền nhỏ",
+            "Đầu tư tiền số hoặc chứng khoán quốc tế ảo",
+            "Giả danh công an, kiểm sát viên gọi điện"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Bài nêu hai nhóm lừa đảo: tuyển cộng tác viên online với số tiền ban đầu nhỏ, và đầu tư tiền số hoặc chứng khoán quốc tế ảo với số tiền lớn. Bài cũng đề cập giả danh công an, kiểm sát viên gọi điện."
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [],
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_family": "investment_or_job"
+      }
+    },
+    "knowledge_only": false,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-010",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Cảnh báo lừa đảo tuyển cộng tác viên online thực hiện các nhiệm vụ như thả tim video, đánh giá sản phẩm và đặt đơn ảo có nguy cơ bị xử lý hình sự.",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "impersonated_role": {
+          "value": "recruiter",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "tuyển cộng tác viên online"
+            }
+          ]
+        },
+        "impersonated_organization": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_action": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Tuyển cộng tác viên online thực hiện nhiệm vụ thả tim video, đánh giá sản phẩm, đặt đơn ảo"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "tuyển cộng tác viên online với các việc như thả tim video, đánh giá sản phẩm, đặt đơn ảo"
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Việc làm online thu nhập cao",
+            "Thả tim video, đánh giá sản phẩm, đặt đơn ảo"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "thả tim video, đánh giá sản phẩm, đặt đơn ảo"
+            }
+          ]
+        },
+        "scenario_family": "investment_or_job"
+      }
+    },
+    "knowledge_only": false,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-013",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Đợt bùng phát lừa đảo làm việc online việc nhẹ lương cao đầu năm 2024, tuyển cộng tác viên thanh toán đơn hàng thương mại điện tử qua mạng xã hội",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": "social_chat",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "lôi kéo qua mạng xã hội"
+            }
+          ]
+        },
+        "impersonated_role": {
+          "value": "recruiter",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "tuyển cộng tác viên thanh toán đơn hàng cho sàn thương mại điện tử"
+            }
+          ]
+        },
+        "impersonated_organization": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_action": {
+          "value": "advance_payment",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "thanh toán đơn hàng cho sàn thương mại điện tử"
+            }
+          ]
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Tuyển cộng tác viên làm việc online việc nhẹ lương cao",
+            "Lôi kéo nạn nhân qua mạng xã hội",
+            "Yêu cầu thanh toán đơn hàng cho sàn thương mại điện tử"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Thủ đoạn gồm tuyển cộng tác viên thanh toán đơn hàng cho sàn thương mại điện tử, lôi kéo qua mạng xã hội."
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Việc nhẹ lương cao",
+            "Tuyển cộng tác viên thanh toán đơn hàng"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "việc nhẹ lương cao"
+            }
+          ]
+        },
+        "scenario_family": "investment_or_job"
+      }
+    },
+    "knowledge_only": false,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-014",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Nạn nhân bị chiếm đoạt số tiền lớn sau khi tham gia tuyển cộng tác viên online, tiếp cận qua mạng xã hội và Zalo rồi yêu cầu chuyển tiền làm nhiệm vụ.",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": "social_chat",
+          "provenance": "reporter_statement",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Thủ đoạn tiếp cận qua mạng xã hội và Zalo"
+            }
+          ]
+        },
+        "impersonated_role": {
+          "value": "recruiter",
+          "provenance": "reporter_statement",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "tham gia tuyển cộng tác viên online"
+            }
+          ]
+        },
+        "impersonated_organization": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_action": {
+          "value": "transfer_money",
+          "provenance": "reporter_statement",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "yêu cầu chuyển tiền để làm nhiệm vụ"
+            }
+          ]
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "reporter_statement",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "qua mạng xã hội và Zalo"
+            }
+          ]
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Tiếp cận nạn nhân qua mạng xã hội và Zalo",
+            "Mời tham gia tuyển cộng tác viên online",
+            "Yêu cầu chuyển tiền để làm nhiệm vụ",
+            "Chiếm đoạt tiền của nạn nhân"
+          ],
+          "provenance": "reporter_statement",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Thủ đoạn tiếp cận qua mạng xã hội và Zalo, rồi yêu cầu chuyển tiền để làm nhiệm vụ."
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Tuyển cộng tác viên online",
+            "Làm nhiệm vụ kiếm tiền"
+          ],
+          "provenance": "reporter_statement",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "tham gia tuyển cộng tác viên online"
+            }
+          ]
+        },
+        "scenario_family": "investment_or_job"
+      }
+    },
+    "knowledge_only": false,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-015",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Công an Hà Nội cảnh báo thủ đoạn đối tượng giả danh công an gọi video, vu cáo nạn nhân liên quan đến các vụ việc như rửa tiền và yêu cầu chuyển tiền để chứng minh không liên quan.",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": "call",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "gọi video"
+            }
+          ]
+        },
+        "impersonated_role": {
+          "value": "police_officer",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "giả danh công an"
+            }
+          ]
+        },
+        "impersonated_organization": {
+          "value": "Công an Hà Nội",
+          "provenance": "in_material",
+          "level": "high",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Công an Hà Nội"
+            }
+          ]
+        },
+        "requested_action": {
+          "value": "transfer_money",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "yêu cầu chuyển tiền để chứng minh không liên quan"
+            }
+          ]
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Giả danh công an gọi video cho nạn nhân",
+            "Vu cáo nạn nhân liên quan đến vụ việc rửa tiền",
+            "Yêu cầu chuyển tiền để chứng minh không liên quan"
+          ],
+          "provenance": "in_material",
+          "level": "high",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "đối tượng giả danh công an gọi video, vu cho nạn nhân liên quan vụ việc như rửa tiền, rồi yêu cầu chuyển tiền để chứng minh không liên quan."
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Sử dụng hình thức gọi video để mạo danh công an",
+            "Vu cáo liên quan đến rửa tiền"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "gọi video, vu cho nạn nhân liên quan vụ việc như rửa tiền"
+            }
+          ]
+        },
+        "scenario_family": "police_impersonation"
+      }
+    },
+    "knowledge_only": false,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-016",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Công an TP Hà Nội cảnh báo thủ đoạn đối tượng giả danh công an gọi điện đe dọa, sử dụng video call để đọc lệnh bắt giữ và phong tỏa tài khoản, chiếm đoạt số tiền lớn của nạn nhân.",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": "call",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "giả danh công an gọi điện"
+            }
+          ]
+        },
+        "impersonated_role": {
+          "value": "police_officer",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "giả danh công an"
+            }
+          ]
+        },
+        "impersonated_organization": {
+          "value": "Công an TP Hà Nội",
+          "provenance": "in_material",
+          "level": "high",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Công an TP Hà Nội"
+            }
+          ]
+        },
+        "requested_action": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "in_material",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "qua video call"
+            }
+          ]
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Gọi điện giả danh công an",
+            "Sử dụng video call mặc quân phục đọc lệnh bắt giữ và phong tỏa tài khoản"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "đối tượng giả danh công an gọi điện, chiếm đoạt số tiền lớn. Trong một vụ, nạn nhân thấy người mặc quân phục đọc lệnh bắt giữ và phong tỏa tài khoản qua video call"
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Mặc quân phục qua video call",
+            "Đọc lệnh bắt giữ và phong tỏa tài khoản"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "người mặc quân phục đọc lệnh bắt giữ và phong tỏa tài khoản qua video call"
+            }
+          ]
+        },
+        "scenario_family": "police_impersonation"
+      }
+    },
+    "knowledge_only": false,
+    "needs_human_review": true
+  },
+  {
+    "source_id": "SRC-017",
+    "status": "draft",
+    "cached": true,
+    "result": {
+      "summary": "Kẻ gian giả danh shipper và nhân viên bưu điện, sau đó kết bạn Zalo gọi video giả danh công an để chiếm đoạt mã OTP của nạn nhân.",
+      "amount_vnd": null,
+      "transaction_time": null,
+      "entities": [],
+      "tactic_profile": {
+        "attack_vector": {
+          "value": "social_chat",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "kết bạn Zalo rồi gọi video giả danh công an"
+            }
+          ]
+        },
+        "impersonated_role": {
+          "value": "shipper",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "giả shipper"
+            }
+          ]
+        },
+        "impersonated_organization": {
+          "value": "Bưu điện",
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "nhân viên bưu điện"
+            }
+          ]
+        },
+        "requested_action": {
+          "value": "share_otp",
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "để lấy OTP"
+            }
+          ]
+        },
+        "requested_tool": {
+          "value": null,
+          "provenance": "in_material",
+          "level": "low",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "kết bạn Zalo"
+            }
+          ]
+        },
+        "payment_channel": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "scenario_steps": {
+          "value": [
+            "Giả shipper báo chuyển nhầm tiền hoặc mất hàng",
+            "Nhân viên bưu điện gọi tiếp",
+            "Kết bạn Zalo gọi video giả danh công an để lấy OTP"
+          ],
+          "provenance": "in_material",
+          "level": "high",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "Kẻ gian giả shipper báo chuyển nhầm tiền khi nạn nhân vừa thanh toán tiền hàng, rồi kẻ thứ hai giả nhân viên bưu điện gọi tiếp. Biến thể khác giả shipper báo mất hàng, kết bạn Zalo rồi gọi video giả danh công an để lấy OTP."
+            }
+          ]
+        },
+        "url_pattern": {
+          "value": null,
+          "provenance": "inferred",
+          "level": "low",
+          "evidence": []
+        },
+        "distinctive_markers": {
+          "value": [
+            "Kết hợp nhiều đối tượng giả mạo (shipper, bưu điện, công an)",
+            "Sử dụng Zalo để gọi video giả danh"
+          ],
+          "provenance": "in_material",
+          "level": "medium",
+          "evidence": [
+            {
+              "source": "text",
+              "excerpt": "giả shipper báo chuyển nhầm tiền khi nạn nhân vừa thanh toán tiền hàng, rồi kẻ thứ hai giả nhân viên bưu điện gọi tiếp. Biến thể khác giả shipper báo mất hàng, kết bạn Zalo rồi gọi video giả danh công an để lấy OTP."
+            }
+          ]
+        },
+        "scenario_family": "police_impersonation"
+      }
+    },
+    "knowledge_only": false,
+    "needs_human_review": true
+  }
+]
