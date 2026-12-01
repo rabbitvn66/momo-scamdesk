@@ -1,0 +1,113 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { requireAnalyst } from "@/lib/auth/session";
+import { audit } from "@/lib/audit";
+import { createErrorResponse } from "@/lib/http/errors";
+import { AdvisoryContentSchema } from "@/lib/advisories/content";
+import { lintAdvisoryContent } from "@/lib/advisories/lint";
+import { canPublishPublicSystemAdvisory } from "@/lib/advisories/signals";
+import { getAdvisoryById, updateAdvisory } from "@/lib/db/queries/advisories";
+
+const PublishSchema = z.object({
+  confirm_no_identifiers: z.literal(true, {
+    errorMap: () => ({ message: "Phải xác nhận không lộ danh tính/định danh." }),
+  }),
+  review_note: z.string().trim().min(10, "Ghi chú duyệt phải có ít nhất 10 ký tự.").max(500).optional(),
+});
+
+export async function POST(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await requireAnalyst();
+  if (session instanceof NextResponse) return session;
+
+  const { id } = await context.params;
+  const existing = await getAdvisoryById(id);
+  if (!existing.ok) return createErrorResponse("db_unavailable", "Bảng advisories chưa sẵn sàng.");
+  if (!existing.item) return createErrorResponse("not_found", "Không tìm thấy cảnh báo.");
+
+  if (existing.item.status !== "draft") {
+    return createErrorResponse("invalid_input", "Chỉ có thể xuất bản từ trạng thái bản nháp (draft).");
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ.");
+  }
+
+  const parsed = PublishSchema.safeParse(body);
+  if (!parsed.success) {
+    return createErrorResponse(
+      "invalid_input",
+      parsed.error.issues[0]?.message ?? "Dữ liệu đầu vào không hợp lệ."
+    );
+  }
+
+  const finalReviewNote = parsed.data.review_note ?? existing.item.review_note ?? "";
+  if (finalReviewNote.trim().length < 10) {
+    return createErrorResponse(
+      "invalid_input",
+      "Ghi chú duyệt (review_note) phải có ít nhất 10 ký tự."
+    );
+  }
+
+  const contentParsed = AdvisoryContentSchema.safeParse(existing.item.content);
+  if (!contentParsed.success) {
+    return createErrorResponse("invalid_input", "Nội dung cảnh báo chưa hợp lệ.");
+  }
+
+  const lintIssues = lintAdvisoryContent(contentParsed.data);
+  if (lintIssues.length > 0) {
+    return createErrorResponse(
+      "invalid_input",
+      `Nội dung vi phạm quy tắc an toàn: ${lintIssues[0]?.message_vi}`
+    );
+  }
+
+  if (existing.item.audience === "public" && existing.item.origin === "system_cases") {
+    if (!canPublishPublicSystemAdvisory(existing.item.evidence)) {
+      return createErrorResponse(
+        "invalid_input",
+        "Chưa đủ ngưỡng k-ẩn danh (cần >= 3 ca và >= 2 ca confirmed_scam) để xuất bản công khai."
+      );
+    }
+  }
+
+  const now = new Date();
+  const ttlDays =
+    existing.item.origin === "system_cases"
+      ? 14
+      : existing.item.origin === "news"
+        ? 90
+        : 30;
+  const expiresAt = new Date(now.getTime() + ttlDays * 24 * 60 * 60 * 1000);
+
+  const updated = await updateAdvisory(id, {
+    status: "published",
+    review_note: finalReviewNote.trim(),
+    published_by: session.userId ?? "analyst",
+    published_at: now,
+    expires_at: expiresAt,
+  });
+
+  if (!updated.ok || !updated.item) {
+    return createErrorResponse("db_unavailable", "Không thể xuất bản cảnh báo.");
+  }
+
+  await audit({
+    actor: "analyst",
+    action: "advisory_published",
+    targetType: "advisory",
+    targetId: id,
+    detail: {
+      advisory_id: id,
+      category: updated.item.category,
+      audience: updated.item.audience,
+    },
+  });
+
+  return NextResponse.json({ success: true, item: updated.item });
+}

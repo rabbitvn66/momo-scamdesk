@@ -1,0 +1,126 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { AdvisoryRow } from "@/lib/db/queries/advisories";
+import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
+
+const TABS = [
+  { id: "suggested", label: "Gợi ý" },
+  { id: "draft", label: "Bản nháp" },
+  { id: "published", label: "Đã xuất bản" },
+  { id: "staff", label: "Bản tin nội bộ" },
+  { id: "archived", label: "Lưu trữ" },
+] as const;
+
+export function AdvisoryStudioListClient({
+  initialItems,
+  dbReady,
+}: {
+  initialItems: AdvisoryRow[];
+  dbReady: boolean;
+}) {
+  const router = useRouter();
+  const [items, setItems] = useState<AdvisoryRow[]>(initialItems);
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("suggested");
+  const [loading, setLoading] = useState(false);
+
+  if (!dbReady) {
+    return (
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-950">
+        Bảng <code>advisories</code> chưa sẵn sàng. Vui lòng chạy migration DB trước.
+      </div>
+    );
+  }
+
+  async function refreshSuggestions() {
+    setLoading(true);
+    try {
+      await fetch("/api/advisories/suggestions");
+      const res = await fetch("/api/advisories");
+      if (res.ok) {
+        const data = await res.json();
+        setItems(data.items ?? []);
+      }
+      router.refresh();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const filtered = items.filter((item) => {
+    if (tab === "staff") return item.audience === "staff";
+    return item.status === tab && item.audience === "public";
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                tab === t.id
+                  ? "bg-primary text-white"
+                  : "border border-line bg-surface text-ink-900 hover:bg-primary-50"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          disabled={loading}
+          onClick={refreshSuggestions}
+          className={`${secondaryButton} !min-h-9 !px-3 !py-1.5 !text-xs`}
+        >
+          {loading ? "Đang quét tín hiệu..." : "Làm mới gợi ý"}
+        </button>
+      </div>
+
+      <div className="rounded-2xl border border-line bg-surface overflow-hidden">
+        {filtered.length === 0 ? (
+          <p className="p-6 text-sm text-ink-600">Không có mục nào trong tab này.</p>
+        ) : (
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-line bg-bg text-xs uppercase text-ink-600">
+              <tr>
+                <th className="px-3 py-2.5">Tiêu đề</th>
+                <th className="px-3 py-2.5">Nhóm</th>
+                <th className="px-3 py-2.5">Nguồn</th>
+                <th className="px-3 py-2.5">Trạng thái</th>
+                <th className="px-3 py-2.5">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {filtered.map((item) => (
+                <tr key={item.id} className="hover:bg-primary-50">
+                  <td className="px-3 py-2.5 font-medium text-ink-900">{item.title}</td>
+                  <td className="px-3 py-2.5 text-xs">{item.category}</td>
+                  <td className="px-3 py-2.5 text-xs text-ink-600">{item.origin}</td>
+                  <td className="px-3 py-2.5 text-xs">{item.status}</td>
+                  <td className="px-3 py-2.5">
+                    <Link
+                      href={`/analyst/intel/${item.id}`}
+                      className={`${primaryButton} !min-h-8 !px-2.5 !py-1 !text-xs`}
+                    >
+                      Mở biên soạn
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -26,6 +26,7 @@ export const EXPECTED_TABLES = [
   "rate_limits",
   "security_alerts",
   "security_reports",
+  "advisories",
   "sim_campaigns",
   "sim_variants",
   "eval_pairs",

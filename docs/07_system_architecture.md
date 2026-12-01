@@ -193,3 +193,9 @@ Khi cập nhật kiến trúc, giữ nguyên nguyên tắc: Route Handler mỏng
 - `/login`, `POST /api/auth/user/login` — đăng nhập tài khoản user demo cố định.
 - `/me`, `GET /api/me` — không gian người dùng demo (hồ sơ mô phỏng, không lưu DB).
 - `/analyst` — bổ sung dải KPI Trung tâm vận hành, biểu đồ 14 ngày và cụm chiến dịch (`src/lib/db/queries/ops.ts`, `src/lib/ops/clusters.ts`).
+
+### Advisory Studio & Live Threat Feed (D28)
+
+- `/analyst/intel`, `/analyst/intel/[id]` — giao diện biên soạn, lint và duyệt xuất bản cảnh báo cho staff.
+- `GET/POST /api/advisories`, `GET /api/advisories/suggestions`, `GET/PATCH /api/advisories/[id]`, `POST /api/advisories/[id]/draft|publish|reject|archive`.
+- `GET /api/alerts/feed` — bảng tin công khai (published + public + chưa hết hạn, cache 60s).

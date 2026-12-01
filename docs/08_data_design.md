@@ -214,3 +214,7 @@ Lưu cảnh báo bảo mật hệ thống tổng hợp theo cửa sổ thời gi
 ### Bảng 14: `security_reports` (Ngoại lệ D10 lần hai theo D26)
 
 Lưu báo cáo sự cố bảo mật công khai tối giản (`category`, `area`, `reporter_severity`, `description <= 1000`, `status`, `subject_key`, `delete_after = created_at + 30d`), bật RLS, CHECK constraints và index `(status, created_at)`. Không lưu thông tin liên hệ.
+
+### Bảng 15: `advisories` (Ngoại lệ D10 lần ba theo D28)
+
+Lưu gợi ý, bản nháp và cảnh báo đã xuất bản (`status: suggested|draft|published|rejected|archived`, `audience: public|staff`, `category: fraud|cyber`, `origin: system_cases|system_security|news|manual`), bật RLS, CHECK constraints và index `(status, audience, published_at)`.

@@ -91,7 +91,7 @@ describe("Seed Synthetic Loader & Schema Enums (T4b)", () => {
     });
 
     it("toàn bộ 12 bảng cốt lõi và 15 CHECK constraints được định nghĩa trong danh sách kiểm tra", () => {
-      expect(EXPECTED_TABLES.length).toBe(14);
+      expect(EXPECTED_TABLES.length).toBe(15);
       expect(EXPECTED_CHECK_CONSTRAINTS.length).toBe(15);
     });
   });

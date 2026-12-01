@@ -155,3 +155,10 @@ Precheck đầy đủ, Radar crawler, backtest quy tắc, dashboard metric, merc
 - [ ] Trang chủ `/` nhấn mạnh định hướng staff, có hai lối vào (nhân viên nổi bật hơn, người dùng + khách).
 - [ ] Hai layout tách biệt (`(public)/layout.tsx` và `analyst/layout.tsx` có sidebar), hai trang đăng nhập riêng (`/login`, `/analyst/login`), middleware `decideAccess` bảo vệ `/analyst/*` và `/me/*`.
 - [ ] `/analyst` có dải KPI Trung tâm vận hành, biểu đồ 14 ngày, cụm chiến dịch; lỗi một chỉ số hiển thị "Không khả dụng" không sập trang.
+
+## 11. Bảng tin cảnh báo sống & Advisory Studio (D28)
+
+- [ ] `/analyst/intel` sinh gợi ý từ ca hệ thống (>= 3 ca hoặc >= 2 `confirmed_scam` trong 7 ngày) và bản tin an ninh nội bộ; AI soạn bản nháp qua adapter khi staff bấm.
+- [ ] `lintAdvisoryContent` chặn URL, SĐT, mã `DEMO-*`, tên cơ quan, lời hứa hoàn tiền, từ xấu hổ, HTML/markdown.
+- [ ] Xuất bản công khai nguồn `system_cases` đòi hỏi `confirmed_count >= 2 && total >= 3` (k-ẩn danh), `review_note >= 10` và `confirm_no_identifiers: true`.
+- [ ] `/alerts` hiển thị bảng tin công khai, poll mỗi 60s khi tab hiển thị, hiện nút `"Có cập nhật mới"`.
