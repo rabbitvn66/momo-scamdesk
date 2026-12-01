@@ -56,4 +56,38 @@ export const PRECHECK_SAMPLES: readonly PrecheckSample[] = [
       },
     },
   },
+  {
+    id: "url_suspicious_tech",
+    label: "Mẫu 4: Kèm liên kết giả mạo kỹ thuật",
+    description: "Liên kết HTTP có userinfo, nhiều dấu gạch ngang và cổng lạ.",
+    input: {
+      recipient: "DEMO-ACC-9002",
+      recipient_bank: "Ngân hàng Mẫu B",
+      amount_vnd: 5_000_000,
+      memo: "Xac minh ho so",
+      link: "http://doi-soat.example@xac-minh-tai-khoan-nhanh.example:8080/login",
+      context: {
+        first_time_recipient: true,
+        typical_amount_vnd: 2_000_000,
+        guided_by_third_party: false,
+      },
+    },
+  },
+  {
+    id: "url_confirmed_seed",
+    label: "Mẫu 5: Kèm domain đã có trong seed",
+    description: "Liên kết trỏ tới domain kiemtra-hoso.example trong bộ dữ liệu mẫu.",
+    input: {
+      recipient: "DEMO-ACC-9003",
+      recipient_bank: "Ngân hàng Mẫu C",
+      amount_vnd: 3_000_000,
+      memo: "Chuyen khoan theo huong dan",
+      link: "https://kiemtra-hoso.example/xac-minh",
+      context: {
+        first_time_recipient: true,
+        typical_amount_vnd: 2_000_000,
+        guided_by_third_party: false,
+      },
+    },
+  },
 ] as const;
