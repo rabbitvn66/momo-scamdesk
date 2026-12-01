@@ -1,6 +1,7 @@
 import { and, eq, or } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { cases, entities } from "@/lib/db/schema";
+import { confirmedIndicatorCondition } from "@/lib/db/queries/indicators";
 import { normalizeAccount, normalizePhone } from "@/lib/matching/normalize";
 import type { PrecheckIntelResult } from "@/lib/precheck/types";
 
@@ -35,8 +36,7 @@ export async function lookupConfirmedRecipient(
       .innerJoin(cases, eq(entities.case_id, cases.id))
       .where(
         and(
-          eq(entities.lookup_eligible, true),
-          eq(cases.outcome, "confirmed_scam"),
+          confirmedIndicatorCondition(),
           or(...candidates)
         )
       )
