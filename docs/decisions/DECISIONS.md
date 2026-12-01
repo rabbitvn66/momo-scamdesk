@@ -48,3 +48,5 @@
 - **D23 (01/12/2026):** Thêm module cảnh báo bảo mật hệ thống (W17): một bảng `security_alerts` (ngoại lệ có chủ đích của D10), luật minh họa (`SECURITY_RULES_V1`), AI chỉ ghi chú theo yêu cầu analyst từ số liệu tổng hợp; không tự chặn; chỉ phạm vi ScamDesk demo.
 
 - **D24 (01/12/2026):** Precheck kiểm tra liên kết bằng heuristic xác định (`url-check.ts`), không truy cập mạng, không danh sách thương hiệu; trần `+40`; khớp domain đã xác nhận (`lookup_eligible = true`) ép `high`; hạn chế: heuristic dễ bị né, chưa đánh giá độ chính xác, thiếu public-suffix list nên chỉ khớp chính xác hoặc tên miền con của domain đã xác nhận.
+
+- **D25 (01/12/2026):** Mở rộng seed demo bằng các cụm synthetic; hai cụm `synthetic pre-confirmed` là ngoại lệ có nhãn của D21, không chứng minh thao tác promote đã chạy. Bộ hồi quy luật xác định chỉ so với đặc tả, không phải độ chính xác trên dữ liệu lừa đảo thật. Nhãn kỳ vọng được viết và commit trước lần chạy đầu; sai lệch giữ nguyên trong dataset v1, ghi baseline và câu hỏi đặc tả.
