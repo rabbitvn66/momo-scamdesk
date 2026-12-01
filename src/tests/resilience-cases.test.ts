@@ -10,13 +10,14 @@ vi.mock("@/lib/security/events", () => ({ recordSecurityEvent: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
 vi.mock("@/lib/db/queries/caseFiles", () => ({ insertCaseFile: vi.fn() }));
 vi.mock("@/lib/db/queries/cases", () => ({
-  getCasesList: vi.fn(), insertCase: vi.fn(), updateCaseStatusDegraded: vi.fn(),
+  getCasesList: vi.fn(), insertCase: vi.fn(), updateCaseStatusDegraded: vi.fn(), discardUnprocessedCase: vi.fn(),
 }));
 vi.mock("@/lib/cases/process", () => ({ processCase: vi.fn() }));
 vi.mock("@/lib/cases/review", () => ({ buildReporterReview: vi.fn() }));
 
 import { POST } from "@/app/api/cases/route";
-import { insertCase, updateCaseStatusDegraded } from "@/lib/db/queries/cases";
+import { insertCase, updateCaseStatusDegraded, discardUnprocessedCase } from "@/lib/db/queries/cases";
+import { insertCaseFile } from "@/lib/db/queries/caseFiles";
 import { processCase } from "@/lib/cases/process";
 import { buildReporterReview } from "@/lib/cases/review";
 
@@ -30,6 +31,7 @@ describe("report failure recovery", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(insertCase).mockResolvedValue("DEMO-case");
+    vi.mocked(discardUnprocessedCase).mockResolvedValue(undefined);
     vi.mocked(buildReporterReview).mockResolvedValue({
       summary: null, status: "degraded", entities: [],
       needs_confirmation_fields: [], degraded: true, notices: [],
@@ -71,6 +73,16 @@ describe("report failure recovery", () => {
     const response = await POST(request());
     expect(response.status).toBe(503);
     expect(await response.text()).not.toContain("DEMO-private");
+    expect(processCase).not.toHaveBeenCalled();
+  });
+
+  it("removes a newly inserted processing case when its attachment cannot be saved", async () => {
+    vi.mocked(insertCaseFile).mockRejectedValue(new Error("DEMO-private-file-error"));
+    const body = new FormData();
+    body.set("image", new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], { type: "image/png" }), "DEMO.png");
+    const response = await POST(new NextRequest("http://localhost/api/cases", { method: "POST", body }));
+    expect(response.status).toBe(503);
+    expect(discardUnprocessedCase).toHaveBeenCalledWith("DEMO-case");
     expect(processCase).not.toHaveBeenCalled();
   });
 

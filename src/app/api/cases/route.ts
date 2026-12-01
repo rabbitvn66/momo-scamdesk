@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { requireAnalyst } from "@/lib/auth/session";
-import { getCasesList, insertCase, updateCaseStatusDegraded } from "@/lib/db/queries/cases";
+import { discardUnprocessedCase, getCasesList, insertCase, updateCaseStatusDegraded } from "@/lib/db/queries/cases";
 import { insertCaseFile } from "@/lib/db/queries/caseFiles";
 import { processCase } from "@/lib/cases/process";
 import { buildReporterReview } from "@/lib/cases/review";
@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
   }
 
   // 5. Lưu case vào DB
-  let newCaseId: string;
+  let newCaseId: string | undefined;
   try {
     newCaseId = await insertCase({
       source: "reporter",
@@ -137,6 +137,7 @@ export async function POST(req: NextRequest) {
       });
     }
   } catch {
+    if (newCaseId) await discardUnprocessedCase(newCaseId).catch(() => {});
     console.error("[Create Case DB Error]");
     return createErrorResponse("db_unavailable", "Không thể lưu hồ sơ ca vào cơ sở dữ liệu");
   }

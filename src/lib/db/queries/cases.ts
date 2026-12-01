@@ -1,7 +1,12 @@
 import { db } from "../client";
 import { cases, caseLinks, LINK_STATUSES } from "../schema";
 import type { CaseStatus, CaseOutcome } from "../schema";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
+
+/** Roll back only the new, unprocessed case when saving its attachment failed. */
+export async function discardUnprocessedCase(id: string): Promise<void> {
+  await db.delete(cases).where(and(eq(cases.id, id), eq(cases.status, "processing")));
+}
 
 /**
  * @file cases.ts
