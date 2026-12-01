@@ -18,6 +18,7 @@ import { PERSONA_PROMPT_V1, PROMPT_VERSION as PERSONA_VERSION } from "./prompts/
 import { PRECHECK_SYSTEM_PROMPT, PRECHECK_PROMPT_VERSION } from "./prompts/precheck.v1";
 import { PRECHECK_SYSTEM_PROMPT_V2, PRECHECK_PROMPT_VERSION_V2 } from "./prompts/precheck.v2";
 import { SECURITY_SYSTEM_PROMPT, SECURITY_PROMPT_VERSION } from "./prompts/security.v1";
+import { TRAINING_FEEDBACK_PROMPT_V1, PROMPT_VERSION as TRAINING_FEEDBACK_VERSION } from "./prompts/training-feedback.v1";
 
 /**
  * @file adapter.ts
@@ -121,6 +122,10 @@ export class DefaultPromptRegistry implements PromptRegistry {
     this.registry.set(SECURITY_SYSTEM_PROMPT.trim(), {
       prompt_version: SECURITY_PROMPT_VERSION,
       taskType: "security_triage",
+    });
+    this.registry.set(TRAINING_FEEDBACK_PROMPT_V1.trim(), {
+      prompt_version: TRAINING_FEEDBACK_VERSION,
+      taskType: "training_feedback",
     });
   }
 

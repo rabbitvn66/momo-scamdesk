@@ -1,0 +1,187 @@
+"use client";
+
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { z } from "zod";
+import {
+  TrainingResponseSchema,
+  type TrainingChoice,
+  type TrainingResponse,
+} from "@/lib/sim/training-schema";
+import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
+
+export function PracticePanel() {
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [session, setSession] = useState<TrainingResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const locked = useRef(false);
+
+  async function send(
+    body:
+      | { action: "start"; program_notice_acknowledged: true }
+      | { action: "choose"; token: string; choice: TrainingChoice }
+      | { action: "finish"; token: string }
+  ) {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/practice", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+        cache: "no-store",
+      });
+      const raw: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const failure = z.object({ error: z.object({ message: z.string() }) }).safeParse(raw);
+        throw new Error(
+          failure.success ? failure.data.error.message : "Không thể mở phiên. Vui lòng thử lại."
+        );
+      }
+      const parsed = TrainingResponseSchema.safeParse(raw);
+      if (!parsed.success) throw new Error("Phản hồi không hợp lệ. Vui lòng mở phiên mới.");
+      setSession(parsed.data);
+    } catch (err) {
+      setError(
+        err instanceof TypeError
+          ? "Không thể kết nối máy chủ. Vui lòng thử lại."
+          : err instanceof Error
+            ? err.message
+            : "Không thể hoàn tất thao tác."
+      );
+    } finally {
+      setBusy(false);
+      locked.current = false;
+    }
+  }
+
+  return (
+    <div
+      className="mx-auto max-w-2xl space-y-5 px-4 py-8"
+      data-testid="practice-panel"
+      aria-busy={busy}
+    >
+      <h1 className="text-2xl font-bold text-plum-900">Hộp thư công việc</h1>
+      {!session && (
+        <section className="space-y-4 rounded-2xl border border-line bg-surface p-5">
+          <p>
+            Chương trình đào tạo an toàn của đơn vị chỉ ghi nhận lựa chọn trong phiên này để phản
+            hồi cho bạn, không dùng để xếp hạng hoặc kỷ luật. Liên hệ người phụ trách đào tạo nếu
+            cần giải thích.
+          </p>
+          <p>
+            Không nhập dữ liệu cá nhân; các lựa chọn chỉ có hiệu lực trong ứng dụng. Không có thao
+            tác gửi ra ngoài.
+          </p>
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              checked={acknowledged}
+              onChange={(event) => setAcknowledged(event.target.checked)}
+              className="mt-1"
+            />
+            Tôi đã được đơn vị thông báo về chương trình đào tạo an toàn và đồng ý bắt đầu.
+          </label>
+          <button
+            type="button"
+            className={primaryButton}
+            disabled={!acknowledged || busy}
+            onClick={() => void send({ action: "start", program_notice_acknowledged: true })}
+          >
+            Mở phiên
+          </button>
+        </section>
+      )}
+      {session && !session.finished && (
+        <section
+          className="space-y-4 rounded-2xl border border-line bg-surface p-5"
+          data-testid="practice-turn"
+        >
+          <p className="text-sm text-ink-600">
+            Lượt {session.turn}/{session.max_turns}
+          </p>
+          <h2 className="font-semibold">{session.sender}</h2>
+          <p>{session.message}</p>
+          <div className="flex flex-col gap-3">
+            {session.choices.map((choice) => (
+              <button
+                type="button"
+                key={choice.id}
+                data-testid={`practice-choice-${choice.id}`}
+                className={secondaryButton}
+                disabled={busy}
+                onClick={() =>
+                  void send({ action: "choose", token: session.token, choice: choice.id })
+                }
+              >
+                {choice.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="text-sm text-primary underline"
+            disabled={busy}
+            onClick={() => void send({ action: "finish", token: session.token })}
+          >
+            Kết thúc phiên
+          </button>
+        </section>
+      )}
+      {session?.finished && (
+        <section
+          className="space-y-4 rounded-2xl border border-line bg-surface p-5"
+          data-testid="practice-reveal"
+        >
+          <h2 className="rounded-xl bg-warning-bg p-3 font-bold text-warning">
+            Mô phỏng phục vụ huấn luyện
+          </h2>
+          <p>
+            Toàn bộ tình huống và persona là synthetic. Không có thao tác nào được gửi ra ngoài.
+          </p>
+          <p className="text-xl font-bold" data-testid="practice-score">
+            Điểm theo rubric: {session.score}/100
+          </p>
+          <ul className="space-y-3">
+            {session.results.map((result) => (
+              <li key={result.criterion}>
+                <strong>
+                  {result.passed ? "Đạt" : "Chưa đạt"}: {result.criterion}
+                </strong>
+                <p>{result.explanation}</p>
+              </li>
+            ))}
+          </ul>
+          <p>{session.feedback}</p>
+          <p className="text-sm text-ink-600">
+            {session.feedback_source === "ai"
+              ? "Phản hồi diễn giải có AI hỗ trợ; điểm do code tính."
+              : "Đang dùng phản hồi dựng sẵn vì AI không khả dụng hoặc phản hồi không phù hợp."}
+          </p>
+          <p className="break-words text-xs text-ink-600">
+            Kịch bản: {session.scenario_version} · Rubric: {session.rubric_version} · Prompt:{" "}
+            {session.prompt_version}
+          </p>
+          <p className="text-sm">
+            Kết quả chỉ phản ánh tình huống này, không phải chứng nhận năng lực an ninh thực tế.
+          </p>
+          <button type="button" className={secondaryButton} onClick={() => setSession(null)}>
+            Mở phiên mới
+          </button>
+        </section>
+      )}
+      {busy && <p role="status">Đang xử lý lựa chọn...</p>}
+      {error && (
+        <p role="alert" className="text-danger" data-testid="practice-error">
+          {error}
+        </p>
+      )}
+      <Link href="/" className="inline-block text-primary underline">
+        Về trang chủ
+      </Link>
+    </div>
+  );
+}
