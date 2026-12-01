@@ -1,22 +1,857 @@
 {
-  "dataset_version": "v1.0",
-  "evaluated_at": "2026-11-23T20:00:00Z",
-  "total_pairs": 20,
+  "status": "completed",
+  "evaluated_at": "2026-12-01T02:36:32.948Z",
+  "dataset_version": "synthetic-v2",
+  "split": "holdout",
+  "total_pairs": 10,
+  "evaluated_pairs": 10,
+  "excluded_uncertain": 0,
+  "threshold": 0.65,
+  "config_version": "matching_config_v1",
+  "method": "real pair comparison stage (enum comparison, Gemini free-text comparison, rarity-weighted code score); retrieval K not measured",
   "metrics": {
-    "precision": 0.88,
-    "recall": 0.85,
-    "f1_score": 0.865
-  },
-  "confusion_matrix": {
-    "true_positive": 9,
-    "false_positive": 1,
-    "true_negative": 9,
-    "false_negative": 1
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "tp": 4,
+    "fp": 0,
+    "tn": 6,
+    "fn": 0
   },
   "baseline_exact_match_only": {
-    "precision": 1.0,
-    "recall": 0.35,
-    "f1_score": 0.518
+    "precision": 0,
+    "recall": 0,
+    "f1": 0,
+    "tp": 0,
+    "fp": 0,
+    "tn": 6,
+    "fn": 4
   },
-  "false_cases": []
+  "false_cases": [],
+  "pairs": [
+    {
+      "pair_id": "holdout_pair_01",
+      "pair_type": "hard_positive",
+      "label": "same_campaign",
+      "predicted": "same_campaign",
+      "baseline_predicted": "different_campaign",
+      "score": 0.7997,
+      "shared_indicators": false,
+      "field_results": [
+        {
+          "field": "attack_vector",
+          "status": "match",
+          "reason": "Phương thức tiếp cận: Trùng khớp (call)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "impersonated_role",
+          "status": "match",
+          "reason": "Vai trò mạo danh: Trùng khớp (police_officer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_action",
+          "status": "match",
+          "reason": "Hành động yêu cầu: Trùng khớp (transfer_money)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_tool",
+          "status": "unknown",
+          "reason": "Công cụ yêu cầu sử dụng: Thiếu dữ liệu ở ít nhất một ca (không rõ vs không rõ)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "payment_channel",
+          "status": "match",
+          "reason": "Kênh chuyển tiền: Trùng khớp (bank_transfer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "scenario_steps",
+          "status": "match",
+          "reason": "Cả hai ca đều tuân thủ kịch bản 3 bước gồm: cáo buộc liên quan dòng tiền/án hình sự, cung cấp đường link tài liệu giả mạo (lệnh bắt/giấy triệu tập), và yêu cầu chuyển tiền vào tài khoản tạm giữ.",
+          "evidence_a": "Gọi điện thông báo liên quan vụ án rửa tiền -> Gửi lệnh bắt tạm giam giả mạo qua link web -> Yêu cầu chuyển tiền vào tài khoản tạm giữ để đối soát",
+          "evidence_b": "Người gọi viện cớ hồ sơ điều tra liên quan dòng tiền -> Đưa đường dẫn xem giấy triệu tập dựng -> Đòi chuyển khoản vào tài khoản tạm giữ"
+        },
+        {
+          "field": "distinctive_markers",
+          "status": "partial_match",
+          "reason": "Cả hai đều sử dụng mã nhận diện 'DEMO-MARK-POL', cho thấy sự liên kết trong bộ công cụ hoặc nguồn kịch bản gốc.",
+          "evidence_a": "DEMO-MARK-POL, DEMO-MARK-POL-BASE-0",
+          "evidence_b": "DEMO-MARK-POL, DEMO-MARK-POL-HARD_POSITIVE-1"
+        },
+        {
+          "field": "url_pattern",
+          "status": "partial_match",
+          "reason": "Cấu trúc tên miền đều tuân theo mô hình 'demo-pol-[type].example', cho thấy cùng hệ thống hạ tầng hoặc cùng đối tượng tạo dựng.",
+          "evidence_a": "demo-pol-base-0.example",
+          "evidence_b": "demo-pol-hard_positive-1.example"
+        },
+        {
+          "field": "impersonated_organization",
+          "status": "match",
+          "reason": "Cả hai ca đều mạo danh cùng một tổ chức DEMO-POL-ORG.",
+          "evidence_a": "DEMO-POL-ORG",
+          "evidence_b": "DEMO-POL-ORG"
+        }
+      ],
+      "counter_evidence": [
+        "Sự khác biệt trong mã định danh cấp 2 (BASE-0 vs HARD_POSITIVE-1) gợi ý đây là các biến thể chiến dịch khác nhau của cùng một chủ thể."
+      ],
+      "error_reason": null
+    },
+    {
+      "pair_id": "holdout_pair_02",
+      "pair_type": "hard_negative",
+      "label": "different_campaign",
+      "predicted": "different_campaign",
+      "baseline_predicted": "different_campaign",
+      "score": 0.1318,
+      "shared_indicators": false,
+      "field_results": [
+        {
+          "field": "attack_vector",
+          "status": "match",
+          "reason": "Phương thức tiếp cận: Trùng khớp (call)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "impersonated_role",
+          "status": "match",
+          "reason": "Vai trò mạo danh: Trùng khớp (police_officer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_action",
+          "status": "different",
+          "reason": "Hành động yêu cầu: Khác nhau (transfer_money vs verify_identity)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_tool",
+          "status": "unknown",
+          "reason": "Công cụ yêu cầu sử dụng: Thiếu dữ liệu ở ít nhất một ca (không rõ vs không rõ)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "payment_channel",
+          "status": "match",
+          "reason": "Kênh chuyển tiền: Trùng khớp (bank_transfer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "scenario_steps",
+          "status": "different",
+          "reason": "Hai ca sử dụng kịch bản dẫn dắt nạn nhân hoàn toàn khác nhau: Ca A là kịch bản giả danh công an điều tra, Ca B là chương trình xác nhận hồ sơ.",
+          "evidence_a": "Gọi điện thông báo liên quan vụ án rửa tiền, Gửi lệnh bắt tạm giam giả mạo, Yêu cầu chuyển tiền tạm giữ",
+          "evidence_b": "Thông báo một chương trình khác, Yêu cầu xác nhận hồ sơ bằng quy trình khác"
+        },
+        {
+          "field": "distinctive_markers",
+          "status": "different",
+          "reason": "Các dấu hiệu nhận dạng đặc thù giữa hai ca không trùng khớp.",
+          "evidence_a": "DEMO-MARK-POL, DEMO-MARK-POL-BASE-0",
+          "evidence_b": "DEMO-MARK-OTHER-POL-HARD_NEGATIVE-0"
+        },
+        {
+          "field": "url_pattern",
+          "status": "different",
+          "reason": "Cấu trúc tên miền được sử dụng là khác nhau hoàn toàn.",
+          "evidence_a": "demo-pol-base-0.example",
+          "evidence_b": "demo-pol-hard_negative-0.example"
+        },
+        {
+          "field": "impersonated_organization",
+          "status": "different",
+          "reason": "Hai ca giả mạo hai tổ chức hoặc đơn vị khác nhau.",
+          "evidence_a": "DEMO-POL-ORG",
+          "evidence_b": "DEMO-POL-OTHER"
+        }
+      ],
+      "counter_evidence": [
+        "Quy trình dẫn dắt hoàn toàn khác biệt (án hình sự vs xác nhận hồ sơ)",
+        "Các dấu hiệu nhận diện đặc thù không có điểm giao thoa",
+        "Đối tượng bị mạo danh là hai thực thể khác nhau",
+        "Khác biệt ở trường: Hành động yêu cầu: Khác nhau (transfer_money vs verify_identity)",
+        "Khác biệt ở trường: Hai ca sử dụng kịch bản dẫn dắt nạn nhân hoàn toàn khác nhau: Ca A là kịch bản giả danh công an điều tra, Ca B là chương trình xác nhận hồ sơ.",
+        "Khác biệt ở trường: Các dấu hiệu nhận dạng đặc thù giữa hai ca không trùng khớp.",
+        "Khác biệt ở trường: Cấu trúc tên miền được sử dụng là khác nhau hoàn toàn.",
+        "Khác biệt ở trường: Hai ca giả mạo hai tổ chức hoặc đơn vị khác nhau."
+      ],
+      "error_reason": null
+    },
+    {
+      "pair_id": "holdout_pair_03",
+      "pair_type": "hard_positive",
+      "label": "same_campaign",
+      "predicted": "same_campaign",
+      "baseline_predicted": "different_campaign",
+      "score": 0.7693,
+      "shared_indicators": false,
+      "field_results": [
+        {
+          "field": "attack_vector",
+          "status": "different",
+          "reason": "Phương thức tiếp cận: Khác nhau (social_chat vs sms)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "impersonated_role",
+          "status": "match",
+          "reason": "Vai trò mạo danh: Trùng khớp (recruiter)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_action",
+          "status": "match",
+          "reason": "Hành động yêu cầu: Trùng khớp (transfer_money)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_tool",
+          "status": "unknown",
+          "reason": "Công cụ yêu cầu sử dụng: Thiếu dữ liệu ở ít nhất một ca (không rõ vs không rõ)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "payment_channel",
+          "status": "match",
+          "reason": "Kênh chuyển tiền: Trùng khớp (bank_transfer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "scenario_steps",
+          "status": "match",
+          "reason": "Cả hai ca đều sử dụng quy trình lừa đảo 'nhiệm vụ nhận hoa hồng' giống hệt nhau: từ việc dẫn dụ, tạo uy tín bằng đơn hàng nhỏ đến chặn rút tiền qua yêu cầu nạp thêm vốn.",
+          "evidence_a": "Nhắn tin mời làm nhiệm vụ hoa hồng cao tại nhà (mẫu 1, bước 1) -> Thực hiện đơn hàng nhỏ trả thưởng uy tín ban đầu (mẫu 1, bước 2) -> Yêu cầu nạp tiền mua gói VIP rồi khóa tài khoản (mẫu 1, bước 3)",
+          "evidence_b": "Mời làm nhiệm vụ tại nhà để nhận hoa hồng (mẫu 1, bước 1) -> Trả thưởng cho đơn nhỏ ban đầu (mẫu 1, bước 2) -> Đòi nạp tiền mở cấp nhiệm vụ cao rồi khóa rút (mẫu 1, bước 3)"
+        },
+        {
+          "field": "distinctive_markers",
+          "status": "partial_match",
+          "reason": "Cả hai đều sử dụng định danh 'DEMO-MARK-JOB', cho thấy sự liên kết trong bộ công cụ/kịch bản của đối tượng.",
+          "evidence_a": "DEMO-MARK-JOB, DEMO-MARK-JOB-BASE-0",
+          "evidence_b": "DEMO-MARK-JOB, DEMO-MARK-JOB-HARD_POSITIVE-0"
+        },
+        {
+          "field": "url_pattern",
+          "status": "partial_match",
+          "reason": "Cấu trúc tên miền đều tuân theo cùng một định dạng (demo-job-...), chỉ khác nhau ở biến hậu tố thể hiện các giai đoạn hoặc nhóm đích khác nhau.",
+          "evidence_a": "demo-job-base-0.example",
+          "evidence_b": "demo-job-hard_positive-0.example"
+        },
+        {
+          "field": "impersonated_organization",
+          "status": "match",
+          "reason": "Cả hai ca đều cùng mạo danh một thực thể là DEMO-JOB-ORG.",
+          "evidence_a": "DEMO-JOB-ORG",
+          "evidence_b": "DEMO-JOB-ORG"
+        }
+      ],
+      "counter_evidence": [
+        "Sự khác biệt về hậu tố kỹ thuật (base-0 so với hard_positive-0) cho thấy đây có thể là sự phân hóa đối tượng nạn nhân hoặc chia giai đoạn triển khai trong cùng một chiến dịch lớn.",
+        "Khác biệt ở trường: Phương thức tiếp cận: Khác nhau (social_chat vs sms)"
+      ],
+      "error_reason": null
+    },
+    {
+      "pair_id": "holdout_pair_04",
+      "pair_type": "hard_positive",
+      "label": "same_campaign",
+      "predicted": "same_campaign",
+      "baseline_predicted": "different_campaign",
+      "score": 0.7693,
+      "shared_indicators": false,
+      "field_results": [
+        {
+          "field": "attack_vector",
+          "status": "different",
+          "reason": "Phương thức tiếp cận: Khác nhau (social_chat vs sms)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "impersonated_role",
+          "status": "match",
+          "reason": "Vai trò mạo danh: Trùng khớp (recruiter)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_action",
+          "status": "match",
+          "reason": "Hành động yêu cầu: Trùng khớp (transfer_money)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_tool",
+          "status": "unknown",
+          "reason": "Công cụ yêu cầu sử dụng: Thiếu dữ liệu ở ít nhất một ca (không rõ vs không rõ)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "payment_channel",
+          "status": "match",
+          "reason": "Kênh chuyển tiền: Trùng khớp (bank_transfer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "scenario_steps",
+          "status": "match",
+          "reason": "Cả hai ca đều áp dụng cùng một kịch bản lừa đảo 'làm nhiệm vụ' với 3 bước: tiếp cận, trả thưởng nhỏ để tạo lòng tin và ép nạp tiền vào gói cao cấp để chiếm đoạt.",
+          "evidence_a": "Nhắn tin mời làm nhiệm vụ hoa hồng cao tại nhà (mẫu 1, bước 1); Thực hiện đơn hàng nhỏ trả thưởng uy tín ban đầu (mẫu 1, bước 2); Yêu cầu nạp tiền mua gói VIP rồi khóa tài khoản (mẫu 1, bước 3)",
+          "evidence_b": "Mời làm nhiệm vụ tại nhà để nhận hoa hồng (mẫu 3, bước 1); Trả thưởng cho đơn nhỏ ban đầu (mẫu 3, bước 2); Đòi nạp tiền mở cấp nhiệm vụ cao rồi khóa rút (mẫu 3, bước 3)"
+        },
+        {
+          "field": "distinctive_markers",
+          "status": "partial_match",
+          "reason": "Cả hai đều chứa marker 'DEMO-MARK-JOB', cho thấy sự liên kết kỹ thuật trong cách quản lý chiến dịch, mặc dù có biến thể định danh phụ khác nhau.",
+          "evidence_a": "DEMO-MARK-JOB, DEMO-MARK-JOB-BASE-0",
+          "evidence_b": "DEMO-MARK-JOB, DEMO-MARK-JOB-HARD_POSITIVE-2"
+        },
+        {
+          "field": "url_pattern",
+          "status": "partial_match",
+          "reason": "Cấu trúc tên miền đều tuân theo mẫu demo-job-*.example, cho thấy sự đồng nhất trong hạ tầng kỹ thuật của cùng một mạng lưới.",
+          "evidence_a": "demo-job-base-0.example",
+          "evidence_b": "demo-job-hard_positive-2.example"
+        },
+        {
+          "field": "impersonated_organization",
+          "status": "match",
+          "reason": "Cả hai ca đều giả mạo cùng một thực thể tổ chức là DEMO-JOB-ORG.",
+          "evidence_a": "DEMO-JOB-ORG",
+          "evidence_b": "DEMO-JOB-ORG"
+        }
+      ],
+      "counter_evidence": [
+        "Khác biệt ở trường: Phương thức tiếp cận: Khác nhau (social_chat vs sms)"
+      ],
+      "error_reason": null
+    },
+    {
+      "pair_id": "holdout_pair_05",
+      "pair_type": "hard_negative",
+      "label": "different_campaign",
+      "predicted": "different_campaign",
+      "baseline_predicted": "different_campaign",
+      "score": 0.1259,
+      "shared_indicators": false,
+      "field_results": [
+        {
+          "field": "attack_vector",
+          "status": "match",
+          "reason": "Phương thức tiếp cận: Trùng khớp (social_chat)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "impersonated_role",
+          "status": "match",
+          "reason": "Vai trò mạo danh: Trùng khớp (recruiter)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_action",
+          "status": "different",
+          "reason": "Hành động yêu cầu: Khác nhau (transfer_money vs verify_identity)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_tool",
+          "status": "unknown",
+          "reason": "Công cụ yêu cầu sử dụng: Thiếu dữ liệu ở ít nhất một ca (không rõ vs không rõ)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "payment_channel",
+          "status": "match",
+          "reason": "Kênh chuyển tiền: Trùng khớp (bank_transfer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "scenario_steps",
+          "status": "different",
+          "reason": "Hai ca sử dụng kịch bản khác biệt hoàn toàn: Ca A là kịch bản lừa đảo 'nhiệm vụ hoa hồng', Ca B sử dụng quy trình 'xác nhận hồ sơ'.",
+          "evidence_a": "Nhắn tin mời làm nhiệm vụ hoa hồng cao tại nhà",
+          "evidence_b": "Yêu cầu xác nhận hồ sơ bằng quy trình khác"
+        },
+        {
+          "field": "distinctive_markers",
+          "status": "different",
+          "reason": "Dấu hiệu nhận biết đặc thù không trùng khớp, thể hiện quy trình và nguồn gốc chiến dịch khác nhau.",
+          "evidence_a": "DEMO-MARK-JOB",
+          "evidence_b": "DEMO-MARK-OTHER-JOB-HARD_NEGATIVE-1"
+        },
+        {
+          "field": "url_pattern",
+          "status": "different",
+          "reason": "Tên miền giả mạo hoàn toàn khác biệt về cấu trúc và định danh dịch vụ.",
+          "evidence_a": "demo-job-base-0.example",
+          "evidence_b": "demo-job-hard_negative-1.example"
+        },
+        {
+          "field": "impersonated_organization",
+          "status": "different",
+          "reason": "Tên đơn vị mạo danh khác nhau, không có sự liên kết về đối tượng mục tiêu.",
+          "evidence_a": "DEMO-JOB-ORG",
+          "evidence_b": "DEMO-JOB-OTHER"
+        }
+      ],
+      "counter_evidence": [
+        "Cấu trúc kịch bản đối nghịch: Ca A đi theo mô hình 'nhiệm vụ-trả thưởng' trong khi Ca B đi theo mô hình 'hành chính-xác nhận'.",
+        "Không có điểm tương đồng về nhãn nhận dạng (markers) hay thương hiệu mạo danh.",
+        "Khác biệt ở trường: Hành động yêu cầu: Khác nhau (transfer_money vs verify_identity)",
+        "Khác biệt ở trường: Hai ca sử dụng kịch bản khác biệt hoàn toàn: Ca A là kịch bản lừa đảo 'nhiệm vụ hoa hồng', Ca B sử dụng quy trình 'xác nhận hồ sơ'.",
+        "Khác biệt ở trường: Dấu hiệu nhận biết đặc thù không trùng khớp, thể hiện quy trình và nguồn gốc chiến dịch khác nhau.",
+        "Khác biệt ở trường: Tên miền giả mạo hoàn toàn khác biệt về cấu trúc và định danh dịch vụ.",
+        "Khác biệt ở trường: Tên đơn vị mạo danh khác nhau, không có sự liên kết về đối tượng mục tiêu."
+      ],
+      "error_reason": null
+    },
+    {
+      "pair_id": "holdout_pair_06",
+      "pair_type": "hard_positive",
+      "label": "same_campaign",
+      "predicted": "same_campaign",
+      "baseline_predicted": "different_campaign",
+      "score": 0.7372,
+      "shared_indicators": false,
+      "field_results": [
+        {
+          "field": "attack_vector",
+          "status": "match",
+          "reason": "Phương thức tiếp cận: Trùng khớp (social_chat)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "impersonated_role",
+          "status": "match",
+          "reason": "Vai trò mạo danh: Trùng khớp (buyer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_action",
+          "status": "match",
+          "reason": "Hành động yêu cầu: Trùng khớp (release_goods)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_tool",
+          "status": "unknown",
+          "reason": "Công cụ yêu cầu sử dụng: Thiếu dữ liệu ở ít nhất một ca (không rõ vs không rõ)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "payment_channel",
+          "status": "match",
+          "reason": "Kênh chuyển tiền: Trùng khớp (bank_transfer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "scenario_steps",
+          "status": "match",
+          "reason": "Cả hai ca đều áp dụng cùng một kịch bản lừa đảo: sử dụng biên lai chuyển tiền giả để ép nạn nhân giao hàng hoặc hoàn tiền thừa.",
+          "evidence_a": "Gửi ảnh chụp màn hình biên lai chuyển tiền thành công giả (mẫu 1, bước 1); Hối thúc giao hàng hoặc chuyển trả lại số tiền thừa (mẫu 1, bước 2)",
+          "evidence_b": "Đưa ra biên nhận chuyển khoản dựng (mẫu 2, bước 1); Thúc giục bàn giao hàng hoặc hoàn lại tiền (mẫu 2, bước 2)"
+        },
+        {
+          "field": "distinctive_markers",
+          "status": "partial_match",
+          "reason": "Cả hai đều sử dụng cùng tiền tố mã đánh dấu (DEMO-MARK-REC), cho thấy khả năng cao cùng một nhóm đối tượng điều hành.",
+          "evidence_a": "DEMO-MARK-REC, DEMO-MARK-REC-BASE-0",
+          "evidence_b": "DEMO-MARK-REC, DEMO-MARK-REC-HARD_POSITIVE-1"
+        },
+        {
+          "field": "url_pattern",
+          "status": "different",
+          "reason": "Cấu trúc tên miền tuy tương đồng về định dạng nhưng sử dụng các biến thể kỹ thuật khác nhau cho từng chiến dịch.",
+          "evidence_a": "demo-rec-base-0.example",
+          "evidence_b": "demo-rec-hard_positive-1.example"
+        },
+        {
+          "field": "impersonated_organization",
+          "status": "match",
+          "reason": "Cả hai ca đều giả mạo cùng một đơn vị/thương hiệu.",
+          "evidence_a": "DEMO-REC-ORG",
+          "evidence_b": "DEMO-REC-ORG"
+        }
+      ],
+      "counter_evidence": [
+        "Việc thay đổi biến thể tên miền và mã hiệu (BASE-0 vs HARD_POSITIVE-1) cho thấy sự phân tách trong quản lý chiến dịch hoặc nâng cấp thủ thuật so với phiên bản cơ bản.",
+        "Khác biệt ở trường: Cấu trúc tên miền tuy tương đồng về định dạng nhưng sử dụng các biến thể kỹ thuật khác nhau cho từng chiến dịch."
+      ],
+      "error_reason": null
+    },
+    {
+      "pair_id": "holdout_pair_07",
+      "pair_type": "hard_negative",
+      "label": "different_campaign",
+      "predicted": "different_campaign",
+      "baseline_predicted": "different_campaign",
+      "score": 0.1272,
+      "shared_indicators": false,
+      "field_results": [
+        {
+          "field": "attack_vector",
+          "status": "match",
+          "reason": "Phương thức tiếp cận: Trùng khớp (social_chat)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "impersonated_role",
+          "status": "match",
+          "reason": "Vai trò mạo danh: Trùng khớp (buyer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_action",
+          "status": "different",
+          "reason": "Hành động yêu cầu: Khác nhau (release_goods vs verify_identity)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_tool",
+          "status": "unknown",
+          "reason": "Công cụ yêu cầu sử dụng: Thiếu dữ liệu ở ít nhất một ca (không rõ vs không rõ)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "payment_channel",
+          "status": "match",
+          "reason": "Kênh chuyển tiền: Trùng khớp (bank_transfer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "scenario_steps",
+          "status": "different",
+          "reason": "Hai ca sử dụng kịch bản hoàn toàn khác biệt: Ca A tập trung vào thủ thuật chuyển tiền giả, trong khi Ca B tập trung vào xác nhận hồ sơ trong chương trình khác.",
+          "evidence_a": "Gửi ảnh chụp màn hình biên lai chuyển tiền thành công giả (mẫu 1, bước 1); Hối thúc giao hàng hoặc chuyển trả lại số tiền thừa (mẫu 1, bước 2)",
+          "evidence_b": "Thông báo một chương trình khác; Yêu cầu xác nhận hồ sơ bằng quy trình khác"
+        },
+        {
+          "field": "distinctive_markers",
+          "status": "different",
+          "reason": "Các dấu hiệu định danh (markers) hoàn toàn khác nhau về cấu trúc và định dạng.",
+          "evidence_a": "DEMO-MARK-REC, DEMO-MARK-REC-BASE-0",
+          "evidence_b": "DEMO-MARK-OTHER-REC-HARD_NEGATIVE-0"
+        },
+        {
+          "field": "url_pattern",
+          "status": "different",
+          "reason": "Cấu trúc tên miền được sử dụng cho hai mục đích và chiến dịch hoàn toàn riêng biệt.",
+          "evidence_a": "demo-rec-base-0.example",
+          "evidence_b": "demo-rec-hard_negative-0.example"
+        },
+        {
+          "field": "impersonated_organization",
+          "status": "different",
+          "reason": "Hai ca mạo danh hai đơn vị/tổ chức có tên định danh khác nhau.",
+          "evidence_a": "DEMO-REC-ORG",
+          "evidence_b": "DEMO-REC-OTHER"
+        }
+      ],
+      "counter_evidence": [
+        "Các điểm nhận dạng (markers) hoàn toàn khác biệt giữa hai ca.",
+        "Tên đơn vị bị mạo danh là khác nhau, không có sự chồng lấn về thương hiệu.",
+        "Cấu trúc logic của kịch bản (scenario) không có điểm tương đồng.",
+        "Khác biệt ở trường: Hành động yêu cầu: Khác nhau (release_goods vs verify_identity)",
+        "Khác biệt ở trường: Hai ca sử dụng kịch bản hoàn toàn khác biệt: Ca A tập trung vào thủ thuật chuyển tiền giả, trong khi Ca B tập trung vào xác nhận hồ sơ trong chương trình khác.",
+        "Khác biệt ở trường: Các dấu hiệu định danh (markers) hoàn toàn khác nhau về cấu trúc và định dạng.",
+        "Khác biệt ở trường: Cấu trúc tên miền được sử dụng cho hai mục đích và chiến dịch hoàn toàn riêng biệt.",
+        "Khác biệt ở trường: Hai ca mạo danh hai đơn vị/tổ chức có tên định danh khác nhau."
+      ],
+      "error_reason": null
+    },
+    {
+      "pair_id": "holdout_pair_08",
+      "pair_type": "easy_negative",
+      "label": "different_campaign",
+      "predicted": "different_campaign",
+      "baseline_predicted": "different_campaign",
+      "score": 0.0707,
+      "shared_indicators": false,
+      "field_results": [
+        {
+          "field": "attack_vector",
+          "status": "different",
+          "reason": "Phương thức tiếp cận: Khác nhau (call vs social_chat)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "impersonated_role",
+          "status": "different",
+          "reason": "Vai trò mạo danh: Khác nhau (police_officer vs recruiter)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_action",
+          "status": "match",
+          "reason": "Hành động yêu cầu: Trùng khớp (transfer_money)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_tool",
+          "status": "unknown",
+          "reason": "Công cụ yêu cầu sử dụng: Thiếu dữ liệu ở ít nhất một ca (không rõ vs không rõ)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "payment_channel",
+          "status": "match",
+          "reason": "Kênh chuyển tiền: Trùng khớp (bank_transfer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "scenario_steps",
+          "status": "different",
+          "reason": "Hai ca sử dụng kịch bản hoàn toàn khác nhau: Ca A là mạo danh công an/án hình sự, còn Ca B là lừa đảo mô hình cộng tác viên (làm nhiệm vụ).",
+          "evidence_a": "Gọi điện thông báo liên quan vụ án rửa tiền",
+          "evidence_b": "Nhắn tin mời làm nhiệm vụ hoa hồng cao tại nhà"
+        },
+        {
+          "field": "distinctive_markers",
+          "status": "different",
+          "reason": "Các từ khóa đặc trưng không có sự trùng lặp về mục đích hoặc hành vi.",
+          "evidence_a": "DEMO-MARK-POL",
+          "evidence_b": "DEMO-MARK-JOB"
+        },
+        {
+          "field": "url_pattern",
+          "status": "different",
+          "reason": "Sử dụng cấu trúc tên miền giả mạo khác biệt, phản ánh hai chiến dịch vận hành riêng lẻ.",
+          "evidence_a": "demo-pol-base-0.example",
+          "evidence_b": "demo-pol-easy_negative-0.example"
+        },
+        {
+          "field": "impersonated_organization",
+          "status": "different",
+          "reason": "Đối tượng mạo danh ở hai ca là hai nhóm tổ chức khác nhau (một bên mạo danh lực lượng chức năng, một bên mạo danh đơn vị tuyển dụng).",
+          "evidence_a": "DEMO-POL-ORG",
+          "evidence_b": "DEMO-JOB-ORG"
+        }
+      ],
+      "counter_evidence": [
+        "Cấu trúc kịch bản đối nghịch: một ca đi theo hướng đe dọa cưỡng ép (cảnh sát), ca còn lại đi theo hướng dụ dỗ lợi nhuận (việc làm).",
+        "Kênh tiếp cận và đối tượng bị mạo danh hoàn toàn khác biệt, cho thấy sự tách biệt về mục tiêu vận hành.",
+        "Khác biệt ở trường: Phương thức tiếp cận: Khác nhau (call vs social_chat)",
+        "Khác biệt ở trường: Vai trò mạo danh: Khác nhau (police_officer vs recruiter)",
+        "Khác biệt ở trường: Hai ca sử dụng kịch bản hoàn toàn khác nhau: Ca A là mạo danh công an/án hình sự, còn Ca B là lừa đảo mô hình cộng tác viên (làm nhiệm vụ).",
+        "Khác biệt ở trường: Các từ khóa đặc trưng không có sự trùng lặp về mục đích hoặc hành vi.",
+        "Khác biệt ở trường: Sử dụng cấu trúc tên miền giả mạo khác biệt, phản ánh hai chiến dịch vận hành riêng lẻ.",
+        "Khác biệt ở trường: Đối tượng mạo danh ở hai ca là hai nhóm tổ chức khác nhau (một bên mạo danh lực lượng chức năng, một bên mạo danh đơn vị tuyển dụng)."
+      ],
+      "error_reason": null
+    },
+    {
+      "pair_id": "holdout_pair_09",
+      "pair_type": "easy_negative",
+      "label": "different_campaign",
+      "predicted": "different_campaign",
+      "baseline_predicted": "different_campaign",
+      "score": 0.0329,
+      "shared_indicators": false,
+      "field_results": [
+        {
+          "field": "attack_vector",
+          "status": "match",
+          "reason": "Phương thức tiếp cận: Trùng khớp (social_chat)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "impersonated_role",
+          "status": "different",
+          "reason": "Vai trò mạo danh: Khác nhau (recruiter vs buyer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_action",
+          "status": "different",
+          "reason": "Hành động yêu cầu: Khác nhau (transfer_money vs release_goods)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_tool",
+          "status": "unknown",
+          "reason": "Công cụ yêu cầu sử dụng: Thiếu dữ liệu ở ít nhất một ca (không rõ vs không rõ)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "payment_channel",
+          "status": "match",
+          "reason": "Kênh chuyển tiền: Trùng khớp (bank_transfer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "scenario_steps",
+          "status": "different",
+          "reason": "Ca A theo kịch bản tuyển dụng cộng tác viên làm nhiệm vụ ảo, trong khi Ca B theo kịch bản giả mạo giao dịch tài chính/chuyển khoản nhầm.",
+          "evidence_a": "Nhắn tin mời làm nhiệm vụ hoa hồng cao tại nhà",
+          "evidence_b": "Gửi ảnh chụp màn hình biên lai chuyển tiền thành công giả"
+        },
+        {
+          "field": "distinctive_markers",
+          "status": "different",
+          "reason": "Hai ca sử dụng các bộ mã đánh dấu (markers) hoàn toàn khác biệt, phản ánh hai loại hình hoạt động phi pháp riêng biệt.",
+          "evidence_a": "DEMO-MARK-JOB, DEMO-MARK-JOB-BASE-0",
+          "evidence_b": "DEMO-MARK-REC, DEMO-MARK-JOB-EASY_NEGATIVE-0"
+        },
+        {
+          "field": "url_pattern",
+          "status": "different",
+          "reason": "Các cấu trúc tên miền giả mạo khác nhau rõ rệt, phục vụ cho hai hệ thống lừa đảo riêng biệt.",
+          "evidence_a": "demo-job-base-0.example",
+          "evidence_b": "demo-job-easy_negative-0.example"
+        },
+        {
+          "field": "impersonated_organization",
+          "status": "different",
+          "reason": "Hai tổ chức bị mạo danh có tên gọi và định danh khác nhau hoàn toàn.",
+          "evidence_a": "DEMO-JOB-ORG",
+          "evidence_b": "DEMO-REC-ORG"
+        }
+      ],
+      "counter_evidence": [
+        "Cấu trúc kịch bản đối nghịch (tuyển dụng vs. giả danh giao dịch)",
+        "Các định danh kỹ thuật (URL, Markers) không có điểm chung hoặc sự kế thừa",
+        "Khác biệt ở trường: Vai trò mạo danh: Khác nhau (recruiter vs buyer)",
+        "Khác biệt ở trường: Hành động yêu cầu: Khác nhau (transfer_money vs release_goods)",
+        "Khác biệt ở trường: Ca A theo kịch bản tuyển dụng cộng tác viên làm nhiệm vụ ảo, trong khi Ca B theo kịch bản giả mạo giao dịch tài chính/chuyển khoản nhầm.",
+        "Khác biệt ở trường: Hai ca sử dụng các bộ mã đánh dấu (markers) hoàn toàn khác biệt, phản ánh hai loại hình hoạt động phi pháp riêng biệt.",
+        "Khác biệt ở trường: Các cấu trúc tên miền giả mạo khác nhau rõ rệt, phục vụ cho hai hệ thống lừa đảo riêng biệt.",
+        "Khác biệt ở trường: Hai tổ chức bị mạo danh có tên gọi và định danh khác nhau hoàn toàn."
+      ],
+      "error_reason": null
+    },
+    {
+      "pair_id": "holdout_pair_10",
+      "pair_type": "easy_negative",
+      "label": "different_campaign",
+      "predicted": "different_campaign",
+      "baseline_predicted": "different_campaign",
+      "score": 0.0036,
+      "shared_indicators": false,
+      "field_results": [
+        {
+          "field": "attack_vector",
+          "status": "different",
+          "reason": "Phương thức tiếp cận: Khác nhau (social_chat vs call)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "impersonated_role",
+          "status": "different",
+          "reason": "Vai trò mạo danh: Khác nhau (buyer vs police_officer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_action",
+          "status": "different",
+          "reason": "Hành động yêu cầu: Khác nhau (release_goods vs transfer_money)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "requested_tool",
+          "status": "unknown",
+          "reason": "Công cụ yêu cầu sử dụng: Thiếu dữ liệu ở ít nhất một ca (không rõ vs không rõ)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "payment_channel",
+          "status": "match",
+          "reason": "Kênh chuyển tiền: Trùng khớp (bank_transfer)",
+          "evidence_a": null,
+          "evidence_b": null
+        },
+        {
+          "field": "scenario_steps",
+          "status": "different",
+          "reason": "Hai ca sử dụng kịch bản lừa đảo hoàn toàn khác nhau: Ca A tập trung vào thủ đoạn chuyển nhầm tiền/biên lai giả để hối thúc nạn nhân, trong khi Ca B áp dụng kịch bản giả danh cơ quan điều tra đe dọa.",
+          "evidence_a": "Gửi ảnh chụp màn hình biên lai chuyển tiền thành công giả",
+          "evidence_b": "Gọi điện thông báo liên quan vụ án rửa tiền"
+        },
+        {
+          "field": "distinctive_markers",
+          "status": "different",
+          "reason": "Dấu hiệu nhận biết và từ khóa mã hóa không có sự trùng lặp giữa hai ca, cho thấy bộ định danh riêng biệt.",
+          "evidence_a": "DEMO-MARK-REC",
+          "evidence_b": "DEMO-MARK-POL"
+        },
+        {
+          "field": "url_pattern",
+          "status": "different",
+          "reason": "Cấu trúc tên miền được sử dụng khác biệt hoàn toàn (demo-rec-base-0.example so với demo-rec-easy_negative-0.example).",
+          "evidence_a": "demo-rec-base-0.example",
+          "evidence_b": "demo-rec-easy_negative-0.example"
+        },
+        {
+          "field": "impersonated_organization",
+          "status": "different",
+          "reason": "Hai ca mạo danh hai thực thể tổ chức khác nhau (REC so với POL).",
+          "evidence_a": "DEMO-REC-ORG",
+          "evidence_b": "DEMO-POL-ORG"
+        }
+      ],
+      "counter_evidence": [
+        "Kịch bản lừa đảo của Ca A tập trung vào thương mại/giao dịch tài chính, trong khi Ca B là kịch bản giả danh công quyền.",
+        "Các dấu hiệu nhận biết (markers) và tổ chức mạo danh hoàn toàn tách biệt, không có điểm chung về kỹ thuật hay định danh.",
+        "Khác biệt ở trường: Phương thức tiếp cận: Khác nhau (social_chat vs call)",
+        "Khác biệt ở trường: Vai trò mạo danh: Khác nhau (buyer vs police_officer)",
+        "Khác biệt ở trường: Hành động yêu cầu: Khác nhau (release_goods vs transfer_money)",
+        "Khác biệt ở trường: Hai ca sử dụng kịch bản lừa đảo hoàn toàn khác nhau: Ca A tập trung vào thủ đoạn chuyển nhầm tiền/biên lai giả để hối thúc nạn nhân, trong khi Ca B áp dụng kịch bản giả danh cơ quan điều tra đe dọa.",
+        "Khác biệt ở trường: Dấu hiệu nhận biết và từ khóa mã hóa không có sự trùng lặp giữa hai ca, cho thấy bộ định danh riêng biệt.",
+        "Khác biệt ở trường: Cấu trúc tên miền được sử dụng khác biệt hoàn toàn (demo-rec-base-0.example so với demo-rec-easy_negative-0.example).",
+        "Khác biệt ở trường: Hai ca mạo danh hai thực thể tổ chức khác nhau (REC so với POL)."
+      ],
+      "error_reason": null
+    }
+  ]
 }

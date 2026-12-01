@@ -1,15 +1,14 @@
-# Báo Cáo Khoảng Trống Nhận Diện (Gap Report)
+# Gap report — matching synthetic
 
-> Báo cáo tự động từ `pnpm gap:report` ghi nhận các biến thể giả lập (simulator variants) vượt qua bộ lọc matching.
+Nhãn do nhóm tự gán, không đại diện thực tế.
 
-## 1. Tổng quan
-- Phiên bản matching: `matching_config_v1`
-- Bộ kịch bản kiểm thử: `sim_scenarios_v1`
-- Số biến thể kiểm tra: 15
-- Tỷ lệ phát hiện liên kết: 86.7%
+Chạy lúc: 2026-12-01T02:36:32.948Z; dataset synthetic-v2; holdout n=10; uncertain loại=0; t_suspect=0.65.
 
-## 2. Các ca hard_positive bị bỏ sót (False Negatives)
-- Biến thể dùng từ đồng nghĩa hoàn toàn trong `scenario_steps` và thay đổi `attack_vector` từ gọi điện sang mạng xã hội.
+Ma trận: TP 4, FP 0, FN 0, TN 6.
+Baseline chỉ khớp định danh: TP 0, FP 0, FN 4, TN 6.
 
-## 3. Kiến nghị tinh chỉnh trọng số
-- Tăng trọng số `distinctive_markers` và nâng cấp bộ từ điển chuẩn hóa ngữ cảnh.
+Đây là so sánh cặp qua bước matching thực; chưa đo retrieval K. Cặp được sinh synthetic và nhãn từ campaign lineage, chưa có người gán nhãn độc lập.
+
+## Ca sai
+
+- Không có ca sai trong lần chạy này.
