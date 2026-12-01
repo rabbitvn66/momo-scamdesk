@@ -6,6 +6,11 @@ import { PRECHECK_SAMPLES } from "@/lib/precheck/samples";
 import type { PrecheckInput, PrecheckResult } from "@/lib/precheck/types";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 
+type PrecheckApiResult = PrecheckResult & {
+  explanation_vi?: string;
+  degraded?: boolean;
+};
+
 function formatVnd(amount: number): string {
   return new Intl.NumberFormat("vi-VN").format(amount) + " VND";
 }
@@ -42,7 +47,7 @@ export function PrecheckClient() {
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [result, setResult] = useState<PrecheckResult | null>(null);
+  const [result, setResult] = useState<PrecheckApiResult | null>(null);
 
   const [countdown, setCountdown] = useState<number>(0);
   const [secondConfirmOpen, setSecondConfirmOpen] = useState(false);
@@ -288,6 +293,22 @@ export function PrecheckClient() {
             Nhãn: <code>illustrative</code> ({result.config_version}) — Ngưỡng và trọng số mang tính
             minh họa, không phải cam kết độ chính xác hay ngăn chặn lừa đảo.
           </p>
+
+          {result.explanation_vi && (
+            <div className="rounded-xl border border-primary-100 bg-primary-50 p-3.5 text-sm leading-6 text-plum-900">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-primary">
+                  Giải thích rủi ro
+                </span>
+                {result.degraded && (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">
+                    Chế độ dự phòng (mẫu)
+                  </span>
+                )}
+              </div>
+              <p className="mt-1">{result.explanation_vi}</p>
+            </div>
+          )}
 
           {!result.intel_available && (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">

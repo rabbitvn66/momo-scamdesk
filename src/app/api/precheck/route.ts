@@ -3,6 +3,7 @@ import { checkRateLimit, hashIp } from "@/lib/ratelimit";
 import { createErrorResponse, createRateLimitResponse } from "@/lib/http/errors";
 import { PrecheckInputSchema } from "@/lib/precheck/types";
 import { scorePrecheck } from "@/lib/precheck/score";
+import { explainPrecheck } from "@/lib/precheck/explain";
 import { lookupConfirmedRecipient } from "@/lib/db/queries/precheck";
 
 function getClientIp(req: NextRequest): string {
@@ -17,7 +18,8 @@ function getClientIp(req: NextRequest): string {
 }
 
 export async function POST(req: NextRequest) {
-  const ipHash = hashIp(getClientIp(req));
+  const clientIp = getClientIp(req);
+  const ipHash = hashIp(clientIp);
   const rateLimit = await checkRateLimit(`precheck:${ipHash}`);
 
   if (!rateLimit.allowed) {
@@ -44,7 +46,8 @@ export async function POST(req: NextRequest) {
   }
 
   const intel = await lookupConfirmedRecipient(parsed.data.recipient);
-  const result = scorePrecheck(parsed.data, intel);
+  const baseResult = scorePrecheck(parsed.data, intel);
+  const result = await explainPrecheck(parsed.data, baseResult, { ip: clientIp });
 
   return NextResponse.json(result, { status: 200 });
 }

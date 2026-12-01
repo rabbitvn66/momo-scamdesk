@@ -15,6 +15,7 @@ import { DIGITS_PROMPT_V1, PROMPT_VERSION as DIGITS_VERSION } from "./prompts/di
 import { PACKAGE_PROMPT_V1, PROMPT_VERSION as PACKAGE_VERSION_V1 } from "./prompts/package.v1";
 import { PACKAGE_PROMPT_V2, PROMPT_VERSION as PACKAGE_VERSION_V2 } from "./prompts/package.v2";
 import { PERSONA_PROMPT_V1, PROMPT_VERSION as PERSONA_VERSION } from "./prompts/persona.v1";
+import { PRECHECK_SYSTEM_PROMPT, PRECHECK_PROMPT_VERSION } from "./prompts/precheck.v1";
 
 /**
  * @file adapter.ts
@@ -106,6 +107,10 @@ export class DefaultPromptRegistry implements PromptRegistry {
     this.registry.set(PERSONA_PROMPT_V1.trim(), {
       prompt_version: PERSONA_VERSION,
       taskType: "persona",
+    });
+    this.registry.set(PRECHECK_SYSTEM_PROMPT.trim(), {
+      prompt_version: PRECHECK_PROMPT_VERSION,
+      taskType: "precheck",
     });
   }
 
