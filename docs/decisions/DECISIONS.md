@@ -48,3 +48,5 @@
 - **D23 (01/12/2026):** Thêm module cảnh báo bảo mật hệ thống (W17): một bảng `security_alerts` (ngoại lệ có chủ đích của D10), luật minh họa (`SECURITY_RULES_V1`), AI chỉ ghi chú theo yêu cầu analyst từ số liệu tổng hợp; không tự chặn; chỉ phạm vi ScamDesk demo.
 
 - **D24 (01/12/2026):** Precheck kiểm tra liên kết bằng heuristic xác định (`url-check.ts`), không truy cập mạng, không danh sách thương hiệu; trần `+40`; khớp domain đã xác nhận (`lookup_eligible = true`) ép `high`; hạn chế: heuristic dễ bị né, chưa đánh giá độ chính xác, thiếu public-suffix list nên chỉ khớp chính xác hoặc tên miền con của domain đã xác nhận.
+
+- **D26 (01/12/2026):** Cổng báo cáo sự cố bảo mật công khai tối giản (`/security-report`): bảng `security_reports` (ngoại lệ D10 lần hai), AI không đọc nội dung công khai, chặn bí mật, honeypot, rate limit chặt (3/giờ/IP băm), trần backlog (300 toàn hệ thống / 5 theo IP), lưu 30 ngày; chỉ phạm vi ScamDesk demo.

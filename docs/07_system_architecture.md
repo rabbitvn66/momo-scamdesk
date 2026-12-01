@@ -173,3 +173,10 @@ Khi cập nhật kiến trúc, giữ nguyên nguyên tắc: Route Handler mỏng
 - `POST /api/security/alerts/[id]/note` — tạo ghi chú AI theo yêu cầu (lưu vào `ai_note`).
 
 - `POST /api/precheck` trả thêm `url_findings: [{ host_defanged, signals }]` (không trả URL gốc).
+
+### Cổng báo cáo sự cố bảo mật (D26)
+
+- `/security-report` — trang công khai gửi báo cáo sự cố bảo mật ScamDesk demo.
+- `POST /api/security/reports` — tiếp nhận báo cáo công khai; `GET /api/security/reports` — danh sách cho analyst.
+- `GET/PATCH /api/security/reports/[id]` — xem chi tiết và cập nhật trạng thái cho analyst.
+- `/analyst/security/reports` — giao diện hàng đợi báo cáo sự cố cho staff.

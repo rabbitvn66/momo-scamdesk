@@ -134,3 +134,9 @@ Precheck đầy đủ, Radar crawler, backtest quy tắc, dashboard metric, merc
 - [ ] Không tự chặn IP, không khóa tài khoản, không gửi ra ngoài; `typecheck`, `lint`, `test`, `build` qua.
 
 - [ ] (W16-URL) `/precheck` hỗ trợ ô liên kết tùy chọn và tự trích xuất tối đa 3 URL trong lời nhắn; phân tích xác định không truy cập mạng; hiển thị host dạng defang; trần `+40` cho tín hiệu kỹ thuật URL; khớp domain đã xác nhận ép `high`; `precheck.v2` giải thích từ mã tín hiệu.
+
+## 9. Cổng báo cáo sự cố bảo mật & Threat Model (W18 / D26)
+
+- [ ] `/security-report` công khai, không gọi LLM, có honeypot, chặn nội dung giống bí mật (422), rate limit 3/giờ/IP băm, trần backlog.
+- [ ] `/analyst/security/reports` hiển thị mô tả dạng văn bản thuần (không `dangerouslySetInnerHTML`, không link bấm được), cập nhật trạng thái có audit.
+- [ ] `docs/14_threat_model.md` hoàn chỉnh theo code thật.

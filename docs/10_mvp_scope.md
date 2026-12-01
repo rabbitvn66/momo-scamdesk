@@ -113,3 +113,5 @@ Quyết định cần chốt sớm vì ảnh hưởng nhiều việc: schema Tac
 > **Cập nhật 01/12/2026 (D20):** Bổ sung **W16 — Transfer Precheck-lite** (màn chuyển tiền mô phỏng `/precheck`, chấm điểm bằng code, AI chỉ giải thích qua adapter, mức cao/vừa chuyển staff duyệt). Phần còn lại của Precheck đầy đủ vẫn bị cắt.
 
 > **Cập nhật 01/12/2026 (D23):** Bổ sung **W17 — Module phát hiện tấn công vào hệ thống & hàng đợi bảo mật** (`/analyst/security`, `security_alerts`, thu sự kiện bảo mật, luật minh họa, ghi chú AI theo yêu cầu).
+
+> **Cập nhật 01/12/2026 (D26):** Bổ sung **W18 — Cổng báo cáo sự cố bảo mật công khai tối giản** (`/security-report`, `security_reports`, `/analyst/security/reports`) và `docs/14_threat_model.md`.
