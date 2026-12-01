@@ -67,3 +67,26 @@ test("@mock reporter degraded review supports labeled manual input on mobile", a
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
+
+test("health và trang hệ thống backend thật (opt-in)", async ({ page }, testInfo) => {
+  test.skip(process.env.E2E_WITH_DB !== "1", "Bật E2E_WITH_DB=1 để kiểm tra vận hành thật.");
+  test.setTimeout(90000);
+  const health = await page.request.get("/api/health");
+  expect(health.status()).toBe(200);
+  expect(Object.keys(await health.json()).sort()).toEqual(["checked_at", "status"]);
+  expect(health.headers()["cache-control"]).toContain("no-store");
+  expect((await page.request.get("/api/health/details")).status()).toBe(401);
+  const login = await page.request.post("/api/auth/login", { data: {
+    email: process.env.ANALYST_DEMO_EMAIL, password: process.env.ANALYST_DEMO_PASSWORD,
+  } });
+  expect(login.status()).toBe(200);
+  const details = await page.request.get("/api/health/details");
+  expect(details.status()).toBe(200);
+  const body: { checks: Array<{ code: string; ok: boolean }> } = await details.json();
+  expect(body.checks.find((check) => check.code === "DB_CONNECTION")?.ok).toBe(true);
+  console.info("Health checks chưa đạt:", body.checks.filter((check) => !check.ok).map((check) => check.code));
+  await page.goto("/analyst/system");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Hệ thống");
+  await expect(page.getByText("DB_CONNECTION", { exact: false })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("analyst-system.png"), fullPage: true });
+});

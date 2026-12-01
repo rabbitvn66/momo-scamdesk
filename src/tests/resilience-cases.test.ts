@@ -68,6 +68,18 @@ describe("report failure recovery", () => {
     expect(insertCase).not.toHaveBeenCalled();
   });
 
+  it("finishes recovery if cancellation occurs after persistence", async () => {
+    const controller = new AbortController();
+    vi.mocked(processCase).mockImplementation(async () => {
+      controller.abort();
+      throw new DOMException("DEMO cancelled", "AbortError");
+    });
+    const response = await POST(request(controller.signal));
+    expect(response.status).toBe(201);
+    expect(updateCaseStatusDegraded).toHaveBeenCalledWith("DEMO-case");
+    expect(await response.json()).toMatchObject({ status: "degraded" });
+  });
+
   it("does not expose a database insert error", async () => {
     vi.mocked(insertCase).mockRejectedValue(new Error("DEMO-private"));
     const response = await POST(request());
