@@ -206,3 +206,7 @@ practice_sessions(id UUID PK, campaign_id TEXT, turns JSONB, summary JSONB NULL,
 - `POST /api/cases` hiện chưa insert vào `cases`; do đó các bảng/schema đã khai báo không đồng nghĩa luồng nghiệp vụ đã persistence. Việc bổ sung bảng không thay thế việc hoàn thiện query và API.
 
 > **Cập nhật 01/12/2026 (D21):** Quy tắc `lookup_eligible` đã được hiện thực qua `evaluateIndicatorEligibility` (`src/lib/indicators/eligibility.ts`) và `POST /api/cases/[id]/indicators` (yêu cầu `outcome = 'confirmed_scam'`, `confirmed_by IS NOT NULL`, `needs_confirmation = false`, và >= 2 ca phân biệt không phải `sim`; tự động thu hồi khi đổi `outcome` khỏi `confirmed_scam`).
+
+### Bảng 13: `security_alerts` (Ngoại lệ D10 theo D23)
+
+Lưu cảnh báo bảo mật hệ thống tổng hợp theo cửa sổ thời gian và `dedupe_key` (`rule_code:ip12:bucket`), bật RLS, CHECK `severity` (`low|medium|high`) và `status` (`open|acknowledged|closed`), index `(status, severity, last_seen_at)`. Không lưu chuỗi thô do người dùng nhập.

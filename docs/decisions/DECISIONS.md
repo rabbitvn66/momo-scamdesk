@@ -44,3 +44,5 @@
 - **D21 (01/12/2026):** Định nghĩa duy nhất "chỉ báo đã xác nhận" = `entities.lookup_eligible = true` (dùng chung cho Precheck và Lookup-lite, bỏ điều kiện `cases.outcome` khỏi truy vấn Precheck). Quy tắc đủ điều kiện: ca có `outcome = 'confirmed_scam'` + analyst thao tác tường minh đưa vào danh sách tra cứu kèm lý do + cùng `(type, value_normalized)` xuất hiện ở >= 2 ca phân biệt (loại `sim`). Ngoại lệ có nhãn: entity của ca seed synthetic giữ `lookup_eligible = true` sẵn để phục vụ demo. Hạn chế: reporter ẩn danh nên 2 ca trùng chưa chứng minh được báo cáo độc lập; analyst là chốt chặn cuối.
 
 - **D22 (01/12/2026):** Baseline bảo mật: throttle đăng nhập theo IP băm (không khóa tài khoản), vá open redirect, header bảo mật, ưu tiên header IP của nền tảng, audit đăng nhập; giới hạn đã biết: kẻ có nhiều IP vượt được throttle, CSP chưa chặn script vì Next.js cần inline.
+
+- **D23 (01/12/2026):** Thêm module cảnh báo bảo mật hệ thống (W17): một bảng `security_alerts` (ngoại lệ có chủ đích của D10), luật minh họa (`SECURITY_RULES_V1`), AI chỉ ghi chú theo yêu cầu analyst từ số liệu tổng hợp; không tự chặn; chỉ phạm vi ScamDesk demo.

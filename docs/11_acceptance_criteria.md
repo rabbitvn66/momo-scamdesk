@@ -125,3 +125,10 @@ Precheck đầy đủ, Radar crawler, backtest quy tắc, dashboard metric, merc
 - [ ] (S3) `next.config.ts` tắt `X-Powered-By`, bật security headers (`nosniff`, `DENY`, `HSTS`, `COOP`, `CSP` an toàn) và `no-store` cho `/analyst/*`, `/api/auth/*`.
 - [ ] (S4) `extractClientIp` ưu tiên `x-vercel-forwarded-for` -> `x-real-ip` -> `x-forwarded-for[0]` có kiểm tra IPv4/IPv6.
 - [ ] (S5) Audit `sec_login_success` / `sec_login_failed` / `sec_login_throttled` (chỉ `ip_hash_prefix` và `reason_code`), chẩn đoán biến môi trường thiếu trong log server.
+
+## 8. Hàng đợi bảo mật hệ thống (W17 / D23)
+
+- [ ] Thu sự kiện bảo mật (`sec_login_*`, `sec_rate_limited`, `sec_upload_rejected`, `sec_injection_suspected`, `sec_unauthorized_access`, `sec_indicator_probe`) không lưu dữ liệu thô, có trần 50 sự kiện/10 phút/IP+code.
+- [ ] Luật phát hiện minh họa (`SECURITY_RULES_V1`) gom theo `dedupe_key`, leo thang mức, không tự mở lại ca `closed` trong cùng bucket.
+- [ ] Trang `/analyst/security` hiển thị danh sách, bộ lọc, playbook nội bộ, nút tạo ghi chú AI theo yêu cầu (không gọi LLM tự động), cập nhật trạng thái có audit.
+- [ ] Không tự chặn IP, không khóa tài khoản, không gửi ra ngoài; `typecheck`, `lint`, `test`, `build` qua.

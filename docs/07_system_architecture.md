@@ -164,3 +164,10 @@ Mọi route ghi audit event cho hành động quan trọng và áp rate limit ch
 | Evaluation | Script + file kết quả | `eval-run.ts` và `gap-report.ts` còn stub; không có bằng chứng ghi `eval_runs` vào DB |
 
 Khi cập nhật kiến trúc, giữ nguyên nguyên tắc: Route Handler mỏng; logic nghiệp vụ ở `src/lib/*`; truy cập DB trong `src/lib/db/**`; AI chỉ gọi qua adapter; không thêm dịch vụ hạ tầng nếu MVP chưa chứng minh cần thiết.
+
+### Endpoint hàng đợi bảo mật (D23)
+
+- `GET /api/security/alerts` — danh sách cảnh báo bảo mật (chỉ analyst).
+- `GET /api/security/alerts/[id]` — chi tiết cảnh báo + playbook checklist.
+- `PATCH /api/security/alerts/[id]` — cập nhật trạng thái (`acknowledge`, `close`, `reopen`) có audit.
+- `POST /api/security/alerts/[id]/note` — tạo ghi chú AI theo yêu cầu (lưu vào `ai_note`).
