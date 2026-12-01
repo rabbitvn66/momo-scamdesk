@@ -11,11 +11,14 @@ const localSessionSecret = process.env.SESSION_SECRET || randomBytes(32).toStrin
 
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  // Smoke dùng chung DB/quota AI: chạy tuần tự để tránh tranh chấp và cold start.
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  workers: 1,
   reporter: "html",
+  // Luồng thật có truy vấn Supabase tuần tự và cold start của Next dev.
+  expect: { timeout: 30000 },
   use: {
     baseURL,
     // Luồng đăng nhập điền bí mật: không lưu chúng trong trace.
@@ -35,7 +38,7 @@ export default defineConfig({
     : {
         command: "npm run dev -- --hostname 127.0.0.1",
         url: baseURL,
-        reuseExistingServer: false,
+        reuseExistingServer: Boolean(process.env.SESSION_SECRET) && !process.env.CI,
         env: { SESSION_SECRET: localSessionSecret },
         timeout: 120000,
       },
