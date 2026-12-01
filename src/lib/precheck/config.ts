@@ -1,5 +1,5 @@
 export const PRECHECK_CONFIG_V1 = {
-  config_version: "precheck_config_v1",
+  config_version: "precheck_config_v2",
   illustrative: true as const,
   thresholds: {
     medium: 30,
@@ -14,5 +14,17 @@ export const PRECHECK_CONFIG_V1 = {
     guided_by_third_party: 25,
     suspicious_memo_group: 20,
     suspicious_memo_max: 35,
+  },
+  url_weights: {
+    url_ip_host: 20,
+    url_punycode: 20,
+    url_userinfo: 20,
+    url_many_hyphens: 10,
+    url_deep_subdomain: 10,
+    url_shortener: 15,
+    url_not_https: 10,
+    url_nonstandard_port: 5,
+    url_technical_cap: 40,
+    url_confirmed_indicator: 100,
   },
 } as const;

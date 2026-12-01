@@ -1,4 +1,5 @@
 import { PRECHECK_CONFIG_V1 } from "./config";
+import { defang, type UrlFinding } from "./url-check";
 import type {
   PrecheckFrictionItem,
   PrecheckInput,
@@ -7,6 +8,17 @@ import type {
   PrecheckSignal,
   RiskLevel,
 } from "./types";
+
+const URL_SIGNAL_REASONS: Record<string, string> = {
+  url_ip_host: "Liên kết sử dụng địa chỉ IP trực tiếp thay vì tên miền.",
+  url_punycode: "Tên miền liên kết sử dụng mã hóa ký tự quốc tế (punycode).",
+  url_userinfo: "Liên kết chứa thông tin đăng nhập (dạng user@host) dễ gây nhầm lẫn tên miền.",
+  url_many_hyphens: "Tên miền liên kết chứa nhiều dấu gạch ngang bất thường.",
+  url_deep_subdomain: "Tên miền liên kết có nhiều tầng tên miền phụ bất thường.",
+  url_shortener: "Liên kết sử dụng dịch vụ rút gọn URL.",
+  url_not_https: "Liên kết sử dụng giao thức HTTP không mã hóa.",
+  url_nonstandard_port: "Liên kết sử dụng cổng kết nối không chuẩn.",
+};
 
 const MEMO_KEYWORD_REGEX =
   /(?:\botp\b|ma\s*xac\s*minh|xac\s*minh|nhiem\s*vu|nap\s*tien|tai\s*khoan\s*tam\s*giu|doi\s*soat|dieu\s*tra|hoa\s*hong|bao\s*mat\s*tai\s*khoan|nang\s*cap\s*tai\s*khoan|mo\s*khoa)/i;
@@ -80,9 +92,11 @@ export function buildFriction(level: RiskLevel): PrecheckFrictionItem[] {
 
 export function scorePrecheck(
   input: PrecheckInput,
-  intel: PrecheckIntelResult
+  intel: PrecheckIntelResult,
+  urlFindings: readonly UrlFinding[] = [],
+  urlIntel?: PrecheckIntelResult
 ): PrecheckResult {
-  const { weights } = PRECHECK_CONFIG_V1;
+  const { weights, url_weights } = PRECHECK_CONFIG_V1;
   const signals: PrecheckSignal[] = [];
   let score = 0;
   let forcedHigh = false;
@@ -165,7 +179,45 @@ export function scorePrecheck(
     }
   }
 
+  if (urlIntel?.available && urlIntel.matched) {
+    forcedHigh = true;
+    score += url_weights.url_confirmed_indicator;
+    signals.push({
+      code: "url_confirmed_indicator",
+      points: url_weights.url_confirmed_indicator,
+      reason_vi:
+        "Tên miền liên kết trùng khớp với chỉ báo đã được chuyên viên xác nhận trong hệ thống.",
+    });
+  }
+
+  if (urlFindings.length > 0) {
+    const seenUrlSignals = new Set<string>();
+    let urlTechScore = 0;
+    for (const finding of urlFindings) {
+      for (const sig of finding.signals) {
+        if (seenUrlSignals.has(sig)) continue;
+        seenUrlSignals.add(sig);
+        const pts =
+          (url_weights[sig as keyof typeof url_weights] as number | undefined) ?? 0;
+        if (pts <= 0) continue;
+        const remaining = Math.max(0, url_weights.url_technical_cap - urlTechScore);
+        const added = Math.min(pts, remaining);
+        if (added > 0) {
+          urlTechScore += added;
+          score += added;
+          signals.push({
+            code: sig,
+            points: added,
+            reason_vi:
+              URL_SIGNAL_REASONS[sig] ?? "Liên kết có dấu hiệu kỹ thuật cần lưu ý.",
+          });
+        }
+      }
+    }
+  }
+
   const level: RiskLevel = forcedHigh ? "high" : levelFromScore(score);
+  const intelAvailable = intel.available && (urlIntel ? urlIntel.available : true);
 
   return {
     level,
@@ -173,9 +225,19 @@ export function scorePrecheck(
     signals,
     config_version: PRECHECK_CONFIG_V1.config_version,
     illustrative: PRECHECK_CONFIG_V1.illustrative,
-    intel_available: intel.available,
+    intel_available: intelAvailable,
     ...(intel.matched && intel.scenario_family
       ? { matched_scenario_family: intel.scenario_family }
+      : urlIntel?.matched && urlIntel.scenario_family
+        ? { matched_scenario_family: urlIntel.scenario_family }
+        : {}),
+    ...(urlFindings.length > 0
+      ? {
+          url_findings: urlFindings.map((f) => ({
+            host_defanged: defang(f.host),
+            signals: f.signals,
+          })),
+        }
       : {}),
     friction: buildFriction(level),
   };
