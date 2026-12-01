@@ -107,6 +107,7 @@ export default function AnalystQueuePage() {
           <p className="mt-2 text-sm text-ink-600">Ưu tiên điều tra và theo dõi các báo cáo mô phỏng.</p>
         </div>
         <Link href="/analyst/security" className={secondaryButton}>Bảo mật</Link>
+        <Link href="/analyst/system" className={secondaryButton}>Hệ thống</Link>
         <Link href="/analyst/audit" className={secondaryButton}>Nhật ký kiểm toán</Link>
       </header>
       <section aria-label="Bộ lọc hàng đợi" className="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
