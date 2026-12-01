@@ -132,3 +132,5 @@ Precheck đầy đủ, Radar crawler, backtest quy tắc, dashboard metric, merc
 - [ ] Luật phát hiện minh họa (`SECURITY_RULES_V1`) gom theo `dedupe_key`, leo thang mức, không tự mở lại ca `closed` trong cùng bucket.
 - [ ] Trang `/analyst/security` hiển thị danh sách, bộ lọc, playbook nội bộ, nút tạo ghi chú AI theo yêu cầu (không gọi LLM tự động), cập nhật trạng thái có audit.
 - [ ] Không tự chặn IP, không khóa tài khoản, không gửi ra ngoài; `typecheck`, `lint`, `test`, `build` qua.
+
+- [ ] (W16-URL) `/precheck` hỗ trợ ô liên kết tùy chọn và tự trích xuất tối đa 3 URL trong lời nhắn; phân tích xác định không truy cập mạng; hiển thị host dạng defang; trần `+40` cho tín hiệu kỹ thuật URL; khớp domain đã xác nhận ép `high`; `precheck.v2` giải thích từ mã tín hiệu.

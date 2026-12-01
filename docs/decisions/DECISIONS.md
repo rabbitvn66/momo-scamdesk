@@ -46,3 +46,5 @@
 - **D22 (01/12/2026):** Baseline bảo mật: throttle đăng nhập theo IP băm (không khóa tài khoản), vá open redirect, header bảo mật, ưu tiên header IP của nền tảng, audit đăng nhập; giới hạn đã biết: kẻ có nhiều IP vượt được throttle, CSP chưa chặn script vì Next.js cần inline.
 
 - **D23 (01/12/2026):** Thêm module cảnh báo bảo mật hệ thống (W17): một bảng `security_alerts` (ngoại lệ có chủ đích của D10), luật minh họa (`SECURITY_RULES_V1`), AI chỉ ghi chú theo yêu cầu analyst từ số liệu tổng hợp; không tự chặn; chỉ phạm vi ScamDesk demo.
+
+- **D24 (01/12/2026):** Precheck kiểm tra liên kết bằng heuristic xác định (`url-check.ts`), không truy cập mạng, không danh sách thương hiệu; trần `+40`; khớp domain đã xác nhận (`lookup_eligible = true`) ép `high`; hạn chế: heuristic dễ bị né, chưa đánh giá độ chính xác, thiếu public-suffix list nên chỉ khớp chính xác hoặc tên miền con của domain đã xác nhận.

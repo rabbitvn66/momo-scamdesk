@@ -171,3 +171,5 @@ Khi cập nhật kiến trúc, giữ nguyên nguyên tắc: Route Handler mỏng
 - `GET /api/security/alerts/[id]` — chi tiết cảnh báo + playbook checklist.
 - `PATCH /api/security/alerts/[id]` — cập nhật trạng thái (`acknowledge`, `close`, `reopen`) có audit.
 - `POST /api/security/alerts/[id]/note` — tạo ghi chú AI theo yêu cầu (lưu vào `ai_note`).
+
+- `POST /api/precheck` trả thêm `url_findings: [{ host_defanged, signals }]` (không trả URL gốc).
