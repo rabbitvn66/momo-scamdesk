@@ -14,6 +14,7 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 const siteLinks = [
+  { href: "/", label: "Trang chủ" },
   { href: "/report", label: "Báo cáo" },
   { href: "/precheck", label: "Mô phỏng chuyển tiền" },
   { href: "/alerts", label: "Cảnh báo lừa đảo" },
