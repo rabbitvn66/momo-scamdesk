@@ -122,6 +122,7 @@ export function LookupPanel() {
           className="space-y-2 rounded-xl border border-line bg-surface p-4"
         >
           <p className="font-semibold">{RESULT_LABELS[result.result]}</p>
+          {result.defanged_host && <p className="break-all">Tên miền: {result.defanged_host}</p>}
           {result.error && <p>{result.error.message}</p>}
         </div>
       )}

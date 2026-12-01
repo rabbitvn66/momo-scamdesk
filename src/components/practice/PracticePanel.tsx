@@ -15,12 +15,13 @@ export function PracticePanel() {
   const [session, setSession] = useState<TrainingResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const locked = useRef(false);
 
   async function send(
     body:
       | { action: "start"; program_notice_acknowledged: true }
-      | { action: "choose"; token: string; choice: TrainingChoice }
+      | { action: "choose"; token: string; choice: TrainingChoice; message?: string }
       | { action: "finish"; token: string }
   ) {
     if (locked.current) return;
@@ -44,6 +45,7 @@ export function PracticePanel() {
       const parsed = TrainingResponseSchema.safeParse(raw);
       if (!parsed.success) throw new Error("Phản hồi không hợp lệ. Vui lòng mở phiên mới.");
       setSession(parsed.data);
+      setMessage("");
     } catch (err) {
       setError(
         err instanceof TypeError
@@ -105,6 +107,9 @@ export function PracticePanel() {
           </p>
           <h2 className="font-semibold">{session.sender}</h2>
           <p>{session.message}</p>
+          <label className="block">Ghi chú lựa chọn (không nhập thông tin cá nhân)
+            <textarea maxLength={500} value={message} disabled={busy} onChange={event => setMessage(event.target.value)} className={`mt-1 min-h-24 w-full rounded-xl border border-line p-3 ${"focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"}`} />
+          </label>
           <div className="flex flex-col gap-3">
             {session.choices.map((choice) => (
               <button
@@ -114,7 +119,7 @@ export function PracticePanel() {
                 className={secondaryButton}
                 disabled={busy}
                 onClick={() =>
-                  void send({ action: "choose", token: session.token, choice: choice.id })
+                  void send({ action: "choose", token: session.token, choice: choice.id, message })
                 }
               >
                 {choice.label}

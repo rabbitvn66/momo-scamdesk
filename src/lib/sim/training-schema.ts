@@ -20,6 +20,7 @@ export const TrainingRequestSchema = z.discriminatedUnion("action", [
       action: z.literal("choose"),
       token: z.string().min(1).max(4096),
       choice: TrainingChoiceSchema,
+      message: z.string().max(500).optional(),
     })
     .strict(),
   z.object({ action: z.literal("finish"), token: z.string().min(1).max(4096) }).strict(),
