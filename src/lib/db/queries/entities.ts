@@ -3,6 +3,7 @@ import { entities } from "../schema";
 import type { EntityType, ConfirmedByType } from "../schema";
 import { and, eq, or, sql } from "drizzle-orm";
 import type { LookupCandidate } from "@/lib/lookup/model";
+import { confirmedIndicatorCondition } from "./indicators";
 
 /**
  * @file entities.ts
@@ -83,7 +84,7 @@ export async function hasEligibleIndicator(
     .from(entities)
     .where(
       and(
-        eq(entities.lookup_eligible, true),
+        confirmedIndicatorCondition(),
         or(
           ...candidates.map((candidate) =>
             and(
