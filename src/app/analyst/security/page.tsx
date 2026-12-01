@@ -26,9 +26,14 @@ export default async function AnalystSecurityPage() {
           </p>
         </div>
 
-        <Link href="/analyst" className={secondaryButton}>
-          Quay lại hàng đợi ca
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/analyst/security/reports" className={secondaryButton}>
+            Báo cáo sự cố
+          </Link>
+          <Link href="/analyst" className={secondaryButton}>
+            Quay lại hàng đợi ca
+          </Link>
+        </div>
       </header>
 
       <SecurityAlertsClient initialItems={res.items} dbReady={res.ok} />
