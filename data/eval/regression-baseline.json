@@ -1,0 +1,7 @@
+{
+  "baseline_version": "rules-regression.v1",
+  "precheck_mismatches": 0,
+  "url_mismatches": 1,
+  "security_mismatches": 0,
+  "known_mismatch": "U30: URL parser chuẩn hóa dấu gạch chéo ngược thành dấu phân cách; nhãn userinfo ban đầu không đúng theo hành vi parser hiện hành. Giữ nhãn gốc để thảo luận đặc tả."
+}

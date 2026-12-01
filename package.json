@@ -10,6 +10,8 @@
     "lint": "eslint . --ignore-pattern next-env.d.ts",
     "test": "vitest run",
     "test:watch": "vitest",
+    "regression:rules": "tsx scripts/regression-rules.ts",
+    "e2e:new": "playwright test e2e/alerts.spec.ts e2e/precheck.spec.ts e2e/security-report.spec.ts e2e/analyst-security.spec.ts",
     "test:e2e": "playwright test",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",

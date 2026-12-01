@@ -1,0 +1,58 @@
+{
+  "banner": "HỒI QUY SO VỚI ĐẶC TẢ, KHÔNG PHẢI ĐỘ CHÍNH XÁC THỰC TẾ",
+  "precheck": {
+    "dataset_version": "precheck-regression.v1",
+    "config_version": "precheck_config_v2",
+    "total": 60,
+    "matched": 60,
+    "mismatches": []
+  },
+  "url": {
+    "dataset_version": "url-regression.v1",
+    "config_version": "precheck_config_v2",
+    "total": 46,
+    "matched": 45,
+    "mismatches": [
+      {
+        "id": "U30",
+        "expected": {
+          "host": "demo-user.example",
+          "signals": [
+            "url_userinfo"
+          ]
+        },
+        "actual": {
+          "host": "safe.example",
+          "signals": []
+        },
+        "match": false
+      }
+    ]
+  },
+  "security": {
+    "dataset_version": "security-rules-regression.v1",
+    "config_version": "security_rules_v1",
+    "total": 29,
+    "matched": 29,
+    "mismatches": []
+  },
+  "matrix": {
+    "low": {
+      "low": 27,
+      "medium": 0,
+      "high": 0
+    },
+    "medium": {
+      "low": 0,
+      "medium": 14,
+      "high": 0
+    },
+    "high": {
+      "low": 0,
+      "medium": 0,
+      "high": 19
+    }
+  },
+  "commit": "73b0b6beecf49319b10ec5ba8dd859d95fb40ffe",
+  "run_at_utc": "2026-12-01T10:13:54.288Z"
+}

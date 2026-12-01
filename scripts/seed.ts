@@ -22,14 +22,13 @@ export async function runSeed(): Promise<void> {
   const isReset = process.argv.includes("--reset");
   console.log(`=== BẮT ĐẦU NẠP DỮ LIỆU SEED (100% SYNTHETIC)${isReset ? " [CỜ --RESET ĐƯỢC BẬT]" : ""} ===`);
 
-  // 1. Đọc dữ liệu từ data/seed/cases.seed.json
-  const seedPath = path.resolve(process.cwd(), "data/seed/cases.seed.json");
-  if (!fs.existsSync(seedPath)) {
-    throw new Error(`Không tìm thấy file seed tại: ${seedPath}`);
-  }
-
-  const fileContent = fs.readFileSync(seedPath, "utf-8");
-  const rawCases: RawSeedCase[] = JSON.parse(fileContent);
+  // Giữ nguyên kho seed gốc; nạp thêm kho demo bằng cùng cơ chế ID xác định.
+  const seedFiles = ["cases.seed.json", "cases.demo.json"];
+  const rawCases: RawSeedCase[] = seedFiles.flatMap((file) => {
+    const seedPath = path.resolve(process.cwd(), "data/seed", file);
+    if (!fs.existsSync(seedPath)) throw new Error(`Không tìm thấy file seed tại: ${seedPath}`);
+    return JSON.parse(fs.readFileSync(seedPath, "utf-8")) as RawSeedCase[];
+  });
 
   if (!Array.isArray(rawCases) || rawCases.length === 0) {
     console.log("File seed trống hoặc không chứa danh sách hợp lệ. Kết thúc.");
