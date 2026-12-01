@@ -59,4 +59,8 @@
 
   main { min-width: 0; }
   main p, main h1, main h2, main h3 { overflow-wrap: anywhere; }
+  input::placeholder, textarea::placeholder {
+    color: var(--ink-600);
+    opacity: 1;
+  }
 }
