@@ -60,13 +60,13 @@ export async function recordSecurityEvent(
         ...(input.meta?.target_hash ? { target_hash: input.meta.target_hash } : {}),
       },
     });
-  } catch (error) {
-    console.error("[SecurityEvent Record Error]:", error);
+  } catch {
+    console.error("[SecurityEvent Record Error]");
   }
 
   try {
     await evaluateSecurityRules(input.code, input.ipHash);
-  } catch (error) {
-    console.error("[SecurityEvent Evaluate Error]:", error);
+  } catch {
+    console.error("[SecurityEvent Evaluate Error]");
   }
 }

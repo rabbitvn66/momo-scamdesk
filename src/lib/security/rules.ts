@@ -124,8 +124,8 @@ export async function evaluateSecurityRules(
         },
         config_version: SECURITY_RULES_V1.config_version,
       });
-    } catch (error) {
-      console.error(`[SecurityRule Evaluate Error:${rule.rule_code}]:`, error);
+    } catch {
+      console.error(`[SecurityRule Evaluate Error:${rule.rule_code}]`);
     }
   }
 }
