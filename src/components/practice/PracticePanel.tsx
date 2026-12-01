@@ -1,5 +1,7 @@
 "use client";
 
+import { useResultFocus } from "@/lib/client/use-result-focus";
+
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { fetchClient, readClientJson } from "@/lib/client/json";
@@ -17,6 +19,7 @@ export function PracticePanel() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const locked = useRef(false);
+  const focusResult = useResultFocus(session || error);
 
   async function send(
     body:
@@ -92,6 +95,11 @@ export function PracticePanel() {
       {session && !session.finished && (
         <section
           className="space-y-4 rounded-2xl border border-line bg-surface p-5"
+          ref={focusResult}
+          tabIndex={-1}
+          aria-live="polite"
+          aria-atomic="true"
+          role="status"
           data-testid="practice-turn"
         >
           <p className="text-sm text-ink-600">
@@ -131,6 +139,10 @@ export function PracticePanel() {
       {session?.finished && (
         <section
           className="space-y-4 rounded-2xl border border-line bg-surface p-5"
+          ref={focusResult}
+          tabIndex={-1}
+          aria-live="polite"
+          role="status"
           data-testid="practice-reveal"
         >
           <h2 className="rounded-xl bg-warning-bg p-3 font-bold text-warning">
@@ -172,7 +184,7 @@ export function PracticePanel() {
       )}
       {busy && <p role="status">Đang xử lý lựa chọn...</p>}
       {error && (
-        <p role="alert" className="text-danger" data-testid="practice-error">
+        <p ref={focusResult} tabIndex={-1} role="alert" className="text-danger" data-testid="practice-error">
           {error}
         </p>
       )}

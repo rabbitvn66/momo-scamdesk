@@ -1,5 +1,7 @@
 "use client";
 
+import { useResultFocus } from "@/lib/client/use-result-focus";
+
 import { z } from "zod";
 import { fetchClient, readClientJson } from "@/lib/client/json";
 import { PrecheckResponseSchema } from "@/lib/client/response-schemas";
@@ -57,6 +59,7 @@ export function PrecheckClient() {
   const [secondConfirmOpen, setSecondConfirmOpen] = useState(false);
   const [simActionNote, setSimActionNote] = useState<string | null>(null);
   const [referLoading, setReferLoading] = useState(false);
+  const focusResult = useResultFocus(result || errorMsg || simActionNote);
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -351,7 +354,7 @@ export function PrecheckClient() {
         </fieldset>
 
         {errorMsg && (
-          <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+          <div ref={focusResult} tabIndex={-1} role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
             {errorMsg}
           </div>
         )}
@@ -365,6 +368,10 @@ export function PrecheckClient() {
 
       {result && (
         <section
+          ref={focusResult}
+          tabIndex={-1}
+          aria-live="polite"
+          role="status"
           className={`space-y-4 rounded-2xl border bg-surface p-5 shadow-sm md:p-6 ${LEVEL_STYLES[result.level].borderClass}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">

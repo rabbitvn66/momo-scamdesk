@@ -11,7 +11,7 @@
   --plum-900: #3B0A2A;
   --ink-900: #1F2330;
   --ink-600: #515A6B;
-  --ink-400: #8A93A3;
+  --ink-400: #667085;
   --line: #E6E8EE;
   --surface: #FFFFFF;
   --bg: #F7F7FA;
@@ -41,4 +41,22 @@
   --input: 214.3 31.8% 91.4%;
   --ring: 221.2 83.2% 53.3%;
   --radius: 0.5rem;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--brand-600) !important;
+    outline-offset: 3px;
+  }
+
+  button, select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+    min-height: 44px;
+  }
+
+  label:has(input[type="checkbox"]), label:has(input[type="radio"]) {
+    min-height: 44px;
+  }
+
+  main { min-width: 0; }
+  main p, main h1, main h2, main h3 { overflow-wrap: anywhere; }
 }

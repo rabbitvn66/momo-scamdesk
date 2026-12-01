@@ -1,5 +1,7 @@
 "use client";
 
+import { useResultFocus } from "@/lib/client/use-result-focus";
+
 import React, { useState, useEffect, useCallback, use } from "react";
 import Link from "next/link";
 import { fetchCaseReview, confirmCaseReport } from "@/lib/client/api";
@@ -59,6 +61,7 @@ export default function ReportDetailPage({
   const [hasConfirmedCheckbox, setHasConfirmedCheckbox] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isConfirmedSuccess, setIsConfirmedSuccess] = useState<boolean>(false);
+  const focusResult = useResultFocus(errorMessage || isConfirmedSuccess);
 
   // 1. Đọc access_token từ sessionStorage
   useEffect(() => {
@@ -231,7 +234,7 @@ export default function ReportDetailPage({
         <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-danger-bg text-danger">
           <AlertCircle aria-hidden="true" className="size-8" />
         </div>
-        <h1 className="mb-2 text-2xl font-bold text-plum-900">
+        <h1 ref={focusResult} tabIndex={-1} aria-live="polite" className="mb-2 text-2xl font-bold text-plum-900">
           Không tìm thấy ca hoặc bạn không có quyền xem
         </h1>
         <p className="mb-6 text-sm text-ink-600">
@@ -265,7 +268,7 @@ export default function ReportDetailPage({
           <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-bg text-info">
             <Loader2 aria-hidden="true" className="size-8 motion-safe:animate-spin" />
           </div>
-          <h1 className="mb-2 text-2xl font-bold text-plum-900">AI đang phân tích hồ sơ ca</h1>
+          <h1 ref={focusResult} tabIndex={-1} aria-live="polite" className="mb-2 text-2xl font-bold text-plum-900">AI đang phân tích hồ sơ ca</h1>
           <p className="mb-6 text-sm text-ink-600">
             Hệ thống đang trích xuất dữ kiện từ văn bản và hình ảnh. Trang sẽ tự động cập nhật khi hoàn tất (còn {pollingTimeLeft}s).
           </p>
@@ -288,7 +291,7 @@ export default function ReportDetailPage({
           <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-bg text-success">
             <ShieldCheck aria-hidden="true" className="size-10" />
           </div>
-          <h1 className="mb-2 text-2xl font-bold text-plum-900">Xác nhận thông tin thành công</h1>
+          <h1 ref={focusResult} tabIndex={-1} aria-live="polite" className="mb-2 text-2xl font-bold text-plum-900">Xác nhận thông tin thành công</h1>
           <p className="mb-4 text-sm text-ink-600">
             Cảm ơn bạn đã đối soát và xác nhận dữ kiện. Hồ sơ đã được chuyển sang trạng thái sẵn sàng để phân tích mạng lưới thủ đoạn.
           </p>
@@ -350,7 +353,7 @@ export default function ReportDetailPage({
 
       {errorMessage && (
         <div
-          role="alert"
+          ref={focusResult} tabIndex={-1} role="alert"
           className="mb-6 flex items-start gap-3 rounded-xl border-l-4 border-danger bg-danger-bg p-4 text-sm text-danger"
         >
           <AlertCircle aria-hidden="true" className="mt-0.5 size-5 shrink-0" />

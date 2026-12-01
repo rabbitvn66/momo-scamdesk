@@ -1,5 +1,7 @@
 "use client";
 
+import { useResultFocus } from "@/lib/client/use-result-focus";
+
 import { z } from "zod";
 import { fetchClient, readClientJson } from "@/lib/client/json";
 import { useState } from "react";
@@ -14,6 +16,7 @@ export function SecurityReportForm() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [reference, setReference] = useState<string | null>(null);
+  const focusResult = useResultFocus(reference || errorMsg);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -144,13 +147,13 @@ export function SecurityReportForm() {
       </div>
 
       {errorMsg && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+        <div ref={focusResult} tabIndex={-1} role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
           {errorMsg}
         </div>
       )}
 
       {reference && (
-        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <div ref={focusResult} tabIndex={-1} aria-live="polite" role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
           Đã ghi nhận; không có phản hồi tự động hay cam kết xử lý. Mã tham chiếu:{" "}
           <strong className="font-mono">{reference}</strong>
         </div>

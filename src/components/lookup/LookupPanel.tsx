@@ -1,5 +1,7 @@
 "use client";
 
+import { useResultFocus } from "@/lib/client/use-result-focus";
+
 import { useRef, useState } from "react";
 import { fetchClient, readClientJson } from "@/lib/client/json";
 import { LOOKUP_NOTICE, LookupResponseSchema, type LookupResponse } from "@/lib/lookup/model";
@@ -18,6 +20,7 @@ export function LookupPanel() {
   const [result, setResult] = useState<LookupResponse | null>(null);
   const [error, setError] = useState("");
   const locked = useRef(false);
+  const focusResult = useResultFocus(result || error);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -108,6 +111,10 @@ export function LookupPanel() {
       </form>
       {result && (
         <div
+          ref={focusResult}
+          tabIndex={-1}
+          aria-live="polite"
+          aria-atomic="true"
           role="status"
           data-testid="lookup-result"
           className="space-y-2 rounded-xl border border-line bg-surface p-4"
@@ -118,7 +125,7 @@ export function LookupPanel() {
         </div>
       )}
       {error && (
-        <p role="alert" data-testid="lookup-error" className="text-danger">
+        <p ref={focusResult} tabIndex={-1} role="alert" data-testid="lookup-error" className="text-danger">
           {error}
         </p>
       )}
