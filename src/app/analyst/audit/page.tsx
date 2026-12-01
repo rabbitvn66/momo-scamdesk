@@ -1,17 +1,164 @@
-import React from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth/session";
+import { getAuditEventsPage } from "@/lib/db/queries/audit";
+import { colorTransition, controlFocus, primaryButton } from "@/components/ui/button-styles";
+import {
+  AUDIT_ACTOR_LABELS,
+  auditPageHref,
+  formatAuditDetail,
+  formatAuditTime,
+  parseAuditFilters,
+  type AuditSearchParams,
+} from "@/components/analyst/AuditModel";
 
-/**
- * @file page.tsx
- * @description Trang xem nhật ký kiểm toán (Audit Events) dành cho Analyst/Auditor (W11).
- */
+export const dynamic = "force-dynamic";
+const actorColors = {
+  ai: "bg-primary-100 text-plum-900",
+  analyst: "bg-bg text-info",
+  reporter: "bg-warning-bg text-warning",
+  system: "bg-line text-ink-600",
+};
+const filterClass = `mt-1 block h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink-900 placeholder:text-ink-600 ${colorTransition} ${controlFocus}`;
+const auditLink = `inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-700 ${colorTransition} ${controlFocus}`;
 
-export default function AuditPage() {
+export default async function AuditPage({
+  searchParams,
+}: {
+  searchParams: Promise<AuditSearchParams>;
+}) {
+  const session = await getSession();
+  if (session.role !== "analyst") redirect("/analyst/login");
+  const filters = parseAuditFilters(await searchParams);
+  let data: Awaited<ReturnType<typeof getAuditEventsPage>> | null = null;
+  try {
+    data = await getAuditEventsPage(filters);
+  } catch {
+    /* Không lộ thông tin kết nối. */
+  }
+
   return (
-    <div className="max-w-6xl mx-auto px-6 py-8">
-      <h1 className="text-2xl font-bold mb-2">Nhật ký Kiểm toán (Audit Log)</h1>
-      <p className="text-sm text-slate-600 mb-6">
-        Ghi nhận toàn bộ thao tác của con người và AI để đảm bảo tính minh bạch và trách nhiệm giải trình.
+    <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 md:px-6 md:py-8" data-testid="audit-page">
+      <Link href="/analyst" className={auditLink}>
+        Quay lại hàng đợi
+      </Link>
+      <h1 className="text-3xl font-bold text-plum-900">Nhật ký kiểm toán</h1>
+      <p className="text-sm text-ink-600">
+        Mới nhất trước · 50 dòng mỗi trang · Giờ Việt Nam. Nội dung người dùng được ẩn; văn bản dài
+        được cắt và ẩn.
       </p>
+      <form method="get" className="grid items-end gap-3 rounded-2xl border border-line bg-surface p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
+          Người thực hiện
+          <select
+            name="actor"
+            defaultValue={filters.actor ?? ""}
+            className={filterClass}
+          >
+            <option value="">Tất cả</option>
+            {Object.entries(AUDIT_ACTOR_LABELS).map(([actor, label]) => (
+              <option key={actor} value={actor}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
+          Hành động
+          <input
+            name="action"
+            defaultValue={filters.action ?? ""}
+            maxLength={100}
+            placeholder="Ví dụ: create_package"
+            className={filterClass}
+          />
+        </label>
+        <button className={primaryButton}>Lọc</button>
+        <Link href="/analyst/audit" className={`${auditLink} justify-self-start md:self-center`}>
+          Xóa bộ lọc
+        </Link>
+      </form>
+      {!data ? (
+        <p role="alert" data-testid="audit-error" className="rounded-xl border-l-4 border-danger bg-danger-bg p-4 text-danger">
+          Không thể tải nhật ký. Vui lòng thử lại sau.
+        </p>
+      ) : (
+        <>
+          <div role="region" aria-label="Bảng nhật ký kiểm toán" tabIndex={0} className={`overflow-x-auto rounded-2xl border border-line bg-surface ${controlFocus}`}>
+            <table className="w-full min-w-[42rem] text-left text-sm" data-testid="audit-table">
+              <thead className="border-b border-line bg-primary-50 text-xs uppercase text-ink-600">
+                <tr>
+                  {[
+                    "Thời gian",
+                    "Người thực hiện",
+                    "Hành động",
+                    "Đối tượng",
+                    "Chi tiết (JSON rút gọn)",
+                  ].map((label) => (
+                    <th key={label} scope="col" className="px-3 py-2">
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {data.events.map((event) => (
+                  <tr key={event.id} className={`align-top hover:bg-bg ${colorTransition}`}>
+                    <td className="whitespace-nowrap px-3 py-2 tabular-nums">
+                      <time dateTime={event.created_at.toISOString()}>
+                        {formatAuditTime(event.created_at)}
+                      </time>
+                    </td>
+                    <td className="px-3 py-2">
+                      <span
+                        className={`inline-flex min-h-6 items-center rounded-full px-2 py-1 text-xs font-semibold ${actorColors[event.actor]}`}
+                      >
+                        {AUDIT_ACTOR_LABELS[event.actor]}
+                      </span>
+                    </td>
+                    <td className="min-w-28 break-words px-3 py-2">{event.action.slice(0, 100)}</td>
+                    <td className="px-3 py-2 font-mono text-xs">
+                      {event.target_type.slice(0, 60)} · {event.target_id.slice(0, 8)}
+                      {event.target_id.length > 8 ? "…" : ""}
+                    </td>
+                    <td className="min-w-56 px-3 py-2">
+                      <pre className="max-w-sm whitespace-pre-wrap break-words text-xs text-ink-600">
+                        {formatAuditDetail(event.detail)}
+                      </pre>
+                    </td>
+                  </tr>
+                ))}
+                {!data.events.length && (
+                  <tr>
+                    <td colSpan={5} className="p-6 text-center text-ink-600">
+                      Không có sự kiện phù hợp.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <nav aria-label="Phân trang nhật ký" className="flex flex-wrap items-center gap-4 text-sm text-ink-600">
+            {filters.page > 1 && (
+              <Link
+                href={auditPageHref(filters, filters.page - 1)}
+                className={auditLink}
+              >
+                Trang trước
+              </Link>
+            )}
+            <span>Trang {filters.page}</span>
+            {data.hasNext && (
+              <Link
+                href={auditPageHref(filters, filters.page + 1)}
+                className={auditLink}
+              >
+                Trang tiếp
+              </Link>
+            )}
+          </nav>
+        </>
+      )}
     </div>
   );
 }

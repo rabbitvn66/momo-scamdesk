@@ -1,0 +1,86 @@
+[
+  {
+    "source_id": "SRC-001",
+    "url": "https://baochinhphu.vn/canh-bao-nhung-thu-doan-lua-dao-moi-lien-quan-den-bhxh-bhyt-102261012160951962.htm",
+    "published_date": "2026-10-12",
+    "summary": "Kẻ gian mạo danh cán bộ BHXH, công an hoặc cán bộ phường xã để tiếp cận người dân. Cơ quan chức năng khuyến nghị kiểm chứng thông tin trước khi làm theo yêu cầu."
+  },
+  {
+    "source_id": "SRC-003",
+    "url": "https://znews.vn/acb-canh-bao-30-kich-ban-lua-dao-truc-tuyen-pho-bien-tai-viet-nam-post1662349.html",
+    "published_date": "2026-06-23",
+    "summary": "Bài tổng hợp 30 kịch bản lừa đảo phổ biến do một ngân hàng cảnh báo. Nội dung nổi bật là lừa đảo dùng AI và deepfake để tạo niềm tin giả. Đây là tài liệu phân loại thủ đoạn, không phải tập hồ sơ vụ việc."
+  },
+  {
+    "source_id": "SRC-004",
+    "url": "https://baochinhphu.vn/canh-giac-thu-doan-gia-mao-buu-dien-viet-nam-yeu-cau-cap-nhat-dia-chi-giao-hang-de-lua-dao-102260814094341333.htm",
+    "published_date": "2026-08-14",
+    "summary": "Kẻ gian mạo danh Bưu điện Việt Nam, báo bưu gửi sắp được phát nhưng địa chỉ chưa đầy đủ, rồi yêu cầu bấm link lạ. Bưu điện khuyến cáo không bấm link và không cung cấp OTP."
+  },
+  {
+    "source_id": "SRC-005",
+    "url": "https://kienthuc.net.vn/tin-nhan-evn-cskh-chua-ma-otp-gia-canh-bao-thu-doan-lua-dao-moi-post1623413.html",
+    "published_date": "2026-07-10",
+    "summary": "Kẻ gian giả mạo thương hiệu EVN, gửi tin nhắn về hóa đơn điện kèm mã OTP và đường link. Chúng lợi dụng thói quen thanh toán hóa đơn điện trực tuyến để lấy OTP."
+  },
+  {
+    "source_id": "SRC-006",
+    "url": "https://tienphong.vn/xuat-hien-thu-doan-lua-dao-moi-bao-thu-hoi-gap-don-hang-loi-hang-cam-de-hoan-tien-post1877879.tpo",
+    "published_date": "2026-09-20",
+    "summary": "Kẻ gian thông báo đơn hàng lỗi hoặc có hàng cấm, cần thu hồi để hoàn tiền, rồi dẫn nạn nhân làm theo quy trình giả mạo. Cần kiểm tra lại kênh tiếp cận khi đối chiếu bài gốc."
+  },
+  {
+    "source_id": "SRC-007",
+    "url": "https://hatinh.gov.vn/vi/bai-viet/nhung-dau-hieu-canh-bao-lua-dao-viec-lam-nguoi-lao-dong-can-biet",
+    "published_date": "2025-02-01",
+    "summary": "Bài nêu dấu hiệu nhận biết lừa đảo tuyển dụng việc làm online: tài khoản đăng tin đáng ngờ, cụm từ việc nhẹ lương cao, và mức lương hoa hồng quá hấp dẫn."
+  },
+  {
+    "source_id": "SRC-008",
+    "url": "https://hatinh.gov.vn/vi/bai-viet/ngam-trai-dang-khi-sap-bay-viec-nhe-luong-cao-tren-khong-gian-mang",
+    "published_date": "2023-12-21",
+    "summary": "Bài kể về người lao động bị dụ vào công việc nhẹ lương cao trên mạng xã hội rồi bị chiếm đoạt tiền từ tài khoản ngân hàng. Cần đối chiếu các bước thủ đoạn với bài gốc."
+  },
+  {
+    "source_id": "SRC-009",
+    "url": "https://hatinh.gov.vn/vi/bai-viet/tai-dien-chieu-cong-tac-vien-online-lua-dao-tu-vai-trieu-dong-den-chuc-nghin-usd",
+    "published_date": "2024-02-28",
+    "summary": "Bài nêu hai nhóm lừa đảo: tuyển cộng tác viên online với số tiền ban đầu nhỏ, và đầu tư tiền số hoặc chứng khoán quốc tế ảo với số tiền lớn. Bài cũng đề cập giả danh công an, kiểm sát viên gọi điện."
+  },
+  {
+    "source_id": "SRC-010",
+    "url": "https://nhandan.vn/tuyen-cong-tac-vien-online-de-lua-dao-co-the-bi-xu-ly-hinh-su-post947393.html",
+    "published_date": "2026-03-10",
+    "summary": "Bài cảnh báo lừa đảo tuyển cộng tác viên online với các việc như thả tim video, đánh giá sản phẩm, đặt đơn ảo. Người tham gia các đường dây này có thể bị xử lý hình sự."
+  },
+  {
+    "source_id": "SRC-013",
+    "url": "https://thoibaotaichinhvietnam.vn/bung-phat-chieu-tro-lua-dao-lam-viec-online-viec-nhe-luong-cao-146010.html",
+    "published_date": "2024-03-03",
+    "summary": "Bài thông tin về đợt bùng phát lừa đảo làm việc online việc nhẹ lương cao đầu năm 2024. Thủ đoạn gồm tuyển cộng tác viên thanh toán đơn hàng cho sàn thương mại điện tử, lôi kéo qua mạng xã hội."
+  },
+  {
+    "source_id": "SRC-014",
+    "url": "https://viettimes.vn/mac-bay-lua-dao-tuyen-cong-tac-vien-lam-viec-online-nan-nhan-mat-14-ty-dong-post173610.html",
+    "published_date": "2024-03-06",
+    "summary": "Bài kể về nạn nhân bị chiếm đoạt số tiền lớn sau khi tham gia tuyển cộng tác viên online. Thủ đoạn tiếp cận qua mạng xã hội và Zalo, rồi yêu cầu chuyển tiền để làm nhiệm vụ."
+  },
+  {
+    "source_id": "SRC-015",
+    "url": "https://nhadautu.vn/cong-an-ha-noi-canh-bao-khan-ve-gia-danh-cong-an-video-call-lua-dao-d97661.html",
+    "published_date": "2025-07-14",
+    "summary": "Công an Hà Nội cảnh báo đối tượng giả danh công an gọi video, vu cho nạn nhân liên quan vụ việc như rửa tiền, rồi yêu cầu chuyển tiền để chứng minh không liên quan."
+  },
+  {
+    "source_id": "SRC-016",
+    "url": "https://daidoanket.vn/canh-bao-gia-tang-tinh-trang-lua-dao-gia-danh-cong-an-10307410.html",
+    "published_date": "2025-06-05",
+    "summary": "Công an TP Hà Nội cảnh báo đối tượng giả danh công an gọi điện, chiếm đoạt số tiền lớn. Trong một vụ, nạn nhân thấy người mặc quân phục đọc lệnh bắt giữ và phong tỏa tài khoản qua video call."
+  },
+  {
+    "source_id": "SRC-017",
+    "url": "https://kenh14.vn/vua-chuyen-khoan-tra-tien-hang-shipper-bao-chuyen-nham-cong-an-canh-bao-cuoc-goi-tiep-theo-215261110103612162.chn",
+    "published_date": "2026-11-10",
+    "summary": "Kẻ gian giả shipper báo chuyển nhầm tiền khi nạn nhân vừa thanh toán tiền hàng, rồi kẻ thứ hai giả nhân viên bưu điện gọi tiếp. Biến thể khác giả shipper báo mất hàng, kết bạn Zalo rồi gọi video giả danh công an để lấy OTP."
+  }
+]

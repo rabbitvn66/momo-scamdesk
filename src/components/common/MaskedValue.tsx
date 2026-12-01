@@ -8,7 +8,7 @@ import React from "react";
 
 export function MaskedValue({ value, masked }: { value: string; masked: string }) {
   return (
-    <span className="font-mono bg-slate-100 text-slate-800 px-1.5 py-0.5 rounded text-xs">
+    <span className="break-all rounded-lg bg-bg px-1.5 py-0.5 font-mono text-xs text-ink-900">
       {masked || value}
     </span>
   );

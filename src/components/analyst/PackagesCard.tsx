@@ -1,0 +1,92 @@
+"use client";
+
+import {
+  PACKAGE_SECTIONS,
+  PACKAGE_STATUS_LABELS,
+  nextPackageStatus,
+  type PackageView,
+} from "./PackagesModel";
+import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
+
+export function PackagesCard({
+  pkg,
+  busy,
+  onAdvance,
+  onCopy,
+}: {
+  pkg: PackageView;
+  busy: boolean;
+  onAdvance: () => void;
+  onCopy: () => void;
+}) {
+  const next = nextPackageStatus(pkg.status);
+  const lists = [
+    ...PACKAGE_SECTIONS.map(([key, label]) => ({ label, items: pkg.content[key], chips: false })),
+    { label: "Thông tin còn thiếu", items: pkg.missing_fields ?? pkg.content.missing_fields, chips: true },
+    { label: "Dữ liệu đã được che", items: pkg.redactions ?? pkg.content.redacted_fields, chips: true },
+  ];
+  return (
+    <article data-testid={`package-${pkg.id}`} className="min-w-0 space-y-4 rounded-xl border border-line bg-surface p-3 text-sm sm:p-4">
+      <p className="rounded-xl border border-primary bg-primary-50 p-3 text-sm font-semibold text-plum-900">
+        <strong className="block text-lg font-bold tracking-wide">ILLUSTRATIVE</strong>
+        <span> — mẫu minh họa chưa được tổ chức nào xác minh</span>
+      </p>
+      <h3 className="break-words text-lg font-bold text-plum-900">{pkg.content.title}</h3>
+      <p className="break-words text-ink-600">{pkg.content.recipient_label}</p>
+      <section>
+        <h4 className="font-semibold">Tóm tắt</h4>
+        <p className="whitespace-pre-wrap break-words">{pkg.content.executive_summary}</p>
+      </section>
+      {lists.map(({ label, items, chips }) => (
+        <section key={label}>
+          <h4 className="font-semibold">{label}</h4>
+          {items.length ? (
+            <ul className={chips ? "mt-1 flex flex-wrap gap-1.5" : "list-disc space-y-1 pl-5"}>
+              {items.map((item, index) => (
+                <li className={`max-w-full whitespace-pre-wrap break-words ${chips ? "rounded-lg border border-line bg-bg px-2 py-1 text-xs text-ink-900" : ""}`} key={index}>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-ink-600">Không có mục được ghi nhận.</p>
+          )}
+        </section>
+      ))}
+      <p className="break-words text-sm text-ink-600">{pkg.content.disclaimer}</p>
+      <ol aria-label="Tiến trình bản nháp" className="flex flex-wrap gap-2 text-xs">
+        {(["draft", "reviewed", "exported"] as const).map((status) => (
+          <li
+            key={status}
+            aria-current={pkg.status === status ? "step" : undefined}
+            className={`rounded-full px-2 py-1.5 ${pkg.status === status ? "bg-primary text-white font-semibold" : "bg-bg text-ink-600"}`}
+          >
+            {status} — {PACKAGE_STATUS_LABELS[status]}
+          </li>
+        ))}
+      </ol>
+      {next && (
+        <button
+          type="button"
+          data-testid={`package-advance-${pkg.id}`}
+          disabled={busy}
+          onClick={onAdvance}
+          className={`w-full ${primaryButton}`}
+        >
+          {next === "reviewed" ? "Đánh dấu đã duyệt" : "Đánh dấu đã xuất"}
+        </button>
+      )}
+      {pkg.status === "exported" && (
+        <button
+          type="button"
+          data-testid={`package-copy-${pkg.id}`}
+          disabled={busy}
+          onClick={onCopy}
+          className={`w-full ${secondaryButton} disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-600`}
+        >
+          Sao chép nội dung
+        </button>
+      )}
+    </article>
+  );
+}
