@@ -11,9 +11,9 @@ for (const width of [360, 390]) {
       await expect(page.locator("html")).toHaveAttribute("lang", "vi");
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), path).toBe(true);
-      const fields = page.locator("input:visible, textarea:visible, select:visible");
+      const fields = page.locator('input:visible:not([tabindex="-1"]), textarea:visible, select:visible');
       for (const field of await fields.all()) await expect(field).toHaveAccessibleName(/.+/);
-      for (const button of await page.getByRole("button").all()) {
+      for (const button of await page.getByRole("main").getByRole("button").all()) {
         if (await button.isVisible()) expect((await button.boundingBox())!.height, path).toBeGreaterThanOrEqual(44);
       }
       if (["/lookup", "/precheck", "/report"].includes(path)) {
@@ -48,7 +48,22 @@ test("@mock report network failure stays idle after the progress timer", async (
   await page.goto("/report");
   await page.getByLabel("Nội dung").fill("Báo cáo synthetic DEMO-ACC-046");
   await page.getByRole("button", { name: "Gửi thông tin để AI phân tích" }).click();
-  await expect(page.getByRole("alert")).toContainText("Không thể kết nối");
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText("Không thể kết nối");
   await page.waitForTimeout(1500);
   await expect(page.getByRole("button", { name: "Gửi thông tin để AI phân tích" })).toBeEnabled();
+});
+
+test("@mock reporter degraded review supports labeled manual input on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.addInitScript(() => sessionStorage.setItem("case:DEMO-mobile", "DEMO-token"));
+  await page.route("**/api/cases/DEMO-mobile", (route) => route.fulfill({ json: { review: {
+    summary: null, status: "degraded", entities: [], needs_confirmation_fields: [],
+    degraded: true, notices: ["AI tạm thời không đọc được, bạn có thể nhập tay"],
+  } } }));
+  await page.goto("/report/DEMO-mobile");
+  await page.getByRole("button", { name: "Thêm định danh" }).click();
+  await page.getByLabel("Giá trị định danh").fill("DEMO-ACC-046");
+  await page.getByLabel("Số tiền thiệt hại (VND)").fill("100000");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });

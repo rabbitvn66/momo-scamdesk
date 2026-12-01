@@ -34,6 +34,6 @@ test("@mock practice malformed response is recoverable", async ({ page }) => {
   await page.goto("/practice");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Mở phiên" }).click();
-  await expect(page.getByRole("alert")).toContainText("Phản hồi không hợp lệ");
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText("Phản hồi không hợp lệ");
   await expect(page.getByRole("button", { name: "Mở phiên" })).toBeEnabled();
 });

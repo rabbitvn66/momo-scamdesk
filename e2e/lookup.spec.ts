@@ -23,12 +23,12 @@ test("@mock lookup handles Retry-After, broken JSON and network loss", async ({ 
   await page.getByLabel("Định danh", { exact: true }).fill("DEMO-ACC-046");
   const submit = page.getByRole("button", { name: "Tra cứu", exact: true });
   await submit.click();
-  await expect(page.getByRole("alert")).toContainText("45 giây");
-  await expect(page.getByRole("alert")).toBeFocused();
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText("45 giây");
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toBeFocused();
   await submit.click();
-  await expect(page.getByRole("alert")).toContainText("Phản hồi không hợp lệ");
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText("Phản hồi không hợp lệ");
   await submit.click();
-  await expect(page.getByRole("alert")).toContainText("Không thể kết nối");
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText("Không thể kết nối");
   await expect(submit).toBeEnabled();
 });
 
