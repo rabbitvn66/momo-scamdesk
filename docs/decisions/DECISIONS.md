@@ -40,3 +40,5 @@
 - Quota dùng chung cho IP "script" khi chạy batch.
 
 - **D20 (01/12/2026):** Đổi D-cắt Precheck: làm Transfer Precheck-lite (W16) mô phỏng, chấm điểm bằng code, AI chỉ giải thích, mức cao chuyển staff duyệt; không chặn thật, không kết nối MoMo.
+
+- **D21 (01/12/2026):** Định nghĩa duy nhất "chỉ báo đã xác nhận" = `entities.lookup_eligible = true` (dùng chung cho Precheck và Lookup-lite, bỏ điều kiện `cases.outcome` khỏi truy vấn Precheck). Quy tắc đủ điều kiện: ca có `outcome = 'confirmed_scam'` + analyst thao tác tường minh đưa vào danh sách tra cứu kèm lý do + cùng `(type, value_normalized)` xuất hiện ở >= 2 ca phân biệt (loại `sim`). Ngoại lệ có nhãn: entity của ca seed synthetic giữ `lookup_eligible = true` sẵn để phục vụ demo. Hạn chế: reporter ẩn danh nên 2 ca trùng chưa chứng minh được báo cáo độc lập; analyst là chốt chặn cuối.

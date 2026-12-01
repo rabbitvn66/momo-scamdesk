@@ -112,3 +112,10 @@ Precheck đầy đủ, Radar crawler, backtest quy tắc, dashboard metric, merc
 - Mức cao/vừa có thể chuyển thành ca synthetic trong hàng đợi analyst, có audit; analyst quyết định bằng workflow sẵn có.
 - Không có chức năng chặn/khóa/giữ tiền/gửi ra ngoài; không tuyên bố kết nối MoMo; ngưỡng ghi nhãn `illustrative`.
 - `typecheck`, `lint`, `test`, `build` qua.
+
+## 6ter. Vòng lặp xác nhận chỉ báo (D21)
+
+- Analyst có thể đưa định danh vào danh sách tra cứu (`promote`) hoặc rút lại (`revoke`) kèm lý do bắt buộc (10–500 ký tự) và ghi audit (`indicators_promoted` / `indicators_revoked`, không lộ định danh thô).
+- Chỉ định danh đủ điều kiện (`outcome = 'confirmed_scam'`, `confirmed_by IS NOT NULL`, `needs_confirmation = false`, >= 2 ca phân biệt loại `sim`) mới được đặt `lookup_eligible = true`; đổi `outcome` khỏi `confirmed_scam` tự động thu hồi (`indicators_revoked_auto`).
+- Precheck dùng chung điều kiện `entities.lookup_eligible = true` (không phụ thuộc `cases.outcome`).
+- Ca seed synthetic giữ `lookup_eligible = true` sẵn với nhãn rõ phục vụ demo.
