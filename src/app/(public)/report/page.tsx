@@ -148,12 +148,13 @@ export default function ReportPage() {
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
     try {
       setStep("uploading");
 
       // Chuyển sang bước phân tích sau một khoảng ngắn để phản ánh tiến trình thật
-      const timer = setTimeout(() => {
+      timer = setTimeout(() => {
         setStep("analyzing");
       }, 1200);
 
@@ -183,6 +184,7 @@ export default function ReportPage() {
       setErrorMessage(err instanceof Error ? err.message : "Đã xảy ra lỗi khi gửi báo cáo.");
       setStep("idle");
     } finally {
+      clearTimeout(timer);
       abortControllerRef.current = null;
     }
   };
