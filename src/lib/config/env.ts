@@ -87,3 +87,28 @@ export function validateEnv(source: Record<string, string | undefined> = process
   }
   return { success: false, error: parsed.error };
 }
+
+const userAuthEnvSchema = z.object({
+  USER_DEMO_EMAIL: z.string().email("USER_DEMO_EMAIL phải là email hợp lệ"),
+  USER_DEMO_PASSWORD: z
+    .string()
+    .min(8, "USER_DEMO_PASSWORD phải có ít nhất 8 ký tự"),
+  SESSION_SECRET: z
+    .string()
+    .min(32, "SESSION_SECRET phải có ít nhất 32 ký tự để đảm bảo an toàn HMAC-SHA256"),
+});
+
+export type UserAuthEnv = z.infer<typeof userAuthEnvSchema>;
+
+export function getUserAuthEnv(
+  source: Record<string, string | undefined> = process.env
+): UserAuthEnv {
+  const parsed = userAuthEnvSchema.safeParse(source);
+  if (!parsed.success) {
+    const errorDetails = parsed.error.issues
+      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+      .join(", ");
+    throw new Error(`Cấu hình biến môi trường User Auth không hợp lệ: [${errorDetails}]`);
+  }
+  return parsed.data;
+}

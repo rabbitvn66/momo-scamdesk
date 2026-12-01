@@ -1,34 +1,52 @@
 const DEFAULT_ANALYST_PATH = "/analyst";
 const MAX_REDIRECT_LENGTH = 200;
 
+export const USER_REDIRECT_PREFIXES = [
+  "/me",
+  "/report",
+  "/precheck",
+  "/alerts",
+  "/lookup",
+  "/security-report",
+] as const;
+
+export interface SanitizeRedirectOptions {
+  allowedPrefixes?: readonly string[];
+  defaultPath?: string;
+}
+
 /**
- * Chuẩn hóa đường dẫn chuyển hướng sau đăng nhập analyst.
- * Chỉ chấp nhận đường dẫn nội bộ bắt đầu bằng "/analyst" (hoặc "/analyst/..."),
- * chặn open redirect, protocol-relative URL, backslash, scheme, ký tự điều khiển, và "..".
+ * Chuẩn hóa đường dẫn chuyển hướng sau đăng nhập.
+ * Mặc định chỉ chấp nhận "/analyst" (giữ tương thích ngược).
+ * Chặn open redirect, protocol-relative URL, backslash, scheme, ký tự điều khiển, và "..".
  */
-export function sanitizeRedirectPath(input: string | null | undefined): string {
+export function sanitizeRedirectPath(
+  input: string | null | undefined,
+  options?: SanitizeRedirectOptions
+): string {
+  const allowedPrefixes = options?.allowedPrefixes ?? [DEFAULT_ANALYST_PATH];
+  const defaultPath = options?.defaultPath ?? allowedPrefixes[0] ?? DEFAULT_ANALYST_PATH;
+
   if (!input || typeof input !== "string") {
-    return DEFAULT_ANALYST_PATH;
+    return defaultPath;
   }
 
   const trimmed = input.trim();
   if (!trimmed || trimmed.length > MAX_REDIRECT_LENGTH) {
-    return DEFAULT_ANALYST_PATH;
+    return defaultPath;
   }
 
   let decoded: string;
   try {
     decoded = decodeURIComponent(trimmed);
   } catch {
-    return DEFAULT_ANALYST_PATH;
+    return defaultPath;
   }
 
-  // Kiểm tra ký tự điều khiển / xuống dòng trên cả bản gốc và bản decode
   if (/[\x00-\x1f\x7f]/.test(trimmed) || /[\x00-\x1f\x7f]/.test(decoded)) {
-    return DEFAULT_ANALYST_PATH;
+    return defaultPath;
   }
 
-  // Chặn backslash, scheme, protocol-relative //, và path traversal ..
   if (
     trimmed.includes("\\") ||
     decoded.includes("\\") ||
@@ -36,17 +54,18 @@ export function sanitizeRedirectPath(input: string | null | undefined): string {
     /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(decoded) ||
     decoded.includes("..")
   ) {
-    return DEFAULT_ANALYST_PATH;
+    return defaultPath;
   }
 
-  // Chỉ chấp nhận đúng "/analyst" hoặc "/analyst/..." hoặc "/analyst?..."
-  if (
-    trimmed === "/analyst" ||
-    trimmed.startsWith("/analyst/") ||
-    trimmed.startsWith("/analyst?")
-  ) {
-    return trimmed;
+  for (const prefix of allowedPrefixes) {
+    if (
+      trimmed === prefix ||
+      trimmed.startsWith(`${prefix}/`) ||
+      trimmed.startsWith(`${prefix}?`)
+    ) {
+      return trimmed;
+    }
   }
 
-  return DEFAULT_ANALYST_PATH;
+  return defaultPath;
 }

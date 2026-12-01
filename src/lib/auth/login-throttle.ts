@@ -15,11 +15,12 @@ export interface LoginThrottleCheckResult {
  * Không tăng bộ đếm khi kiểm tra. Fail-closed khi DB lỗi.
  */
 export async function checkLoginThrottle(
-  ipHash: string
+  ipHash: string,
+  roleScope: "staff" | "user" = "staff"
 ): Promise<LoginThrottleCheckResult> {
   const now = new Date();
   const { windowStart, resetAt } = calculateWindow(now);
-  const key = `login_fail:${ipHash}`;
+  const key = `login_fail:${roleScope}:${ipHash}`;
 
   try {
     const result = await db.execute<{ count: number }>(sql`
@@ -52,10 +53,13 @@ export async function checkLoginThrottle(
 /**
  * Ghi nhận một lần đăng nhập thất bại cho IP băm.
  */
-export async function recordLoginFailure(ipHash: string): Promise<void> {
+export async function recordLoginFailure(
+  ipHash: string,
+  roleScope: "staff" | "user" = "staff"
+): Promise<void> {
   const now = new Date();
   const { windowStart } = calculateWindow(now);
-  const key = `login_fail:${ipHash}`;
+  const key = `login_fail:${roleScope}:${ipHash}`;
 
   try {
     await db.execute(sql`

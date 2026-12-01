@@ -1,95 +1,112 @@
 import Link from "next/link";
-import { ClipboardCheck, FileText, ScanText } from "lucide-react";
-import { colorTransition, controlFocus, primaryButton, secondaryButton } from "@/components/ui/button-styles";
+import { ShieldCheck, Users } from "lucide-react";
+import { SyntheticBanner } from "@/components/common/SyntheticBanner";
+import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 
-const workflow = [
-  {
-    title: "Báo cáo",
-    Icon: FileText,
-    description: (
-      <>
-        <Link
-          href="/report"
-          className={`rounded-sm font-medium text-primary underline underline-offset-2 hover:text-primary-700 ${colorTransition} ${controlFocus}`}
-        >
-          Gửi báo cáo lừa đảo
-        </Link>{" "}
-        bằng văn bản hoặc ảnh.
-      </>
-    ),
-  },
-  {
-    title: "AI đọc",
-    Icon: ScanText,
-    description: "AI trích xuất thông tin để bạn xem lại và xác nhận.",
-  },
-  {
-    title: "Đối soát",
-    Icon: ClipboardCheck,
-    description: "Analyst đối chiếu các vụ việc và duyệt đề nghị xử lý.",
-  },
+const staffValues = [
+  "Nối các báo cáo rời rạc thành chiến dịch có bằng chứng.",
+  "Chỉ đưa chỉ báo vào danh sách tra cứu khi đủ điều kiện và có lý do.",
+  "Phát hiện tín hiệu tấn công vào chính hệ thống để staff xử lý.",
+];
+
+const steps = [
+  "1. Người dùng gửi báo cáo hoặc kiểm tra giao dịch mô phỏng.",
+  "2. AI trích xuất hồ sơ thủ đoạn và giải thích (AI đề xuất).",
+  "3. Staff đối soát chiến dịch, duyệt chỉ báo và xử lý cảnh báo bảo mật (con người quyết định).",
+  "4. Chỉ báo đủ điều kiện quay lại hỗ trợ cảnh báo sớm ở Precheck & Tra cứu.",
 ];
 
 export default function HomePage() {
   return (
     <>
-      <section className="border-b border-primary-100 bg-primary-50 px-4 py-9 text-center md:py-16">
-        <div className="mx-auto max-w-5xl">
-          <h1 className="text-balance text-[28px] font-bold leading-tight tracking-tight text-plum-900 md:text-5xl">
-            AI Workspace Phòng Chống Lừa Đảo Số
-          </h1>
-          <p className="mx-auto mt-3 max-w-3xl text-[15px] leading-6 text-ink-600 md:mt-4 md:text-base">
-            ScamDesk giúp đội Risk và CSKH tiếp nhận, đối soát và xử lý báo cáo lừa đảo.
-          </p>
-          <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row sm:gap-3">
-            <Link href="/report" className={primaryButton}>
-              Gửi báo cáo
-            </Link>
-            <Link href="/analyst" className={secondaryButton}>
-              Analyst Workspace
-            </Link>
-          </div>
-        </div>
-      </section>
+      <SyntheticBanner />
+      <main id="main-content" className="flex-1">
+        <section className="border-b border-primary-100 bg-primary-50 px-4 py-10 text-center md:py-16">
+          <div className="mx-auto max-w-5xl">
+            <p className="inline-flex items-center rounded-full bg-surface px-3 py-1 text-xs font-semibold text-primary shadow-sm">
+              AI đề xuất, con người quyết định
+            </p>
+            <h1 className="mt-3 text-balance text-[28px] font-bold leading-tight tracking-tight text-plum-900 md:text-5xl">
+              Trung Tâm Vận Hành Chống Lừa Đảo &amp; An Ninh Mạng
+            </h1>
+            <p className="mx-auto mt-3 max-w-3xl text-[15px] leading-6 text-ink-600 md:mt-4 md:text-base">
+              ScamDesk hỗ trợ đội Risk, CSKH và Security tiếp nhận báo cáo, liên kết chiến dịch
+              thủ đoạn, kiểm duyệt chỉ báo và theo dõi tín hiệu tấn công hệ thống.
+            </p>
 
-      <div className="mx-auto max-w-5xl px-4 py-6 md:px-6 md:py-10">
-        <ol className="grid gap-3 md:grid-cols-3 md:gap-4">
-          {workflow.map(({ title, Icon, description }) => (
-            <li
-              key={title}
-              className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm md:flex-col md:p-6"
-            >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary">
-                <Icon aria-hidden="true" className="size-5" />
-              </span>
-              <div>
-                <h2 className="text-lg font-semibold leading-6 text-plum-900">{title}</h2>
-                <p className="mt-1 text-sm leading-5 text-ink-600">{description}</p>
+            <ul className="mx-auto mt-6 grid max-w-4xl gap-2 text-left text-sm text-plum-900 md:grid-cols-3">
+              {staffValues.map((val) => (
+                <li
+                  key={val}
+                  className="rounded-xl border border-primary-100 bg-surface p-3.5 shadow-sm"
+                >
+                  {val}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-5xl px-4 py-8 md:px-6 md:py-10">
+          <div className="grid gap-5 md:grid-cols-5">
+            <div className="rounded-2xl border-2 border-primary bg-surface p-6 shadow-md md:col-span-3">
+              <div className="flex items-center gap-2 text-primary">
+                <ShieldCheck aria-hidden="true" className="size-6" />
+                <h2 className="text-xl font-bold text-plum-900">Dành cho nhân viên</h2>
               </div>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-3 flex justify-center gap-4 md:mt-4">
-          <Link
-            href="/precheck"
-            className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-ink-600 underline underline-offset-4 hover:text-primary ${colorTransition} ${controlFocus}`}
-          >
-            Mô phỏng chuyển tiền
-          </Link>
-          <Link
-            href="/alerts"
-            className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-ink-600 underline underline-offset-4 hover:text-primary ${colorTransition} ${controlFocus}`}
-          >
-            Cảnh báo lừa đảo
-          </Link>
-          <Link
-            href="/practice"
-            className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-ink-600 underline underline-offset-4 hover:text-primary ${colorTransition} ${controlFocus}`}
-          >
-            Thử luyện tập
-          </Link>
-        </div>
-      </div>
+              <p className="mt-2 text-sm text-ink-600">
+                Truy cập Trung tâm vận hành, hàng đợi ca lừa đảo, hàng đợi bảo mật hệ thống, nhật
+                ký audit và chế độ luyện tập.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link href="/analyst/login" className={primaryButton}>
+                  Đăng nhập nhân viên
+                </Link>
+                <Link href="/practice" className={secondaryButton}>
+                  Luyện tập
+                </Link>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm md:col-span-2">
+              <div className="flex items-center gap-2 text-ink-900">
+                <Users aria-hidden="true" className="size-5" />
+                <h2 className="text-lg font-bold text-plum-900">Dành cho người dùng</h2>
+              </div>
+              <p className="mt-2 text-sm text-ink-600">
+                Gửi báo cáo lừa đảo, kiểm tra mô phỏng trước khi chuyển tiền hoặc tra cứu chỉ báo.
+              </p>
+              <div className="mt-5 flex flex-col gap-2">
+                <Link href="/login" className={secondaryButton}>
+                  Đăng nhập người dùng
+                </Link>
+                <div className="flex flex-wrap gap-3 pt-1 text-xs font-medium text-primary">
+                  <Link href="/report" className="underline underline-offset-2">
+                    Dùng thử không cần đăng nhập (/report)
+                  </Link>
+                  <Link href="/precheck" className="underline underline-offset-2">
+                    Kiểm tra mô phỏng (/precheck)
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 rounded-2xl border border-line bg-surface p-5 md:p-6">
+            <h2 className="text-base font-bold text-plum-900">Cách hoạt động</h2>
+            <ol className="mt-3 grid gap-2 text-sm text-ink-600 md:grid-cols-2">
+              {steps.map((s) => (
+                <li key={s} className="rounded-lg bg-bg p-3">
+                  {s}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 text-xs text-ink-600">
+              Lưu ý: Dữ liệu demo là 100% synthetic và tính năng Precheck là mô phỏng.
+            </p>
+          </div>
+        </section>
+      </main>
     </>
   );
 }

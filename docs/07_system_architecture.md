@@ -187,3 +187,9 @@ Khi cập nhật kiến trúc, giữ nguyên nguyên tắc: Route Handler mỏng
 - `GET /api/health/details` — yêu cầu phiên analyst; tên biến và boolean hợp lệ, kiểm tra bảng theo schema, số đếm tổng hợp; không hiển thị giá trị biến môi trường, không gọi AI.
 - `/analyst/system` — danh sách chẩn đoán và hướng dẫn khắc phục, kiểm tra phiên phòng thủ.
 - Lookup gọi điều kiện chỉ báo chung D21 và hàm kiểm tra domain của Precheck; không truy cập URL/DNS. Lookup/Practice gửi sự kiện bảo mật qua lớp bảo vệ lỗi, không lưu ghi chú luyện tập hay định danh thô vào sự kiện.
+
+### Không gian User & Trung tâm vận hành (D27)
+
+- `/login`, `POST /api/auth/user/login` — đăng nhập tài khoản user demo cố định.
+- `/me`, `GET /api/me` — không gian người dùng demo (hồ sơ mô phỏng, không lưu DB).
+- `/analyst` — bổ sung dải KPI Trung tâm vận hành, biểu đồ 14 ngày và cụm chiến dịch (`src/lib/db/queries/ops.ts`, `src/lib/ops/clusters.ts`).
