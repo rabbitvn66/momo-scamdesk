@@ -120,6 +120,25 @@ describe("lookup API", () => {
 });
 
 describe("lookup security and shared URL analysis", () => {
+  it.each([
+    ["account", "DEMO-ACC-046"], ["phone", "DEMO-PHONE-046"],
+    ["domain", "demo.example"], ["url", "https://demo.example/DEMO"],
+  ] as const)("covers match, no-match and invalid input for %s", async (type, identifier) => {
+    for (const matched of [false, true]) {
+      vi.mocked(hasEligibleIndicator).mockResolvedValue(matched);
+      vi.mocked(lookupConfirmedDomain).mockResolvedValue({ available: true, matched });
+      const response = await request({ type, identifier });
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.result).toBe(matched ? "known_confirmed_indicator" : "no_confirmed_match");
+      expect(body).not.toHaveProperty("case_id");
+      expect(body).not.toHaveProperty("identifier");
+    }
+    const invalid = await request({ type, identifier: "?" });
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toMatchObject({ error: { code: "invalid_input" } });
+  });
+
   it.each(["account", "phone"] as const)("hashes normalized %s without recording raw input", async type => {
     const identifier = type === "account" ? "demo-acc-SENTINEL" : "demo-phone-SENTINEL";
     expect((await request({ identifier, type })).status).toBe(200);
