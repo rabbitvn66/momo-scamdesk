@@ -15,6 +15,7 @@ const beVietnamPro = Be_Vietnam_Pro({
 
 const siteLinks = [
   { href: "/report", label: "Báo cáo" },
+  { href: "/alerts", label: "Cảnh báo lừa đảo" },
   { href: "/analyst", label: "Analyst Workspace" },
   { href: "/practice", label: "Luyện tập (P1)" },
 ];
