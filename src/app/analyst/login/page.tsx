@@ -2,6 +2,7 @@
 
 import React, { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { sanitizeRedirectPath } from "@/lib/auth/redirect";
 
 /**
  * @file page.tsx
@@ -11,7 +12,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const fromUrl = searchParams.get("from") || "/analyst";
+  const fromUrl = sanitizeRedirectPath(searchParams.get("from"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,7 +40,7 @@ function LoginForm() {
       }
 
       // Đăng nhập thành công -> chuyển về trang analyst
-      router.push(fromUrl);
+      router.push(sanitizeRedirectPath(fromUrl));
       router.refresh();
     } catch {
       setErrorMsg("Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
