@@ -1,0 +1,2344 @@
+[
+  {
+    "id": "c0000000-0000-0000-0000-000000000201",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-02T08:00:00Z",
+    "urgency_score": 5,
+    "scenario_family": "police_impersonation",
+    "raw_text": "Bên kia gọi xưng là tổ kiểm tra DEMO, bảo hồ sơ của tôi có vấn đề. Họ nói phải chuyển khoản để đối chiếu, tôi thấy số DEMO-ACC-0301 trong tin nhắn nên dừng lại.",
+    "summary": "Bên kia gọi xưng là tổ kiểm tra DEMO, bảo hồ sơ của tôi có vấn đề",
+    "amount_vnd": 3000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "police_impersonation",
+      "attack_vector": {
+        "value": "call",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "review_officer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gọi điện về hồ sơ",
+          "thúc giục chuyển tiền đối chiếu"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0301",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000202",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "in_progress",
+    "outcome": null,
+    "created_at": "2026-11-02T09:00:00Z",
+    "urgency_score": 6,
+    "scenario_family": "police_impersonation",
+    "raw_text": "Tôi nhận cuộc gọi nói đang kiểm tra một hồ sơ lạ. Người gọi giục nộp tiền vào DEMO-ACC-0301, còn đọc sai tên tôi nên tôi báo lại.",
+    "summary": "Tôi nhận cuộc gọi nói đang kiểm tra một hồ sơ lạ",
+    "amount_vnd": 6000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "police_impersonation",
+      "attack_vector": {
+        "value": "call",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "review_officer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gọi điện về hồ sơ",
+          "thúc giục chuyển tiền đối chiếu"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0301",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000203",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-02T10:00:00Z",
+    "urgency_score": 7,
+    "scenario_family": "police_impersonation",
+    "raw_text": "Có người tự xưng cán bộ kiểm tra, kêu chuyển tiền vào DEMO-ACC-0301 trước giờ trưa. Tôi chưa chuyển, chỉ lưu nội dung cuộc gọi.",
+    "summary": "Có người tự xưng cán bộ kiểm tra, kêu chuyển tiền vào DEMO-ACC-0301 trước giờ trưa",
+    "amount_vnd": 9000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "police_impersonation",
+      "attack_vector": {
+        "value": "call",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "review_officer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gọi điện về hồ sơ",
+          "thúc giục chuyển tiền đối chiếu"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0301",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000204",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-03T11:00:00Z",
+    "urgency_score": 8,
+    "scenario_family": "investment_or_job",
+    "raw_text": "Một nhóm chat mời làm nhiệm vụ theo lượt, ban đầu chỉ bấm xác nhận. Đến lượt sau họ nhắn từ DEMO-PHONE-0302 và yêu cầu nạp tiền.",
+    "summary": "Một nhóm chat mời làm nhiệm vụ theo lượt, ban đầu chỉ bấm xác nhận",
+    "amount_vnd": 3000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "investment_or_job",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "task_coordinator",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "giao nhiệm vụ thử",
+          "yêu cầu nạp tiền để tiếp tục"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "phone",
+        "value_normalized": "DEMO-PHONE-0302",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000205",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "in_progress",
+    "outcome": null,
+    "created_at": "2026-11-03T12:00:00Z",
+    "urgency_score": 5,
+    "scenario_family": "investment_or_job",
+    "raw_text": "Tôi đăng ký việc làm tại nhà rồi được số DEMO-PHONE-0302 nhắc phải ứng trước khoản nhỏ để mở nhiệm vụ tiếp theo.",
+    "summary": "Tôi đăng ký việc làm tại nhà rồi được số DEMO-PHONE-0302 nhắc phải ứng trước khoản nhỏ để mở nhiệm vụ tiếp theo",
+    "amount_vnd": 6000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "investment_or_job",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "task_coordinator",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "giao nhiệm vụ thử",
+          "yêu cầu nạp tiền để tiếp tục"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "phone",
+        "value_normalized": "DEMO-PHONE-0302",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000206",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-03T13:00:00Z",
+    "urgency_score": 6,
+    "scenario_family": "investment_or_job",
+    "raw_text": "Người ở DEMO-PHONE-0302 nói hoàn tất đơn thử sẽ có hoa hồng. Hôm nay họ yêu cầu nộp phí, tôi ngừng trao đổi.",
+    "summary": "Người ở DEMO-PHONE-0302 nói hoàn tất đơn thử sẽ có hoa hồng",
+    "amount_vnd": 9000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "investment_or_job",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "task_coordinator",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "giao nhiệm vụ thử",
+          "yêu cầu nạp tiền để tiếp tục"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "phone",
+        "value_normalized": "DEMO-PHONE-0302",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000207",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-04T14:00:00Z",
+    "urgency_score": 7,
+    "scenario_family": "fake_receipt",
+    "raw_text": "Người mua gửi ảnh biên nhận nhưng số dư tôi chưa đổi. Họ chỉ tôi mở DEMO-receipt-0303.example để xác minh khoản tiền.",
+    "summary": "Người mua gửi ảnh biên nhận nhưng số dư tôi chưa đổi",
+    "amount_vnd": 3000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "fake_receipt",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "buyer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "verify_receipt",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gửi ảnh biên nhận",
+          "dẫn sang trang xác minh"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": "demo-receipt-0303.example",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "domain",
+        "value_normalized": "demo-receipt-0303.example",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000208",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "in_progress",
+    "outcome": null,
+    "created_at": "2026-11-04T15:00:00Z",
+    "urgency_score": 8,
+    "scenario_family": "fake_receipt",
+    "raw_text": "Tôi thấy ảnh chuyển khoản có dấu đã xử lý, nhưng tài khoản chưa nhận. Tin nhắn sau gắn demo-receipt-0303.example, tôi chưa mở.",
+    "summary": "Tôi thấy ảnh chuyển khoản có dấu đã xử lý, nhưng tài khoản chưa nhận",
+    "amount_vnd": 6000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "fake_receipt",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "buyer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "verify_receipt",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gửi ảnh biên nhận",
+          "dẫn sang trang xác minh"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": "demo-receipt-0303.example",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "domain",
+        "value_normalized": "demo-receipt-0303.example",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000209",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-04T08:00:00Z",
+    "urgency_score": 5,
+    "scenario_family": "fake_receipt",
+    "raw_text": "Khách nói đã trả rồi và đưa trang demo-receipt-0303.example để xem biên lai. Tôi tra ứng dụng của mình vẫn chưa có giao dịch.",
+    "summary": "Khách nói đã trả rồi và đưa trang demo-receipt-0303",
+    "amount_vnd": 9000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "fake_receipt",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "buyer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "verify_receipt",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gửi ảnh biên nhận",
+          "dẫn sang trang xác minh"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": "demo-receipt-0303.example",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "domain",
+        "value_normalized": "demo-receipt-0303.example",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000210",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-05T09:00:00Z",
+    "urgency_score": 6,
+    "scenario_family": "police_impersonation",
+    "raw_text": "Người gọi nói hồ sơ cần kiểm tra gấp, bắt tôi giữ cuộc gọi và chuyển tiền sang tài khoản tạm giữ DEMO-ACC-0401.",
+    "summary": "Người gọi nói hồ sơ cần kiểm tra gấp, bắt tôi giữ cuộc gọi và chuyển tiền sang tài khoản tạm giữ DEMO-ACC-0401",
+    "amount_vnd": 3000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "police_impersonation",
+      "attack_vector": {
+        "value": "call",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "review_officer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gọi điện về hồ sơ",
+          "thúc giục chuyển tiền đối chiếu"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0401",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000211",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-05T10:00:00Z",
+    "urgency_score": 7,
+    "scenario_family": "police_impersonation",
+    "raw_text": "Họ tự nhận thuộc tổ kiểm tra DEMO, yêu cầu không hỏi ai rồi nộp khoản bảo chứng qua DEMO-ACC-0402.",
+    "summary": "Họ tự nhận thuộc tổ kiểm tra DEMO, yêu cầu không hỏi ai rồi nộp khoản bảo chứng qua DEMO-ACC-0402",
+    "amount_vnd": 6000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "police_impersonation",
+      "attack_vector": {
+        "value": "call",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "review_officer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gọi điện về hồ sơ",
+          "thúc giục chuyển tiền đối chiếu"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0402",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000212",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "in_progress",
+    "outcome": null,
+    "created_at": "2026-11-05T11:00:00Z",
+    "urgency_score": 8,
+    "scenario_family": "police_impersonation",
+    "raw_text": "Cuộc gọi lạ bảo tôi liên quan hồ sơ đang xử lý, phải chuyển ngay tiền vào DEMO-ACC-0403 để xác nhận.",
+    "summary": "Cuộc gọi lạ bảo tôi liên quan hồ sơ đang xử lý, phải chuyển ngay tiền vào DEMO-ACC-0403 để xác nhận",
+    "amount_vnd": 9000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "police_impersonation",
+      "attack_vector": {
+        "value": "call",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "review_officer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gọi điện về hồ sơ",
+          "thúc giục chuyển tiền đối chiếu"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0403",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000213",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-06T12:00:00Z",
+    "urgency_score": 5,
+    "scenario_family": "investment_or_job",
+    "raw_text": "Có nhóm giao việc đánh dấu đơn ảo. Sau hai lượt họ kêu nạp trước vào DEMO-ACC-0501 mới rút được tiền công.",
+    "summary": "Có nhóm giao việc đánh dấu đơn ảo",
+    "amount_vnd": 3000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "investment_or_job",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "task_coordinator",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "giao nhiệm vụ thử",
+          "yêu cầu nạp tiền để tiếp tục"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0501",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000214",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "in_progress",
+    "outcome": null,
+    "created_at": "2026-11-06T13:00:00Z",
+    "urgency_score": 6,
+    "scenario_family": "investment_or_job",
+    "raw_text": "Người tuyển việc online cho tôi một nhiệm vụ thử rồi bảo ứng phí qua DEMO-ACC-0502 để được nhận hoa hồng.",
+    "summary": "Người tuyển việc online cho tôi một nhiệm vụ thử rồi bảo ứng phí qua DEMO-ACC-0502 để được nhận hoa hồng",
+    "amount_vnd": 6000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "investment_or_job",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "task_coordinator",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "giao nhiệm vụ thử",
+          "yêu cầu nạp tiền để tiếp tục"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0502",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000215",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-06T14:00:00Z",
+    "urgency_score": 7,
+    "scenario_family": "investment_or_job",
+    "raw_text": "Tôi làm lượt việc đầu, sau đó họ nói phải mở cấp mới bằng cách nộp tiền vào DEMO-ACC-0503. Tôi chưa nộp.",
+    "summary": "Tôi làm lượt việc đầu, sau đó họ nói phải mở cấp mới bằng cách nộp tiền vào DEMO-ACC-0503",
+    "amount_vnd": 9000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "investment_or_job",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "task_coordinator",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "giao nhiệm vụ thử",
+          "yêu cầu nạp tiền để tiếp tục"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0503",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000216",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-07T15:00:00Z",
+    "urgency_score": 3,
+    "scenario_family": "other",
+    "raw_text": "Tôi nhận tin về việc giao đồ ở điểm nhận DEMO, nhưng nội dung chỉ yêu cầu xác nhận thời gian qua DEMO-PHONE-0304, không nhắc tiền.",
+    "summary": "Tôi nhận tin về việc giao đồ ở điểm nhận DEMO, nhưng nội dung chỉ yêu cầu xác nhận thời gian qua DEMO-PHONE-0304, không nhắc tiền",
+    "amount_vnd": null,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "other",
+      "attack_vector": {
+        "value": "sms",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "thông báo thông tin",
+          "không có yêu cầu thanh toán"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "phone",
+        "value_normalized": "DEMO-PHONE-0304",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000217",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-07T08:00:00Z",
+    "urgency_score": 3,
+    "scenario_family": "other",
+    "raw_text": "Ảnh phiếu hẹn sửa đồ ghi mã DEMO-ACC-0302 ở góc giấy. Đây là mã nội bộ của phiếu, không có lời đề nghị chuyển khoản.",
+    "summary": "Ảnh phiếu hẹn sửa đồ ghi mã DEMO-ACC-0302 ở góc giấy",
+    "amount_vnd": null,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "other",
+      "attack_vector": {
+        "value": "sms",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "thông báo thông tin",
+          "không có yêu cầu thanh toán"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0302",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000218",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-07T09:00:00Z",
+    "urgency_score": 3,
+    "scenario_family": "other",
+    "raw_text": "Trang demo-receipt-0304.example là nơi xem phiếu trả hàng mẫu, không có ảnh biên lai thanh toán hay yêu cầu đăng nhập.",
+    "summary": "Trang demo-receipt-0304",
+    "amount_vnd": null,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "other",
+      "attack_vector": {
+        "value": "sms",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "thông báo thông tin",
+          "không có yêu cầu thanh toán"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": "demo-receipt-0304.example",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "domain",
+        "value_normalized": "demo-receipt-0304.example",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000219",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-08T10:00:00Z",
+    "urgency_score": 3,
+    "scenario_family": "other",
+    "raw_text": "Người gửi đưa ảnh xác nhận thanh toán cho đơn giả lập, nhưng chủ đề là khoản đặt cọc thiết bị; không có trang xác minh hay lời nhắc nộp phí.",
+    "summary": "Người gửi đưa ảnh xác nhận thanh toán cho đơn giả lập, nhưng chủ đề là khoản đặt cọc thiết bị; không có trang xác minh hay lời nhắc nộp phí",
+    "amount_vnd": null,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "other",
+      "attack_vector": {
+        "value": "sms",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "thông báo thông tin",
+          "không có yêu cầu thanh toán"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0304",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000220",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-08T11:00:00Z",
+    "urgency_score": 2,
+    "scenario_family": "other",
+    "raw_text": "Tôi hỏi lịch hẹn lấy lại vật dụng ở kho DEMO, chỉ được trả lời giờ mở cửa. Không có khoản chuyển tiền nào.",
+    "summary": "Tôi hỏi lịch hẹn lấy lại vật dụng ở kho DEMO, chỉ được trả lời giờ mở cửa",
+    "amount_vnd": null,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "other",
+      "attack_vector": {
+        "value": "sms",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "thông báo thông tin",
+          "không có yêu cầu thanh toán"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "phone",
+        "value_normalized": "DEMO-PHONE-0601",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000221",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "in_progress",
+    "outcome": null,
+    "created_at": "2026-11-08T12:00:00Z",
+    "urgency_score": 2,
+    "scenario_family": "other",
+    "raw_text": "Một tin nhắn về thay đổi địa điểm buổi tập nội bộ, không kèm đường dẫn hoặc yêu cầu cung cấp mã.",
+    "summary": "Một tin nhắn về thay đổi địa điểm buổi tập nội bộ, không kèm đường dẫn hoặc yêu cầu cung cấp mã",
+    "amount_vnd": null,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "other",
+      "attack_vector": {
+        "value": "sms",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "thông báo thông tin",
+          "không có yêu cầu thanh toán"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "phone",
+        "value_normalized": "DEMO-PHONE-0602",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000222",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-09T13:00:00Z",
+    "urgency_score": 2,
+    "scenario_family": "other",
+    "raw_text": "Tôi ghi chú lại thời điểm trả một món đồ mượn, số DEMO-PHONE-0603 chỉ để hẹn gặp ở quầy.",
+    "summary": "Tôi ghi chú lại thời điểm trả một món đồ mượn, số DEMO-PHONE-0603 chỉ để hẹn gặp ở quầy",
+    "amount_vnd": null,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "other",
+      "attack_vector": {
+        "value": "sms",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "thông báo thông tin",
+          "không có yêu cầu thanh toán"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "phone",
+        "value_normalized": "DEMO-PHONE-0603",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000223",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "closed",
+    "outcome": "confirmed_scam",
+    "created_at": "2026-11-09T14:00:00Z",
+    "closed_at": "2026-11-10T10:00:00Z",
+    "urgency_score": 8,
+    "scenario_family": "police_impersonation",
+    "raw_text": "Trong hồ sơ mô phỏng đã duyệt, cuộc gọi thúc giục chuyển khoản vào DEMO-ACC-0701 để đối chiếu giấy tờ. Ca này đã được chuyên viên đóng.",
+    "summary": "Trong hồ sơ mô phỏng đã duyệt, cuộc gọi thúc giục chuyển khoản vào DEMO-ACC-0701 để đối chiếu giấy tờ",
+    "amount_vnd": 6000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "police_impersonation",
+      "attack_vector": {
+        "value": "call",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "review_officer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gọi điện về hồ sơ",
+          "thúc giục chuyển tiền đối chiếu"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0701",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": true
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000224",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "closed",
+    "outcome": "confirmed_scam",
+    "created_at": "2026-11-09T15:00:00Z",
+    "closed_at": "2026-11-10T10:00:00Z",
+    "urgency_score": 8,
+    "scenario_family": "police_impersonation",
+    "raw_text": "Bản ghi huấn luyện thứ hai cùng DEMO-ACC-0701: đối tượng tự nhận tổ rà soát và đòi nộp tiền trước khi xác minh hồ sơ.",
+    "summary": "Bản ghi huấn luyện thứ hai cùng DEMO-ACC-0701: đối tượng tự nhận tổ rà soát và đòi nộp tiền trước khi xác minh hồ sơ",
+    "amount_vnd": 9000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "police_impersonation",
+      "attack_vector": {
+        "value": "call",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "review_officer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gọi điện về hồ sơ",
+          "thúc giục chuyển tiền đối chiếu"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0701",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": true
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000225",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "closed",
+    "outcome": "confirmed_scam",
+    "created_at": "2026-11-10T08:00:00Z",
+    "closed_at": "2026-11-11T10:00:00Z",
+    "urgency_score": 8,
+    "scenario_family": "fake_receipt",
+    "raw_text": "Ảnh biên nhận mẫu dẫn sang demo-check-0702.example để xác minh nhận tiền dù số dư chưa tăng. Chuyên viên đã kết luận ca mô phỏng.",
+    "summary": "Ảnh biên nhận mẫu dẫn sang demo-check-0702",
+    "amount_vnd": 3000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "fake_receipt",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "buyer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "verify_receipt",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gửi ảnh biên nhận",
+          "dẫn sang trang xác minh"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": "demo-check-0702.example",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "domain",
+        "value_normalized": "demo-check-0702.example",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": true
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000226",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "closed",
+    "outcome": "confirmed_scam",
+    "created_at": "2026-11-10T09:00:00Z",
+    "closed_at": "2026-11-11T10:00:00Z",
+    "urgency_score": 8,
+    "scenario_family": "fake_receipt",
+    "raw_text": "Người mua gửi phiếu chuyển tiền giả và chỉ đường vào demo-check-0702.example. Kiểm tra nội bộ không thấy tiền về.",
+    "summary": "Người mua gửi phiếu chuyển tiền giả và chỉ đường vào demo-check-0702",
+    "amount_vnd": 6000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "fake_receipt",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "buyer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "verify_receipt",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "gửi ảnh biên nhận",
+          "dẫn sang trang xác minh"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": "demo-check-0702.example",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "domain",
+        "value_normalized": "demo-check-0702.example",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": true
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000227",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-10T10:00:00Z",
+    "urgency_score": 7,
+    "scenario_family": "investment_or_job",
+    "raw_text": "Tôi được mời làm lượt nhiệm vụ thử rồi bị yêu cầu nạp vào DEMO-ACC-0801. Tin nhắn còn dẫn đến demo-task-0801.example để xem số dư.",
+    "summary": "Tôi được mời làm lượt nhiệm vụ thử rồi bị yêu cầu nạp vào DEMO-ACC-0801",
+    "amount_vnd": 9000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "investment_or_job",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "task_coordinator",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "giao nhiệm vụ thử",
+          "yêu cầu nạp tiền để tiếp tục"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": "demo-task-0801.example",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0801",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      },
+      {
+        "type": "domain",
+        "value_normalized": "demo-task-0801.example",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  },
+  {
+    "id": "c0000000-0000-0000-0000-000000000228",
+    "source": "seed",
+    "is_synthetic": true,
+    "status": "ready",
+    "outcome": null,
+    "created_at": "2026-11-11T11:00:00Z",
+    "urgency_score": 8,
+    "scenario_family": "investment_or_job",
+    "raw_text": "Một nhóm giao việc nói tôi phải ứng khoản nhỏ vào DEMO-ACC-0801 mới mở rút tiền; họ gửi demo-task-0801.example, tôi chưa bấm.",
+    "summary": "Một nhóm giao việc nói tôi phải ứng khoản nhỏ vào DEMO-ACC-0801 mới mở rút tiền; họ gửi demo-task-0801",
+    "amount_vnd": 3000000,
+    "transaction_time": null,
+    "tactic_profile": {
+      "scenario_family": "investment_or_job",
+      "attack_vector": {
+        "value": "social_chat",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "impersonated_role": {
+        "value": "task_coordinator",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "impersonated_organization": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "requested_action": {
+        "value": "transfer_money",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "requested_tool": {
+        "value": null,
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      },
+      "payment_channel": {
+        "value": "bank_transfer",
+        "provenance": "reporter_statement",
+        "level": "medium",
+        "evidence": []
+      },
+      "scenario_steps": {
+        "value": [
+          "giao nhiệm vụ thử",
+          "yêu cầu nạp tiền để tiếp tục"
+        ],
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "url_pattern": {
+        "value": "demo-task-0801.example",
+        "provenance": "reporter_statement",
+        "level": "high",
+        "evidence": []
+      },
+      "distinctive_markers": {
+        "value": [],
+        "provenance": "reporter_statement",
+        "level": "low",
+        "evidence": []
+      }
+    },
+    "entities": [
+      {
+        "type": "account",
+        "value_normalized": "DEMO-ACC-0801",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      },
+      {
+        "type": "domain",
+        "value_normalized": "demo-task-0801.example",
+        "confirmed_by": "analyst",
+        "needs_confirmation": false,
+        "lookup_eligible": false
+      }
+    ]
+  }
+]

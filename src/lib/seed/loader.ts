@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { TacticProfileSchema, TacticProfile } from "../ai/schemas/tactic-profile";
-import { maskIdentifier } from "../matching/normalize";
+import { maskIdentifier, normalizeEntityValue } from "../matching/normalize";
+import type { CaseOutcome, CaseStatus } from "../db/schema";
 
 /**
  * @file loader.ts
@@ -29,7 +30,11 @@ export interface RawSeedCase {
   id: string;
   source?: "seed";
   is_synthetic?: boolean;
-  status?: "ready" | "processing" | "needs_confirmation" | "in_progress" | "closed" | "degraded";
+  status?: CaseStatus;
+  outcome?: CaseOutcome | null;
+  created_at?: string;
+  closed_at?: string | null;
+  urgency_score?: number;
   scenario_family: "police_impersonation" | "investment_or_job" | "fake_receipt" | "other";
   raw_text: string;
   summary: string;
@@ -48,7 +53,10 @@ export interface TransformedSeedCase {
     id: string;
     source: "seed";
     is_synthetic: true;
-    status: "ready";
+    status: CaseStatus;
+    outcome: CaseOutcome | null;
+    created_at?: Date;
+    closed_at: Date | null;
     raw_text: string;
     summary: string;
     scenario_family: string;
@@ -140,6 +148,20 @@ export function validateSeedCase(rawCase: RawSeedCase): {
         `Từ chối bản ghi seed ${rawCase.id}: Định danh "${entity.value_normalized}" (loại ${entity.type}) vi phạm quy tắc synthetic! Bắt buộc phải có tiền tố DEMO hoặc domain .example`
       );
     }
+    const normalized = normalizeEntityValue(entity.type, entity.value_normalized);
+    if (!normalized.isValid || normalized.normalized !== entity.value_normalized) {
+      throw new Error(`Ca seed ${rawCase.id} có value_normalized không chuẩn: ${entity.value_normalized}`);
+    }
+  }
+
+  if (rawCase.outcome && rawCase.status !== "closed") {
+    throw new Error(`Ca seed ${rawCase.id} có outcome nhưng chưa đóng`);
+  }
+  if (rawCase.created_at && Number.isNaN(Date.parse(rawCase.created_at))) {
+    throw new Error(`Ca seed ${rawCase.id} có created_at không hợp lệ`);
+  }
+  if (rawCase.closed_at && (rawCase.status !== "closed" || Number.isNaN(Date.parse(rawCase.closed_at)))) {
+    throw new Error(`Ca seed ${rawCase.id} có closed_at không hợp lệ`);
   }
 
   // 3. Kiểm tra các định danh xuất hiện trong distinctive_markers hoặc url_pattern của profile nếu có
@@ -163,14 +185,17 @@ export function transformSeedCase(rawCase: RawSeedCase): TransformedSeedCase {
     id: rawCase.id,
     source: "seed",
     is_synthetic: true,
-    status: "ready",
+    status: rawCase.status ?? "ready",
+    outcome: rawCase.outcome ?? null,
+    ...(rawCase.created_at ? { created_at: new Date(rawCase.created_at) } : {}),
+    closed_at: rawCase.closed_at ? new Date(rawCase.closed_at) : null,
     raw_text: rawCase.raw_text,
     summary: rawCase.summary,
     scenario_family: rawCase.scenario_family,
     amount_vnd: rawCase.amount_vnd ?? null,
     transaction_time: rawCase.transaction_time ? new Date(rawCase.transaction_time) : null,
     tactic_profile: validProfile,
-    urgency_score: rawCase.amount_vnd && rawCase.amount_vnd > 20000000 ? 8.5 : 5.0,
+    urgency_score: rawCase.urgency_score ?? (rawCase.amount_vnd && rawCase.amount_vnd > 20000000 ? 8.5 : 5.0),
     prompt_version: rawCase.prompt_version ?? "unknown",
     model_name: rawCase.model_name ?? "unknown",
   };
