@@ -119,3 +119,9 @@ Precheck đầy đủ, Radar crawler, backtest quy tắc, dashboard metric, merc
 - Chỉ định danh đủ điều kiện (`outcome = 'confirmed_scam'`, `confirmed_by IS NOT NULL`, `needs_confirmation = false`, >= 2 ca phân biệt loại `sim`) mới được đặt `lookup_eligible = true`; đổi `outcome` khỏi `confirmed_scam` tự động thu hồi (`indicators_revoked_auto`).
 - Precheck dùng chung điều kiện `entities.lookup_eligible = true` (không phụ thuộc `cases.outcome`).
 - Ca seed synthetic giữ `lookup_eligible = true` sẵn với nhãn rõ phục vụ demo.
+
+- [ ] (S1) `POST /api/auth/login` giới hạn 8 lần thất bại/giờ/IP băm (`rate_limits`), fail-closed khi DB lỗi, không khóa tài khoản.
+- [ ] (S2) `sanitizeRedirectPath` chặn open redirect sau đăng nhập analyst.
+- [ ] (S3) `next.config.ts` tắt `X-Powered-By`, bật security headers (`nosniff`, `DENY`, `HSTS`, `COOP`, `CSP` an toàn) và `no-store` cho `/analyst/*`, `/api/auth/*`.
+- [ ] (S4) `extractClientIp` ưu tiên `x-vercel-forwarded-for` -> `x-real-ip` -> `x-forwarded-for[0]` có kiểm tra IPv4/IPv6.
+- [ ] (S5) Audit `sec_login_success` / `sec_login_failed` / `sec_login_throttled` (chỉ `ip_hash_prefix` và `reason_code`), chẩn đoán biến môi trường thiếu trong log server.
