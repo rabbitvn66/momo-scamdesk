@@ -1,4 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
+import { loadEnvConfig } from "@next/env";
+import { randomBytes } from "node:crypto";
+
+// Ứng dụng/test tự nạp cấu hình; không đọc hoặc in nội dung .env*.
+loadEnvConfig(process.cwd(), true, { info() {}, error() {} });
+const baseURL = process.env.BASE_URL || "http://127.0.0.1:3000";
+// Chỉ tiến trình test local: ký phiên W14 khi chưa có cấu hình. Không ghi file,
+// không giả lập DB/Gemini và không làm smoke P0 được đánh dấu đủ cấu hình.
+const localSessionSecret = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
 
 export default defineConfig({
   testDir: "./e2e",
@@ -8,13 +17,26 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: "html",
   use: {
-    baseURL: process.env.BASE_URL || "http://localhost:3000",
-    trace: "on-first-retry",
+    baseURL,
+    // Luồng đăng nhập điền bí mật: không lưu chúng trong trace.
+    trace: "off",
   },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        ...(process.platform === "win32" ? { channel: "msedge" } : {}),
+      },
     },
   ],
+  webServer: process.env.BASE_URL
+    ? undefined
+    : {
+        command: "npm run dev -- --hostname 127.0.0.1",
+        url: baseURL,
+        reuseExistingServer: false,
+        env: { SESSION_SECRET: localSessionSecret },
+        timeout: 120000,
+      },
 });
