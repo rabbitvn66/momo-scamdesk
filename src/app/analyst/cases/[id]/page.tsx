@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { mapApiErrorToMessage } from "@/lib/client/api";
 import { TacticProfileSchema, type TacticProfile } from "@/lib/ai/schemas/tactic-profile";
 import { PackagesPanel } from "@/components/analyst/PackagesPanel";
+import { IndicatorsPanel } from "@/components/analyst/IndicatorsPanel";
 import { LinkDecisionDialog } from "@/components/analyst/LinkDecisionDialog";
 import { MaskedValue } from "@/components/common/MaskedValue";
 import { colorTransition, controlFocus, primaryButton, secondaryButton } from "@/components/ui/button-styles";
@@ -272,6 +273,17 @@ export default function CaseDetailPage() {
                 </div>
               </section>
               <PackagesPanel caseId={id} caseStatus={item.status} />
+              <IndicatorsPanel
+                caseId={id}
+                caseOutcome={item.outcome}
+                isSynthetic={item.is_synthetic}
+                entities={item.entities.map((e) => ({
+                  id: e.id,
+                  type: e.type,
+                  value_masked: e.value_masked,
+                  lookup_eligible: Boolean((e as { lookup_eligible?: boolean }).lookup_eligible),
+                }))}
+              />
             </aside>
           </div>
         </>
