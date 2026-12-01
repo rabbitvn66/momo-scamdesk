@@ -14,12 +14,12 @@ export const SESSION_COOKIE_NAME = "scamdesk_analyst_session";
 const SESSION_EXPIRATION_TIME = "8h";
 
 export interface SessionData {
-  role: "analyst" | "anonymous";
+  role: "analyst" | "user" | "anonymous";
   userId?: string;
 }
 
 interface JWTPayloadData {
-  role: "analyst";
+  role: "analyst" | "user";
   userId: string;
 }
 
@@ -66,10 +66,15 @@ export async function verifySessionToken(
       algorithms: ["HS256"], // Ngăn chặn tấn công alg: "none" hoặc thuật toán khác
     });
 
-    if (payload.role === "analyst") {
+    if (payload.role === "analyst" || payload.role === "user") {
       return {
-        role: "analyst",
-        userId: typeof payload.userId === "string" ? payload.userId : "demo-analyst-01",
+        role: payload.role,
+        userId:
+          typeof payload.userId === "string"
+            ? payload.userId
+            : payload.role === "analyst"
+              ? "demo-analyst-01"
+              : "demo-user-01",
       };
     }
     return { role: "anonymous" };
@@ -110,6 +115,20 @@ export async function setAnalystSession(userId = "demo-analyst-01"): Promise<voi
   });
 }
 
+export async function setUserSession(userId = "demo-user-01"): Promise<void> {
+  const secret = getSessionSecret();
+  const token = await createSessionToken({ role: "user", userId }, secret);
+
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 60 * 60 * 8,
+    path: "/",
+  });
+}
+
 /**
  * Xóa cookie phiên khi đăng xuất
  */
@@ -142,6 +161,14 @@ export async function requireAnalyst(): Promise<SessionData | NextResponse> {
       // Không làm hỏng phản hồi 401 nếu ngoài ngữ cảnh request hoặc thiếu config
     }
     return createErrorResponse("unauthorized", "Yêu cầu đăng nhập tài khoản Analyst");
+  }
+  return session;
+}
+
+export async function requireUser(): Promise<SessionData | NextResponse> {
+  const session = await getSession();
+  if (session.role !== "user") {
+    return createErrorResponse("unauthorized", "Yêu cầu đăng nhập tài khoản người dùng");
   }
   return session;
 }

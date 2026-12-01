@@ -54,8 +54,13 @@ function LoginForm() {
   return (
     <div className="w-full max-w-[400px] rounded-2xl border border-line bg-surface p-6 shadow-sm md:p-8">
       <div className="mb-5 text-center">
-        <h1 className="text-2xl font-bold leading-8 text-plum-900">Đăng nhập Analyst</h1>
-        <p className="mt-1 text-sm text-ink-600">Không gian làm việc phòng chống gian lận & rủi ro</p>
+        <h1 className="text-2xl font-bold leading-8 text-plum-900">Đăng nhập nhân viên</h1>
+        <p className="mt-1 text-sm text-ink-600">Khu vực dành cho nhân viên vận hành</p>
+        <p className="mt-1 text-xs text-ink-600">
+          <a href="/login" className="text-primary underline underline-offset-2">
+            Bạn là người dùng? Đăng nhập tại đây
+          </a>
+        </p>
       </div>
 
       <p className="mb-5 rounded-xl border border-primary-100 bg-primary-50 p-3 text-sm text-plum-900">

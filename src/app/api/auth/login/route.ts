@@ -46,6 +46,7 @@ async function safeLoginAudit(
       detail: {
         ip_hash_prefix: ipHashPrefix,
         reason_code: reasonCode,
+        scope: "staff",
       },
     });
   } catch (err) {

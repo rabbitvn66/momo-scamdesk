@@ -1,0 +1,189 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { RefreshCw } from "lucide-react";
+import type { OpsSummary } from "@/lib/db/queries/ops";
+
+function formatTimeHHmm(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "--:--";
+  return new Intl.DateTimeFormat("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(d);
+}
+
+function KpiCard({
+  label,
+  value,
+  sub,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+}) {
+  return (
+    <div className="rounded-xl border border-line bg-surface p-3.5 shadow-sm">
+      <div className="text-xs font-medium text-ink-600">{label}</div>
+      <div className="mt-1 text-2xl font-bold text-plum-900">{value}</div>
+      {sub && <div className="mt-0.5 text-[11px] text-ink-600">{sub}</div>}
+    </div>
+  );
+}
+
+export function OpsSummaryStrip({ summary }: { summary: OpsSummary }) {
+  const router = useRouter();
+  const updatedTime = formatTimeHHmm(summary.generatedAt);
+
+  const series = summary.dailySeries14d.ok ? summary.dailySeries14d.value ?? [] : null;
+  const maxCount = series ? Math.max(1, ...series.map((s) => s.count)) : 1;
+
+  return (
+    <section className="mb-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-bold text-plum-900">Trung tâm vận hành</h2>
+        <div className="flex items-center gap-3 text-xs text-ink-600">
+          <span>Cập nhật lúc {updatedTime}</span>
+          <button
+            type="button"
+            onClick={() => router.refresh()}
+            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-900 hover:bg-primary-50"
+          >
+            <RefreshCw aria-hidden="true" className="size-3.5" />
+            Làm mới
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
+        <KpiCard
+          label="Ca chờ xử lý"
+          value={
+            summary.pendingCases.ok && summary.pendingCases.value !== null
+              ? String(summary.pendingCases.value)
+              : "Không khả dụng"
+          }
+        />
+        <KpiCard
+          label="Ca mới (24h)"
+          value={
+            summary.newCases24h.ok && summary.newCases24h.value !== null
+              ? String(summary.newCases24h.value)
+              : "Không khả dụng"
+          }
+        />
+        <KpiCard
+          label="Ca khẩn"
+          value={
+            summary.urgentCases.ok && summary.urgentCases.value !== null
+              ? String(summary.urgentCases.value)
+              : "Không khả dụng"
+          }
+        />
+        <KpiCard
+          label="Liên kết chờ duyệt"
+          value={
+            summary.suspectedLinks.ok && summary.suspectedLinks.value !== null
+              ? String(summary.suspectedLinks.value)
+              : "Không khả dụng"
+          }
+        />
+        <KpiCard
+          label="Chỉ báo tra cứu"
+          value={
+            summary.confirmedIndicators.ok && summary.confirmedIndicators.value !== null
+              ? String(summary.confirmedIndicators.value)
+              : "Không khả dụng"
+          }
+        />
+        <KpiCard
+          label="Cảnh báo bảo mật"
+          value={
+            summary.openSecurityAlerts.ok && summary.openSecurityAlerts.value
+              ? String(summary.openSecurityAlerts.value.total)
+              : "Không khả dụng"
+          }
+          sub={
+            summary.openSecurityAlerts.ok && summary.openSecurityAlerts.value
+              ? `${summary.openSecurityAlerts.value.high} mức high`
+              : undefined
+          }
+        />
+        <KpiCard
+          label="Báo cáo sự cố mới"
+          value={
+            summary.newSecurityReports.ok && summary.newSecurityReports.value !== null
+              ? String(summary.newSecurityReports.value)
+              : "Không khả dụng"
+          }
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <div className="flex items-center justify-between text-xs text-ink-600">
+            <span className="font-semibold text-plum-900">Số ca theo ngày (14 ngày)</span>
+            <span>Cập nhật lúc {updatedTime}</span>
+          </div>
+          {!series ? (
+            <p className="mt-3 text-xs text-ink-600">Không khả dụng</p>
+          ) : (
+            <div className="mt-3 flex h-24 items-end gap-1" aria-label="Biểu đồ ca 14 ngày">
+              {series.map((pt) => {
+                const heightPct = Math.round((pt.count / maxCount) * 100);
+                return (
+                  <div
+                    key={pt.date}
+                    title={`${pt.date}: ${pt.count} ca`}
+                    className="flex flex-1 flex-col items-center justify-end gap-1"
+                  >
+                    <div
+                      className="w-full rounded-t bg-primary/80"
+                      style={{ height: `${Math.max(4, heightPct)}%` }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <div className="flex items-center justify-between text-xs text-ink-600">
+            <span className="font-semibold text-plum-900">Chiến dịch đang nổi (30 ngày)</span>
+            <span>Cập nhật lúc {updatedTime}</span>
+          </div>
+          {!summary.clusters.ok || !summary.clusters.value ? (
+            <p className="mt-3 text-xs text-ink-600">Không khả dụng</p>
+          ) : summary.clusters.value.length === 0 ? (
+            <p className="mt-3 text-xs text-ink-600">Chưa có cụm chiến dịch nào được xác nhận.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-line text-xs">
+              {summary.clusters.value.map((cl) => (
+                <li
+                  key={cl.representative_case_id}
+                  className="flex items-center justify-between py-1.5"
+                >
+                  <div>
+                    <span className="font-semibold text-ink-900">{cl.scenario_family}</span>{" "}
+                    <span className="text-ink-600">
+                      ({cl.size} ca, {cl.shared_indicators_count} liên kết)
+                    </span>
+                  </div>
+                  <Link
+                    href={`/analyst/cases/${cl.representative_case_id}`}
+                    className="font-medium text-primary underline underline-offset-2"
+                  >
+                    Mở ca đại diện
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

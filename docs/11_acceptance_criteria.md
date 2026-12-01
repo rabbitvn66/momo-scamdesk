@@ -149,3 +149,9 @@ Precheck đầy đủ, Radar crawler, backtest quy tắc, dashboard metric, merc
 - [ ] Ma trận lỗi AI/DB/upload/cancel và nộp trùng có bằng chứng test; lỗi pipeline bắt được chuyển degraded; giới hạn serverless bị dừng cưỡng bức được báo rõ.
 - [ ] Client xử lý mạng, JSON hỏng, 5xx, 429/Retry-After; không hiện thành công giả; khóa nút lúc gửi.
 - [ ] Chín trang có kiểm tra nhãn, focus/live, tương phản và viewport 360/390; honeypot không vào thứ tự Tab; e2e mock riêng chạy được, test DB mặc định bỏ qua.
+
+## 10. Tách không gian User / Staff & Trung tâm vận hành (D27)
+
+- [ ] Trang chủ `/` nhấn mạnh định hướng staff, có hai lối vào (nhân viên nổi bật hơn, người dùng + khách).
+- [ ] Hai layout tách biệt (`(public)/layout.tsx` và `analyst/layout.tsx` có sidebar), hai trang đăng nhập riêng (`/login`, `/analyst/login`), middleware `decideAccess` bảo vệ `/analyst/*` và `/me/*`.
+- [ ] `/analyst` có dải KPI Trung tâm vận hành, biểu đồ 14 ngày, cụm chiến dịch; lỗi một chỉ số hiển thị "Không khả dụng" không sập trang.

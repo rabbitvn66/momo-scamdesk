@@ -65,3 +65,5 @@ Khi nhận một báo cáo mới, analyst cần:
 - CS/Operations chỉ được xem và thực hiện các bước phù hợp với quyền được cấp; không mặc định có quyền quyết định kết luận threat intelligence.
 - Security/Risk Manager cần số liệu tổng hợp và auditability; dashboard đầy đủ là hướng phát triển, không phải MVP.
 - Giám khảo MoMo là người trong nghề: sẽ hỏi "AI sai thì sao", "dữ liệu từ đâu", "khác gì case management thường". Sản phẩm phải trả lời được bằng thiết kế và demo.
+
+> **Cập nhật 01/12/2026 (D27):** Phân tách rõ hai vai trò: **Nhân viên (Analyst/Risk/Security)** dùng `/analyst/login` và không gian sidebar `/analyst/*`; **Người dùng** có thể dùng chế độ khách hoặc đăng nhập tài khoản demo cố định tại `/login` để xem `/me`.
