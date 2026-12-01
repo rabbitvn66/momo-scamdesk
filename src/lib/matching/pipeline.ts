@@ -57,6 +57,22 @@ function buildCodeCounterEvidence(fieldResults: FieldComparisonResult[]): string
   return codeCounter;
 }
 
+/** Pair stage shared by live retrieval and labeled evaluation. */
+export async function runPairMatchingStage(profileA: TacticProfile, profileB: TacticProfile) {
+  const enumResults = compareEnumFields(profileA, profileB);
+  const canCompareFreeText = hasAnyFreeTextField(profileA) && hasAnyFreeTextField(profileB);
+  const comparison = canCompareFreeText ? await compareFreeTextFields(profileA, profileB) : null;
+  if (canCompareFreeText && !comparison) return null;
+  const fieldResults = [...enumResults, ...(comparison?.field_results ?? [])];
+  const { N, counts } = await getEnumRarityCounts(profileA);
+  const score = calculateTacticScore(fieldResults, buildRarityMap(counts, N));
+  return {
+    score,
+    fieldResults,
+    counterEvidence: Array.from(new Set([...(comparison?.counter_evidence ?? []), ...buildCodeCounterEvidence(fieldResults)])),
+  };
+}
+
 /**
  * Chạy toàn bộ pipeline matching cho một ca đã sẵn sàng (status = "ready").
  */
