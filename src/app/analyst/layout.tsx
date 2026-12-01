@@ -3,6 +3,7 @@ import { Menu } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
 import { countOpenSecurityAlerts } from "@/lib/db/queries/securityAlerts";
 import { countNewSecurityReports } from "@/lib/db/queries/securityReports";
+import { countPendingAdvisories } from "@/lib/db/queries/advisories";
 import { SyntheticBanner } from "@/components/common/SyntheticBanner";
 import { LogoutButton } from "@/components/common/LogoutButton";
 
@@ -16,13 +17,19 @@ export default async function AnalystLayout({
     return <main id="main-content" className="flex-1">{children}</main>;
   }
 
-  const [alertsRes, reportsRes] = await Promise.all([
+  const [alertsRes, reportsRes, advisoriesRes] = await Promise.all([
     countOpenSecurityAlerts(),
     countNewSecurityReports(),
+    countPendingAdvisories(),
   ]);
 
   const navItems = [
     { href: "/analyst", label: "Trung tâm vận hành" },
+    {
+      href: "/analyst/intel",
+      label: "Bản tin & cảnh báo",
+      badge: advisoriesRes.ok && advisoriesRes.count > 0 ? advisoriesRes.count : undefined,
+    },
     {
       href: "/analyst/security",
       label: "Bảo mật hệ thống",

@@ -1,0 +1,126 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { z } from "zod";
+import { AdvisoryContentSchema } from "../src/lib/advisories/content";
+import { ADVISORY_LEVER_SLUGS } from "../src/lib/advisories/levers";
+import { lintAdvisoryContent } from "../src/lib/advisories/lint";
+import { createAdvisory } from "../src/lib/db/queries/advisories";
+import { ADVISORY_CATEGORIES } from "../src/lib/db/schema";
+
+const NewsSeedItemSchema = z.object({
+  source_name: z.string().min(2).max(100),
+  source_url: z.string().url().refine((u) => u.startsWith("https://"), "Phải là https://"),
+  source_published_at: z.string().min(4),
+  category: z.enum(ADVISORY_CATEGORIES),
+  scenario_family: z.string().nullable(),
+  title_vi: z.string().min(5).max(160),
+  summary_vi: z.string().min(20).max(700),
+  levers: z.array(z.enum(ADVISORY_LEVER_SLUGS)).min(1).max(3),
+  warning_signs: z.array(z.string().min(5).max(140)).min(2).max(5),
+  stop_moment: z.string().min(10).max(200),
+  safe_script: z.array(z.string().min(5).max(140)).min(1).max(3),
+  if_happened: z.string().min(10).max(300),
+});
+
+export async function runSeedAdvisories(options?: {
+  filePath?: string;
+  publish?: boolean;
+}) {
+  const targetPath =
+    options?.filePath ?? path.join(process.cwd(), "data/seed/advisories.news.json");
+
+  if (!fs.existsSync(targetPath)) {
+    console.log("chưa có file, bỏ qua");
+    return { skipped: 0, inserted: 0, missingFile: true };
+  }
+
+  const raw = JSON.parse(fs.readFileSync(targetPath, "utf8"));
+  const items = Array.isArray(raw) ? raw : [];
+  let inserted = 0;
+  let skipped = 0;
+
+  if (options?.publish) {
+    console.warn("CẢNH BÁO: đang chạy với cờ --publish, các mục hợp lệ sẽ được xuất bản công khai.");
+  }
+
+  for (const item of items) {
+    const parsed = NewsSeedItemSchema.safeParse(item);
+    if (!parsed.success) {
+      skipped += 1;
+      continue;
+    }
+
+    const d = parsed.data;
+    const content = AdvisoryContentSchema.safeParse({
+      hook: `Khi bạn đọc thấy thông tin tương tự: ${d.title_vi.slice(0, 100)}`,
+      story: d.summary_vi,
+      levers: d.levers,
+      how_they_manipulate:
+        "Kẻ gian lợi dụng tâm lý gấp gáp hoặc sự tin tưởng để thúc đẩy hành động nhanh.",
+      warning_signs: d.warning_signs,
+      stop_moment: d.stop_moment,
+      safe_script: d.safe_script,
+      if_happened: d.if_happened,
+      reassurance:
+        "Kẻ gian khai thác cảm xúc tự nhiên của con người chứ không phải vì bạn thiếu cẩn trọng.",
+      is_composite: false,
+    });
+
+    if (!content.success || lintAdvisoryContent(content.data).length > 0) {
+      skipped += 1;
+      continue;
+    }
+
+    const dedupeKey = `news:${crypto
+      .createHash("sha256")
+      .update(d.source_url)
+      .digest("hex")
+      .slice(0, 24)}`;
+
+    const now = new Date();
+    const res = await createAdvisory({
+      dedupe_key: dedupeKey,
+      status: options?.publish ? "published" : "draft",
+      audience: "public",
+      category: d.category,
+      origin: "news",
+      scenario_family: d.scenario_family,
+      title: d.title_vi,
+      content: content.data as unknown as Record<string, unknown>,
+      sources: [
+        {
+          name: d.source_name,
+          url: d.source_url,
+          published_at: d.source_published_at,
+        },
+      ],
+      created_by: "seed",
+      published_by: options?.publish ? "seed" : null,
+      published_at: options?.publish ? now : null,
+      expires_at: options?.publish
+        ? new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000)
+        : null,
+    });
+
+    if (res.ok) inserted += 1;
+    else skipped += 1;
+  }
+
+  return { skipped, inserted, missingFile: false };
+}
+
+if (require.main === module) {
+  const publish = process.argv.includes("--publish");
+  runSeedAdvisories({ publish })
+    .then((r) => {
+      if (!r.missingFile) {
+        console.log(`Seed advisories xong: inserted=${r.inserted}, skipped=${r.skipped}`);
+      }
+      process.exit(0);
+    })
+    .catch((err) => {
+      console.error(err);
+      process.exit(1);
+    });
+}

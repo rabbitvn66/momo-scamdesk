@@ -461,3 +461,75 @@ export const securityReports = pgTable(
     index("security_reports_status_created_idx").on(table.status, table.created_at),
   ]
 ).enableRLS();
+
+export const ADVISORY_STATUSES = [
+  "suggested",
+  "draft",
+  "published",
+  "rejected",
+  "archived",
+] as const;
+export type AdvisoryStatus = (typeof ADVISORY_STATUSES)[number];
+
+export const ADVISORY_AUDIENCES = ["public", "staff"] as const;
+export type AdvisoryAudience = (typeof ADVISORY_AUDIENCES)[number];
+
+export const ADVISORY_CATEGORIES = ["fraud", "cyber"] as const;
+export type AdvisoryCategory = (typeof ADVISORY_CATEGORIES)[number];
+
+export const ADVISORY_ORIGINS = [
+  "system_cases",
+  "system_security",
+  "news",
+  "manual",
+] as const;
+export type AdvisoryOrigin = (typeof ADVISORY_ORIGINS)[number];
+
+// 15. Bảng tin cảnh báo sống (advisories - ngoại lệ D10 lần ba theo D28)
+export const advisories = pgTable(
+  "advisories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dedupe_key: text("dedupe_key").notNull().unique(),
+    status: text("status", { enum: ADVISORY_STATUSES }).notNull().default("suggested"),
+    audience: text("audience", { enum: ADVISORY_AUDIENCES }).notNull().default("public"),
+    category: text("category", { enum: ADVISORY_CATEGORIES }).notNull().default("fraud"),
+    origin: text("origin", { enum: ADVISORY_ORIGINS }).notNull(),
+    scenario_family: text("scenario_family"),
+    title: text("title").notNull(),
+    content: jsonb("content").notNull(),
+    evidence: jsonb("evidence"),
+    sources: jsonb("sources"),
+    ai_meta: jsonb("ai_meta"),
+    review_note: text("review_note"),
+    created_by: text("created_by"),
+    published_by: text("published_by"),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    published_at: timestamp("published_at", { withTimezone: true }),
+    expires_at: timestamp("expires_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "advisories_status_check",
+      buildCheckConstraint(table.status, ADVISORY_STATUSES)
+    ),
+    check(
+      "advisories_audience_check",
+      buildCheckConstraint(table.audience, ADVISORY_AUDIENCES)
+    ),
+    check(
+      "advisories_category_check",
+      buildCheckConstraint(table.category, ADVISORY_CATEGORIES)
+    ),
+    check(
+      "advisories_origin_check",
+      buildCheckConstraint(table.origin, ADVISORY_ORIGINS)
+    ),
+    index("advisories_status_audience_published_idx").on(
+      table.status,
+      table.audience,
+      table.published_at
+    ),
+  ]
+).enableRLS();

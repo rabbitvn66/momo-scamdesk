@@ -56,3 +56,5 @@
 - **D27 (01/12/2026):** Lookup dùng định nghĩa chỉ báo chung D21; Lookup/Practice ghi sự kiện bảo mật đã băm, Practice không chặn lựa chọn vì tín hiệu injection. Health công khai chỉ trả trạng thái và thời điểm; chẩn đoán chi tiết chỉ analyst, không lộ giá trị môi trường, không gọi LLM. Phạm vi a11y/di động: chín trang công khai và đăng nhập, bổ sung thuộc tính/CSS, giữ nguyên chữ hiện có.
 
 - **D27 (01/12/2026):** Tách hai không gian User (`(public)/layout.tsx`, `/login`, `/me`) và Staff (`analyst/layout.tsx`, `/analyst/login`, Trung tâm vận hành `/analyst`), giữ nguyên mọi URL hiện có; tài khoản user demo cố định (`USER_DEMO_EMAIL` / `USER_DEMO_PASSWORD`) và chế độ khách; trang chủ nhấn mạnh định hướng staff.
+
+- **D28 (01/12/2026):** Bảng tin cảnh báo sống & Advisory Studio: thêm bảng `advisories` (ngoại lệ D10 lần ba); staff biên soạn, lint và duyệt xuất bản trước khi công khai; "liên tục" = làm mới theo chu kỳ 60 giây; tình huống tổng hợp từ hệ thống có nhãn; nguồn báo chỉ tóm tắt có dẫn nguồn; giới hạn pháp lý đang mở.
