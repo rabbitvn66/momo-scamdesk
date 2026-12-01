@@ -1,5 +1,8 @@
 "use client";
 
+import { z } from "zod";
+import { fetchClient, readClientJson } from "@/lib/client/json";
+import { PrecheckResponseSchema } from "@/lib/client/response-schemas";
 import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
 import { PRECHECK_SAMPLES } from "@/lib/precheck/samples";
@@ -66,7 +69,7 @@ export function PrecheckClient() {
 
     setReferLoading(true);
     try {
-      const res = await fetch("/api/precheck/refer", {
+      const res = await fetchClient("/api/precheck/refer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -82,16 +85,12 @@ export function PrecheckClient() {
           },
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setSimActionNote(data?.error?.message ?? "Không thể gửi chuyên viên xem xét.");
-        return;
-      }
+      const data = await readClientJson(res, z.object({ message: z.string() }));
       setSimActionNote(
         data?.message ?? "Đã gửi chuyên viên xem xét (mô phỏng). Hệ thống không tự chặn hay hoàn tiền."
       );
-    } catch {
-      setSimActionNote("Lỗi kết nối khi gửi chuyên viên xem xét.");
+    } catch (error) {
+      setSimActionNote(error instanceof Error ? error.message : "Lỗi kết nối khi gửi chuyên viên xem xét.");
     } finally {
       setReferLoading(false);
     }
@@ -119,6 +118,7 @@ export function PrecheckClient() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setErrorMsg(null);
     setSimActionNote(null);
     setSecondConfirmOpen(false);
@@ -130,7 +130,7 @@ export function PrecheckClient() {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/precheck", {
+      const res = await fetchClient("/api/precheck", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -147,22 +147,15 @@ export function PrecheckClient() {
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data?.error?.message ?? "Không thể kiểm tra giao dịch mô phỏng.");
-        setResult(null);
-        return;
-      }
-
-      const precheckResult = data as PrecheckResult;
+      const precheckResult = await readClientJson(res, PrecheckResponseSchema);
       setResult(precheckResult);
       if (precheckResult.level === "medium") {
         setCountdown(30);
       } else {
         setCountdown(0);
       }
-    } catch {
-      setErrorMsg("Lỗi kết nối khi kiểm tra giao dịch mô phỏng.");
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Lỗi kết nối khi kiểm tra giao dịch mô phỏng.");
     } finally {
       setLoading(false);
     }
@@ -176,7 +169,7 @@ export function PrecheckClient() {
 
     setReferLoading(true);
     try {
-      const res = await fetch("/api/precheck/refer", {
+      const res = await fetchClient("/api/precheck/refer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -192,16 +185,12 @@ export function PrecheckClient() {
           },
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setSimActionNote(data?.error?.message ?? "Không thể gửi chuyên viên xem xét.");
-        return;
-      }
+      const data = await readClientJson(res, z.object({ message: z.string() }));
       setSimActionNote(
         data?.message ?? "Đã gửi chuyên viên xem xét (mô phỏng). Hệ thống không tự chặn hay hoàn tiền."
       );
-    } catch {
-      setSimActionNote("Lỗi kết nối khi gửi chuyên viên xem xét.");
+    } catch (error) {
+      setSimActionNote(error instanceof Error ? error.message : "Lỗi kết nối khi gửi chuyên viên xem xét.");
     } finally {
       setReferLoading(false);
     }

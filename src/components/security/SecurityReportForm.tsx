@@ -1,5 +1,7 @@
 "use client";
 
+import { z } from "zod";
+import { fetchClient, readClientJson } from "@/lib/client/json";
 import { useState } from "react";
 import { primaryButton } from "@/components/ui/button-styles";
 
@@ -15,6 +17,7 @@ export function SecurityReportForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setErrorMsg(null);
     setReference(null);
 
@@ -25,7 +28,7 @@ export function SecurityReportForm() {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/security/reports", {
+      const res = await fetchClient("/api/security/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -36,15 +39,11 @@ export function SecurityReportForm() {
           website,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data?.error?.message ?? "Không thể gửi báo cáo sự cố.");
-        return;
-      }
-      setReference(data.reference ?? "00000000");
+      const data = await readClientJson(res, z.object({ reference: z.string().min(1) }));
+      setReference(data.reference);
       setDescription("");
-    } catch {
-      setErrorMsg("Lỗi kết nối khi gửi báo cáo sự cố.");
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Lỗi kết nối khi gửi báo cáo sự cố.");
     } finally {
       setLoading(false);
     }

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { z } from "zod";
+import { fetchClient, readClientJson } from "@/lib/client/json";
 import {
   TrainingResponseSchema,
   type TrainingChoice,
@@ -29,22 +29,14 @@ export function PracticePanel() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/practice", {
+      const response = await fetchClient("/api/practice", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
         cache: "no-store",
       });
-      const raw: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        const failure = z.object({ error: z.object({ message: z.string() }) }).safeParse(raw);
-        throw new Error(
-          failure.success ? failure.data.error.message : "Không thể mở phiên. Vui lòng thử lại."
-        );
-      }
-      const parsed = TrainingResponseSchema.safeParse(raw);
-      if (!parsed.success) throw new Error("Phản hồi không hợp lệ. Vui lòng mở phiên mới.");
-      setSession(parsed.data);
+      const data = await readClientJson(response, TrainingResponseSchema);
+      setSession(data);
       setMessage("");
     } catch (err) {
       setError(
