@@ -1,0 +1,58 @@
+import { and, eq, or } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { cases, entities } from "@/lib/db/schema";
+import { normalizeAccount, normalizePhone } from "@/lib/matching/normalize";
+import type { PrecheckIntelResult } from "@/lib/precheck/types";
+
+export async function lookupConfirmedRecipient(
+  recipient: string
+): Promise<PrecheckIntelResult> {
+  const normalizedPhone = normalizePhone(recipient);
+  const normalizedAccount = normalizeAccount(recipient);
+
+  const candidates = [];
+  if (normalizedPhone) {
+    candidates.push(
+      and(eq(entities.type, "phone"), eq(entities.value_normalized, normalizedPhone))
+    );
+  }
+  if (normalizedAccount) {
+    candidates.push(
+      and(eq(entities.type, "account"), eq(entities.value_normalized, normalizedAccount))
+    );
+  }
+
+  if (candidates.length === 0) {
+    return { available: true, matched: false };
+  }
+
+  try {
+    const rows = await db
+      .select({
+        scenario_family: cases.scenario_family,
+      })
+      .from(entities)
+      .innerJoin(cases, eq(entities.case_id, cases.id))
+      .where(
+        and(
+          eq(entities.lookup_eligible, true),
+          eq(cases.outcome, "confirmed_scam"),
+          or(...candidates)
+        )
+      )
+      .limit(1);
+
+    if (rows.length > 0) {
+      return {
+        available: true,
+        matched: true,
+        scenario_family: rows[0]?.scenario_family ?? undefined,
+      };
+    }
+
+    return { available: true, matched: false };
+  } catch (error) {
+    console.error("[Precheck Intel Query Error]:", error);
+    return { available: false, matched: false };
+  }
+}

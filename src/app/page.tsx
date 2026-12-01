@@ -71,6 +71,12 @@ export default function HomePage() {
         </ol>
         <div className="mt-3 flex justify-center gap-4 md:mt-4">
           <Link
+            href="/precheck"
+            className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-ink-600 underline underline-offset-4 hover:text-primary ${colorTransition} ${controlFocus}`}
+          >
+            Mô phỏng chuyển tiền
+          </Link>
+          <Link
             href="/alerts"
             className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-ink-600 underline underline-offset-4 hover:text-primary ${colorTransition} ${controlFocus}`}
           >

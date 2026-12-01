@@ -1,0 +1,434 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AlertTriangle, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
+import { PRECHECK_SAMPLES } from "@/lib/precheck/samples";
+import type { PrecheckInput, PrecheckResult } from "@/lib/precheck/types";
+import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
+
+function formatVnd(amount: number): string {
+  return new Intl.NumberFormat("vi-VN").format(amount) + " VND";
+}
+
+const LEVEL_STYLES: Record<
+  PrecheckResult["level"],
+  { label: string; badgeClass: string; borderClass: string }
+> = {
+  low: {
+    label: "Rủi ro thấp",
+    badgeClass: "bg-emerald-100 text-emerald-900",
+    borderClass: "border-emerald-200",
+  },
+  medium: {
+    label: "Rủi ro trung bình",
+    badgeClass: "bg-amber-100 text-amber-900",
+    borderClass: "border-amber-200",
+  },
+  high: {
+    label: "Rủi ro cao",
+    badgeClass: "bg-rose-100 text-rose-900",
+    borderClass: "border-rose-200",
+  },
+};
+
+export function PrecheckClient() {
+  const [recipient, setRecipient] = useState("");
+  const [recipientBank, setRecipientBank] = useState("");
+  const [amountStr, setAmountStr] = useState("");
+  const [memo, setMemo] = useState("");
+  const [firstTime, setFirstTime] = useState(true);
+  const [typicalAmountStr, setTypicalAmountStr] = useState("");
+  const [guidedByThirdParty, setGuidedByThirdParty] = useState(false);
+
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [result, setResult] = useState<PrecheckResult | null>(null);
+
+  const [countdown, setCountdown] = useState<number>(0);
+  const [secondConfirmOpen, setSecondConfirmOpen] = useState(false);
+  const [simActionNote, setSimActionNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const timer = setTimeout(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [countdown]);
+
+  function applySample(input: PrecheckInput) {
+    setRecipient(input.recipient);
+    setRecipientBank(input.recipient_bank ?? "");
+    setAmountStr(String(input.amount_vnd));
+    setMemo(input.memo);
+    setFirstTime(input.context.first_time_recipient);
+    setTypicalAmountStr(
+      input.context.typical_amount_vnd !== null ? String(input.context.typical_amount_vnd) : ""
+    );
+    setGuidedByThirdParty(input.context.guided_by_third_party);
+    setErrorMsg(null);
+    setResult(null);
+    setSimActionNote(null);
+    setSecondConfirmOpen(false);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg(null);
+    setSimActionNote(null);
+    setSecondConfirmOpen(false);
+
+    const amount = Number(amountStr.replace(/[^\d]/g, ""));
+    const typical = typicalAmountStr.trim()
+      ? Number(typicalAmountStr.replace(/[^\d]/g, ""))
+      : null;
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/precheck", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipient: recipient.trim(),
+          recipient_bank: recipientBank.trim() || undefined,
+          amount_vnd: amount,
+          memo,
+          context: {
+            first_time_recipient: firstTime,
+            typical_amount_vnd: typical,
+            guided_by_third_party: guidedByThirdParty,
+          },
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data?.error?.message ?? "Không thể kiểm tra giao dịch mô phỏng.");
+        setResult(null);
+        return;
+      }
+
+      const precheckResult = data as PrecheckResult;
+      setResult(precheckResult);
+      if (precheckResult.level === "medium") {
+        setCountdown(30);
+      } else {
+        setCountdown(0);
+      }
+    } catch {
+      setErrorMsg("Lỗi kết nối khi kiểm tra giao dịch mô phỏng.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950">
+        MÔ PHỎNG — không kết nối MoMo, không chuyển tiền thật. Dữ liệu chỉ dùng để minh họa kiểm
+        tra rủi ro trước giao dịch.
+      </div>
+
+      <section className="rounded-2xl border border-line bg-surface p-4 md:p-5">
+        <h2 className="text-sm font-semibold text-plum-900">Điền nhanh ca mẫu (synthetic)</h2>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {PRECHECK_SAMPLES.map((sample) => (
+            <button
+              key={sample.id}
+              type="button"
+              onClick={() => applySample(sample.input)}
+              className="rounded-lg border border-line bg-bg px-3 py-2 text-left text-xs font-medium text-ink-900 hover:border-primary hover:bg-primary-50"
+            >
+              {sample.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-sm md:p-6"
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="recipient" className="block text-sm font-medium text-plum-900">
+              Số tài khoản / SĐT người nhận <span className="text-rose-600">*</span>
+            </label>
+            <input
+              id="recipient"
+              type="text"
+              required
+              minLength={6}
+              maxLength={20}
+              value={recipient}
+              onChange={(e) => setRecipient(e.target.value)}
+              placeholder="Ví dụ: DEMO-ACC-9001"
+              className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="recipient_bank" className="block text-sm font-medium text-plum-900">
+              Ngân hàng / Ví (tùy chọn)
+            </label>
+            <input
+              id="recipient_bank"
+              type="text"
+              maxLength={80}
+              value={recipientBank}
+              onChange={(e) => setRecipientBank(e.target.value)}
+              placeholder="Ví dụ: Ngân hàng Mẫu A"
+              className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="amount_vnd" className="block text-sm font-medium text-plum-900">
+              Số tiền mô phỏng (VND) <span className="text-rose-600">*</span>
+            </label>
+            <input
+              id="amount_vnd"
+              type="number"
+              required
+              min={1}
+              max={10000000000}
+              value={amountStr}
+              onChange={(e) => setAmountStr(e.target.value)}
+              placeholder="Ví dụ: 5000000"
+              className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="typical_amount_vnd" className="block text-sm font-medium text-plum-900">
+              Mức chuyển tiền thông thường của bạn (tùy chọn)
+            </label>
+            <input
+              id="typical_amount_vnd"
+              type="number"
+              min={1}
+              max={10000000000}
+              value={typicalAmountStr}
+              onChange={(e) => setTypicalAmountStr(e.target.value)}
+              placeholder="Ví dụ: 2000000"
+              className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="memo" className="block text-sm font-medium text-plum-900">
+            Lời nhắn chuyển tiền (tối đa 300 ký tự)
+          </label>
+          <textarea
+            id="memo"
+            rows={2}
+            maxLength={300}
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            placeholder="Ví dụ: Tien an trua"
+            className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
+          />
+        </div>
+
+        <fieldset className="space-y-2 rounded-xl border border-line bg-bg p-3.5">
+          <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-600">
+            Ngữ cảnh giao dịch (tự khai)
+          </legend>
+          <label className="flex items-center gap-2 text-sm text-ink-900">
+            <input
+              type="checkbox"
+              checked={firstTime}
+              onChange={(e) => setFirstTime(e.target.checked)}
+              className="size-4 accent-primary"
+            />
+            Đây là lần đầu chuyển tiền cho người nhận này
+          </label>
+          <label className="flex items-center gap-2 text-sm text-ink-900">
+            <input
+              type="checkbox"
+              checked={guidedByThirdParty}
+              onChange={(e) => setGuidedByThirdParty(e.target.checked)}
+              className="size-4 accent-primary"
+            />
+            Đang có người hướng dẫn hoặc nhờ chuyển tiền qua điện thoại / tin nhắn
+          </label>
+        </fieldset>
+
+        {errorMsg && (
+          <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+            {errorMsg}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" disabled={loading} className={primaryButton}>
+            {loading ? "Đang kiểm tra..." : "Kiểm tra rủi ro (mô phỏng)"}
+          </button>
+        </div>
+      </form>
+
+      {result && (
+        <section
+          className={`space-y-4 rounded-2xl border bg-surface p-5 shadow-sm md:p-6 ${LEVEL_STYLES[result.level].borderClass}`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+            <div className="flex items-center gap-2">
+              <ShieldAlert aria-hidden="true" className="size-5 text-primary" />
+              <h2 className="text-lg font-bold text-plum-900">Kết quả kiểm tra mô phỏng</h2>
+            </div>
+            <span
+              className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${LEVEL_STYLES[result.level].badgeClass}`}
+            >
+              {LEVEL_STYLES[result.level].label} ({result.score} điểm)
+            </span>
+          </div>
+
+          <p className="text-xs text-ink-600">
+            Nhãn: <code>illustrative</code> ({result.config_version}) — Ngưỡng và trọng số mang tính
+            minh họa, không phải cam kết độ chính xác hay ngăn chặn lừa đảo.
+          </p>
+
+          {!result.intel_available && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Lưu ý: Cơ sở dữ liệu đối chiếu tạm thời không khả dụng; kết quả chỉ dựa trên các quy
+              tắc ngữ cảnh.
+            </p>
+          )}
+
+          <div>
+            <h3 className="text-sm font-semibold text-plum-900">Các tín hiệu đã kích hoạt</h3>
+            {result.signals.length === 0 ? (
+              <p className="mt-1 flex items-center gap-1.5 text-sm text-emerald-800">
+                <CheckCircle2 aria-hidden="true" className="size-4" />
+                Không ghi nhận tín hiệu rủi ro nổi bật từ thông tin đã nhập.
+              </p>
+            ) : (
+              <ul className="mt-2 space-y-1.5 text-sm text-ink-900">
+                {result.signals.map((sig) => (
+                  <li key={sig.code} className="flex items-start gap-2">
+                    <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                    <span>
+                      {sig.reason_vi}{" "}
+                      <span className="text-xs font-semibold text-ink-600">(+{sig.points})</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-line bg-bg p-4">
+            <h3 className="text-sm font-semibold text-plum-900">Hành động gợi ý</h3>
+            <ul className="space-y-1.5 text-sm text-ink-600">
+              {result.friction.map((f) => (
+                <li key={f.type}>
+                  <strong className="text-ink-900">{f.label_vi}:</strong> {f.description_vi}
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex flex-wrap gap-2 pt-2">
+              {result.level === "low" && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSimActionNote(
+                      `Đã ghi nhận bước tiếp tục mô phỏng cho ${formatVnd(
+                        Number(amountStr) || 0
+                      )}. Không có giao dịch thật nào được thực hiện.`
+                    )
+                  }
+                  className={primaryButton}
+                >
+                  Tiếp tục (mô phỏng)
+                </button>
+              )}
+
+              {result.level === "medium" && (
+                <button
+                  type="button"
+                  disabled={countdown > 0}
+                  onClick={() =>
+                    setSimActionNote(
+                      "Đã ghi nhận bước tiếp tục mô phỏng sau thời gian tạm dừng. Không có giao dịch thật nào được thực hiện."
+                    )
+                  }
+                  className={`${primaryButton} disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  {countdown > 0 ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock aria-hidden="true" className="size-4" />
+                      Tiếp tục (mô phỏng) sau {countdown}s
+                    </span>
+                  ) : (
+                    "Tiếp tục (mô phỏng)"
+                  )}
+                </button>
+              )}
+
+              {result.level === "high" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSimActionNote(
+                        "Bạn đã chọn tạm dừng giao dịch mô phỏng. Hãy thoát cuộc gọi/tin nhắn và hỏi ý kiến người thân."
+                      )
+                    }
+                    className={primaryButton}
+                  >
+                    Tạm dừng
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSecondConfirmOpen(true)}
+                    className={secondaryButton}
+                  >
+                    Tôi hiểu rủi ro, vẫn tiếp tục (mô phỏng)
+                  </button>
+                </>
+              )}
+            </div>
+
+            {secondConfirmOpen && result.level === "high" && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
+                <p className="font-medium">
+                  Xác nhận lần hai: Giao dịch này có mức rủi ro cao. Bạn chắc chắn muốn tiếp tục mô
+                  phỏng?
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSecondConfirmOpen(false);
+                      setSimActionNote(
+                        "Đã ghi nhận xác nhận lần hai (mô phỏng). Không có giao dịch thật nào được thực hiện."
+                      );
+                    }}
+                    className="rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
+                  >
+                    Xác nhận tiếp tục (mô phỏng)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSecondConfirmOpen(false)}
+                    className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-900"
+                  >
+                    Hủy
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {simActionNote && (
+              <p className="rounded-lg border border-primary-100 bg-primary-50 px-3 py-2 text-xs text-plum-900">
+                {simActionNote}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
