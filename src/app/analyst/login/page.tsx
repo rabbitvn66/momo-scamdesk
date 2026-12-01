@@ -1,5 +1,7 @@
 "use client";
 
+import { useResultFocus } from "@/lib/client/use-result-focus";
+
 import React, { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { sanitizeRedirectPath } from "@/lib/auth/redirect";
@@ -18,6 +20,7 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const focusResult = useResultFocus(errorMsg);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,7 +95,7 @@ function LoginForm() {
         </label>
 
         {errorMsg && (
-          <div role="alert" className="flex items-start gap-2 rounded-xl border-l-4 border-danger bg-danger-bg p-3 text-sm text-danger">
+          <div ref={focusResult} tabIndex={-1} role="alert" className="flex items-start gap-2 rounded-xl border-l-4 border-danger bg-danger-bg p-3 text-sm text-danger">
             <span aria-hidden="true" className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">!</span>
             <span className="min-w-0 break-words">{errorMsg}</span>
           </div>

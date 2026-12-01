@@ -4,6 +4,11 @@ import { TrainingRequestSchema } from "@/lib/sim/training-schema";
 import { finishTraining, trainingTurn } from "@/lib/sim/training";
 import { readTrainingSession } from "@/lib/sim/training-session";
 import { getSessionSecret } from "@/lib/config/env";
+import { checkRateLimit, hashIp } from "@/lib/ratelimit";
+import { extractClientIp } from "@/lib/http/ip";
+import { createRateLimitResponse } from "@/lib/http/errors";
+import { emitSecurityEvent } from "@/lib/http/security-events";
+import { detectInjectionSignals } from "@/lib/security/injection";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -29,6 +34,14 @@ export async function POST(req: NextRequest) {
   }
   const body = parsed.data;
   try {
+    const ipHash = hashIp(extractClientIp(req.headers));
+    if (body.action === "choose" && detectInjectionSignals(body.message).length > 0)
+      await emitSecurityEvent({ code: "sec_injection_suspected", ipHash, meta: { scope: "practice" } });
+    const limit = await checkRateLimit(`practice:${ipHash}`);
+    if (!limit.allowed) {
+      await emitSecurityEvent({ code: "sec_rate_limited", ipHash, meta: { scope: "practice" } });
+      return createRateLimitResponse((limit.resetAt.getTime() - Date.now()) / 1000);
+    }
     if (body.action === "start") return NextResponse.json(await trainingTurn([]));
     const session = await readTrainingSession(body.token);
     if (!session)

@@ -1,5 +1,9 @@
 "use client";
 
+import { useResultFocus } from "@/lib/client/use-result-focus";
+
+import { z } from "zod";
+import { fetchClient, readClientJson } from "@/lib/client/json";
 import { useState } from "react";
 import { primaryButton } from "@/components/ui/button-styles";
 
@@ -12,9 +16,11 @@ export function SecurityReportForm() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [reference, setReference] = useState<string | null>(null);
+  const focusResult = useResultFocus(reference || errorMsg);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setErrorMsg(null);
     setReference(null);
 
@@ -25,7 +31,7 @@ export function SecurityReportForm() {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/security/reports", {
+      const res = await fetchClient("/api/security/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -36,15 +42,11 @@ export function SecurityReportForm() {
           website,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data?.error?.message ?? "Không thể gửi báo cáo sự cố.");
-        return;
-      }
-      setReference(data.reference ?? "00000000");
+      const data = await readClientJson(res, z.object({ reference: z.string().min(1) }));
+      setReference(data.reference);
       setDescription("");
-    } catch {
-      setErrorMsg("Lỗi kết nối khi gửi báo cáo sự cố.");
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Lỗi kết nối khi gửi báo cáo sự cố.");
     } finally {
       setLoading(false);
     }
@@ -145,13 +147,13 @@ export function SecurityReportForm() {
       </div>
 
       {errorMsg && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+        <div ref={focusResult} tabIndex={-1} role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
           {errorMsg}
         </div>
       )}
 
       {reference && (
-        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <div ref={focusResult} tabIndex={-1} aria-live="polite" role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
           Đã ghi nhận; không có phản hồi tự động hay cam kết xử lý. Mã tham chiếu:{" "}
           <strong className="font-mono">{reference}</strong>
         </div>

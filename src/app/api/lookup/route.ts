@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { LookupInputSchema, LOOKUP_NOTICE, lookupCandidates } from "@/lib/lookup/model";
+import { LookupInputSchema, LOOKUP_NOTICE, lookupCandidates, lookupHost } from "@/lib/lookup/model";
+import { lookupConfirmedDomain } from "@/lib/db/queries/precheck";
+import { confirmedHostCandidates, defang } from "@/lib/precheck/url-check";
+import { emitIndicatorProbe, emitSecurityEvent } from "@/lib/http/security-events";
 import { hasEligibleIndicator } from "@/lib/db/queries/entities";
 import { hashIp, checkRateLimit } from "@/lib/ratelimit";
 import { extractClientIp } from "@/lib/http/ip";
@@ -43,15 +46,25 @@ export async function POST(req: NextRequest) {
       "Định dạng định danh không hợp lệ với loại đã chọn."
     );
   try {
-    const limit = await checkRateLimit(`lookup:${hashIp(extractClientIp(req.headers))}`);
-    if (!limit.allowed)
+    const host = lookupHost(input.data);
+    if ((input.data.type === "domain" || input.data.type === "url" || /^https?:\/\//i.test(input.data.identifier)) && !host)
+      return createErrorResponse("invalid_input", "Địa chỉ website không hợp lệ.");
+    const ipHash = hashIp(extractClientIp(req.headers));
+    await emitIndicatorProbe(ipHash, host?.host ?? candidates[0].normalized);
+    const limit = await checkRateLimit(`lookup:${ipHash}`);
+    if (!limit.allowed) {
+      await emitSecurityEvent({ code: "sec_rate_limited", ipHash, meta: { scope: "lookup" } });
       return unavailable(createRateLimitResponse((limit.resetAt.getTime() - Date.now()) / 1000));
-    const matched = await hasEligibleIndicator(candidates);
+    }
+    const domain = host ? await lookupConfirmedDomain(confirmedHostCandidates(host.host)) : null;
+    if (domain && !domain.available) return unavailable(createErrorResponse("db_unavailable", "Tra cứu tạm thời không khả dụng. Vui lòng thử lại sau."));
+    const matched = domain ? domain.matched : await hasEligibleIndicator(candidates);
     return NextResponse.json(
       {
         result: matched ? "known_confirmed_indicator" : "no_confirmed_match",
         notice: LOOKUP_NOTICE,
         is_synthetic: true,
+        ...(host ? { defanged_host: defang(host.host) } : {}),
       },
       { headers: { "Cache-Control": "no-store" } }
     );

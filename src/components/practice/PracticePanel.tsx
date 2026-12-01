@@ -1,8 +1,10 @@
 "use client";
 
+import { useResultFocus } from "@/lib/client/use-result-focus";
+
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { z } from "zod";
+import { fetchClient, readClientJson } from "@/lib/client/json";
 import {
   TrainingResponseSchema,
   type TrainingChoice,
@@ -15,12 +17,14 @@ export function PracticePanel() {
   const [session, setSession] = useState<TrainingResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const locked = useRef(false);
+  const focusResult = useResultFocus(session || error);
 
   async function send(
     body:
       | { action: "start"; program_notice_acknowledged: true }
-      | { action: "choose"; token: string; choice: TrainingChoice }
+      | { action: "choose"; token: string; choice: TrainingChoice; message?: string }
       | { action: "finish"; token: string }
   ) {
     if (locked.current) return;
@@ -28,22 +32,15 @@ export function PracticePanel() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/practice", {
+      const response = await fetchClient("/api/practice", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
         cache: "no-store",
       });
-      const raw: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        const failure = z.object({ error: z.object({ message: z.string() }) }).safeParse(raw);
-        throw new Error(
-          failure.success ? failure.data.error.message : "Không thể mở phiên. Vui lòng thử lại."
-        );
-      }
-      const parsed = TrainingResponseSchema.safeParse(raw);
-      if (!parsed.success) throw new Error("Phản hồi không hợp lệ. Vui lòng mở phiên mới.");
-      setSession(parsed.data);
+      const data = await readClientJson(response, TrainingResponseSchema);
+      setSession(data);
+      setMessage("");
     } catch (err) {
       setError(
         err instanceof TypeError
@@ -98,6 +95,11 @@ export function PracticePanel() {
       {session && !session.finished && (
         <section
           className="space-y-4 rounded-2xl border border-line bg-surface p-5"
+          ref={focusResult}
+          tabIndex={-1}
+          aria-live="polite"
+          aria-atomic="true"
+          role="status"
           data-testid="practice-turn"
         >
           <p className="text-sm text-ink-600">
@@ -105,6 +107,9 @@ export function PracticePanel() {
           </p>
           <h2 className="font-semibold">{session.sender}</h2>
           <p>{session.message}</p>
+          <label className="block">Ghi chú lựa chọn (không nhập thông tin cá nhân)
+            <textarea maxLength={500} value={message} disabled={busy} onChange={event => setMessage(event.target.value)} className={`mt-1 min-h-24 w-full rounded-xl border border-line p-3 ${"focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"}`} />
+          </label>
           <div className="flex flex-col gap-3">
             {session.choices.map((choice) => (
               <button
@@ -114,7 +119,7 @@ export function PracticePanel() {
                 className={secondaryButton}
                 disabled={busy}
                 onClick={() =>
-                  void send({ action: "choose", token: session.token, choice: choice.id })
+                  void send({ action: "choose", token: session.token, choice: choice.id, message })
                 }
               >
                 {choice.label}
@@ -134,6 +139,10 @@ export function PracticePanel() {
       {session?.finished && (
         <section
           className="space-y-4 rounded-2xl border border-line bg-surface p-5"
+          ref={focusResult}
+          tabIndex={-1}
+          aria-live="polite"
+          role="status"
           data-testid="practice-reveal"
         >
           <h2 className="rounded-xl bg-warning-bg p-3 font-bold text-warning">
@@ -175,7 +184,7 @@ export function PracticePanel() {
       )}
       {busy && <p role="status">Đang xử lý lựa chọn...</p>}
       {error && (
-        <p role="alert" className="text-danger" data-testid="practice-error">
+        <p ref={focusResult} tabIndex={-1} role="alert" className="text-danger" data-testid="practice-error">
           {error}
         </p>
       )}

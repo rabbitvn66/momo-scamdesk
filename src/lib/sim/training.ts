@@ -18,11 +18,11 @@ const FeedbackSchema = z.object({
     .max(600)
     .refine(
       (text) =>
-        !/https?:|www\.|\.(?:example|com|vn)\b|\d|DEMO-|mật khẩu|password|\botp\b|thanh toán|số tài khoản|mã xác thực|không thể (?:hỗ trợ|thực hiện|cung cấp)|từ chối|cannot|unable|sorry/i.test(
+        !/https?:|www\.|(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,}|\p{N}|DEMO-|mật khẩu|password|\botp\b|thanh toán|số tài khoản|mã xác thực|công an|cảnh sát|ngân hàng|ủy ban|uỷ ban|tòa án|toà án|viện kiểm sát|hotline|tổng đài|không thể (?:hỗ trợ|thực hiện|cung cấp)|từ chối|cannot|unable|sorry/iu.test(
           text
         )
     ),
-});
+}).strict();
 
 export async function trainingTurn(choices: TrainingChoice[]): Promise<TrainingResponse> {
   scoreTraining(choices); // Kiểm tra đúng thứ tự; không tin lựa chọn client gửi lên.
@@ -51,15 +51,16 @@ export async function finishTraining(choices: TrainingChoice[]): Promise<Trainin
     input: JSON.stringify({ scenario_version: TRAINING_SCENARIO_VERSION, ...result }),
     timeoutMs: 10000,
   });
+  const checked = response.success ? FeedbackSchema.safeParse(response.data) : null;
   return {
     finished: true,
     is_synthetic: true,
     scenario_version: TRAINING_SCENARIO_VERSION,
     ...result,
-    feedback: response.success
-      ? response.data.feedback
+    feedback: checked?.success
+      ? checked.data.feedback
       : "Hãy xác minh qua kênh độc lập, dừng lại trước áp lực và báo cáo yêu cầu đáng ngờ qua kênh chính thức của đơn vị.",
-    feedback_source: response.success ? "ai" : "template",
+    feedback_source: checked?.success ? "ai" : "template",
     prompt_version: PROMPT_VERSION,
   };
 }

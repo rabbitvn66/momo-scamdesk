@@ -1,7 +1,9 @@
 "use client";
 
+import { useResultFocus } from "@/lib/client/use-result-focus";
+
 import { useRef, useState } from "react";
-import { z } from "zod";
+import { fetchClient, readClientJson } from "@/lib/client/json";
 import { LOOKUP_NOTICE, LookupResponseSchema, type LookupResponse } from "@/lib/lookup/model";
 import { primaryButton, controlFocus } from "@/components/ui/button-styles";
 
@@ -18,6 +20,7 @@ export function LookupPanel() {
   const [result, setResult] = useState<LookupResponse | null>(null);
   const [error, setError] = useState("");
   const locked = useRef(false);
+  const focusResult = useResultFocus(result || error);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -27,23 +30,14 @@ export function LookupPanel() {
     setResult(null);
     setError("");
     try {
-      const response = await fetch("/api/lookup", {
+      const response = await fetchClient("/api/lookup", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ identifier, type }),
         cache: "no-store",
       });
-      const raw: unknown = await response.json().catch(() => null);
-      const parsed = LookupResponseSchema.safeParse(raw);
-      if (!parsed.success) {
-        const failure = z.object({ error: z.object({ message: z.string() }) }).safeParse(raw);
-        throw new Error(
-          failure.success
-            ? failure.data.error.message
-            : "Phản hồi tra cứu không hợp lệ. Vui lòng thử lại."
-        );
-      }
-      setResult(parsed.data);
+      const data = await readClientJson(response, LookupResponseSchema);
+      setResult(data);
     } catch (err) {
       setError(
         err instanceof TypeError
@@ -117,16 +111,21 @@ export function LookupPanel() {
       </form>
       {result && (
         <div
+          ref={focusResult}
+          tabIndex={-1}
+          aria-live="polite"
+          aria-atomic="true"
           role="status"
           data-testid="lookup-result"
           className="space-y-2 rounded-xl border border-line bg-surface p-4"
         >
           <p className="font-semibold">{RESULT_LABELS[result.result]}</p>
+          {result.defanged_host && <p className="break-all">Tên miền: {result.defanged_host}</p>}
           {result.error && <p>{result.error.message}</p>}
         </div>
       )}
       {error && (
-        <p role="alert" data-testid="lookup-error" className="text-danger">
+        <p ref={focusResult} tabIndex={-1} role="alert" data-testid="lookup-error" className="text-danger">
           {error}
         </p>
       )}

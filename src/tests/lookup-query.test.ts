@@ -28,6 +28,7 @@ describe("eligible indicator exact query", () => {
     expect(sql.sql).toContain('"entities"."lookup_eligible" =');
     expect(sql.sql).toContain('"entities"."value_normalized" =');
     expect(sql.sql).not.toMatch(/like|similar/i);
+    expect(sql.sql).not.toContain("outcome"); // A confirmed case never substitutes for eligibility.
     expect(Object.keys(query.select.mock.calls[0][0])).toEqual(["found"]);
     expect(query.limit).toHaveBeenCalledWith(1);
   });

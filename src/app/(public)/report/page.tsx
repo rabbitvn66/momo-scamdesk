@@ -1,5 +1,7 @@
 "use client";
 
+import { useResultFocus } from "@/lib/client/use-result-focus";
+
 import React, { useState, useRef, ChangeEvent, DragEvent, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -43,6 +45,7 @@ export default function ReportPage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const focusResult = useResultFocus(errorMessage);
 
   // Xử lý nén ảnh khi chọn file
   const handleProcessImage = async (file: File) => {
@@ -145,12 +148,13 @@ export default function ReportPage() {
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
     try {
       setStep("uploading");
 
       // Chuyển sang bước phân tích sau một khoảng ngắn để phản ánh tiến trình thật
-      const timer = setTimeout(() => {
+      timer = setTimeout(() => {
         setStep("analyzing");
       }, 1200);
 
@@ -180,6 +184,7 @@ export default function ReportPage() {
       setErrorMessage(err instanceof Error ? err.message : "Đã xảy ra lỗi khi gửi báo cáo.");
       setStep("idle");
     } finally {
+      clearTimeout(timer);
       abortControllerRef.current = null;
     }
   };
@@ -237,7 +242,7 @@ export default function ReportPage() {
 
         {errorMessage && (
           <div
-            role="alert"
+            ref={focusResult} tabIndex={-1} role="alert"
             aria-live="polite"
             className="mb-5 flex items-center gap-3 rounded-xl border-l-4 border-danger bg-danger-bg px-4 py-2 text-sm text-danger"
           >
