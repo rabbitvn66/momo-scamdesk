@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { requireAnalyst } from "@/lib/auth/session";
-import { getCasesList, insertCase } from "@/lib/db/queries/cases";
+import { getCasesList, insertCase, updateCaseStatusDegraded } from "@/lib/db/queries/cases";
 import { insertCaseFile } from "@/lib/db/queries/caseFiles";
 import { processCase } from "@/lib/cases/process";
 import { buildReporterReview } from "@/lib/cases/review";
@@ -36,6 +36,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (req.signal.aborted) return createErrorResponse("invalid_input", "Yêu cầu đã bị hủy. Vui lòng thử lại.");
   // 1. Rate limiting theo IP
   const clientIp = extractClientIp(req.headers, "127.0.0.1");
 
@@ -135,8 +136,8 @@ export async function POST(req: NextRequest) {
         delete_after: deleteAfter,
       });
     }
-  } catch (error) {
-    console.error("[Create Case DB Error]:", error);
+  } catch {
+    console.error("[Create Case DB Error]");
     return createErrorResponse("db_unavailable", "Không thể lưu hồ sơ ca vào cơ sở dữ liệu");
   }
 
@@ -153,13 +154,21 @@ export async function POST(req: NextRequest) {
   // 7. Chạy xử lý trích xuất AI
   try {
     await processCase(newCaseId);
-  } catch (err) {
-    console.error("[ProcessCase Error]:", err);
-    // processCase có cơ chế degraded nội bộ, không throw
+  } catch {
+    try {
+      await updateCaseStatusDegraded(newCaseId);
+    } catch {
+      return createErrorResponse("db_unavailable", "Không thể cập nhật hồ sơ ca. Vui lòng thử lại sau.");
+    }
   }
 
   // 8. Tạo review object cho reporter
-  const review = await buildReporterReview(newCaseId);
+  let review;
+  try {
+    review = await buildReporterReview(newCaseId);
+  } catch {
+    return createErrorResponse("db_unavailable", "Không thể đọc hồ sơ ca. Vui lòng thử lại sau.");
+  }
 
   return NextResponse.json(
     {
