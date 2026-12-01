@@ -16,6 +16,7 @@ import { PACKAGE_PROMPT_V1, PROMPT_VERSION as PACKAGE_VERSION_V1 } from "./promp
 import { PACKAGE_PROMPT_V2, PROMPT_VERSION as PACKAGE_VERSION_V2 } from "./prompts/package.v2";
 import { PERSONA_PROMPT_V1, PROMPT_VERSION as PERSONA_VERSION } from "./prompts/persona.v1";
 import { PRECHECK_SYSTEM_PROMPT, PRECHECK_PROMPT_VERSION } from "./prompts/precheck.v1";
+import { PRECHECK_SYSTEM_PROMPT_V2, PRECHECK_PROMPT_VERSION_V2 } from "./prompts/precheck.v2";
 import { SECURITY_SYSTEM_PROMPT, SECURITY_PROMPT_VERSION } from "./prompts/security.v1";
 
 /**
@@ -111,6 +112,10 @@ export class DefaultPromptRegistry implements PromptRegistry {
     });
     this.registry.set(PRECHECK_SYSTEM_PROMPT.trim(), {
       prompt_version: PRECHECK_PROMPT_VERSION,
+      taskType: "precheck",
+    });
+    this.registry.set(PRECHECK_SYSTEM_PROMPT_V2.trim(), {
+      prompt_version: PRECHECK_PROMPT_VERSION_V2,
       taskType: "precheck",
     });
     this.registry.set(SECURITY_SYSTEM_PROMPT.trim(), {
