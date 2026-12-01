@@ -52,11 +52,50 @@ export function PrecheckClient() {
   const [countdown, setCountdown] = useState<number>(0);
   const [secondConfirmOpen, setSecondConfirmOpen] = useState(false);
   const [simActionNote, setSimActionNote] = useState<string | null>(null);
+  const [referLoading, setReferLoading] = useState(false);
 
   useEffect(() => {
     if (countdown <= 0) return;
     const timer = setTimeout(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
-    return () => clearTimeout(timer);
+    async function handleRefer() {
+    const amount = Number(amountStr.replace(/[^\d]/g, ""));
+    const typical = typicalAmountStr.trim()
+      ? Number(typicalAmountStr.replace(/[^\d]/g, ""))
+      : null;
+
+    setReferLoading(true);
+    try {
+      const res = await fetch("/api/precheck/refer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipient: recipient.trim(),
+          recipient_bank: recipientBank.trim() || undefined,
+          amount_vnd: amount,
+          memo,
+          context: {
+            first_time_recipient: firstTime,
+            typical_amount_vnd: typical,
+            guided_by_third_party: guidedByThirdParty,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSimActionNote(data?.error?.message ?? "Không thể gửi chuyên viên xem xét.");
+        return;
+      }
+      setSimActionNote(
+        data?.message ?? "Đã gửi chuyên viên xem xét (mô phỏng). Hệ thống không tự chặn hay hoàn tiền."
+      );
+    } catch {
+      setSimActionNote("Lỗi kết nối khi gửi chuyên viên xem xét.");
+    } finally {
+      setReferLoading(false);
+    }
+  }
+
+  return () => clearTimeout(timer);
   }, [countdown]);
 
   function applySample(input: PrecheckInput) {
@@ -122,6 +161,44 @@ export function PrecheckClient() {
       setErrorMsg("Lỗi kết nối khi kiểm tra giao dịch mô phỏng.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleRefer() {
+    const amount = Number(amountStr.replace(/[^\d]/g, ""));
+    const typical = typicalAmountStr.trim()
+      ? Number(typicalAmountStr.replace(/[^\d]/g, ""))
+      : null;
+
+    setReferLoading(true);
+    try {
+      const res = await fetch("/api/precheck/refer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipient: recipient.trim(),
+          recipient_bank: recipientBank.trim() || undefined,
+          amount_vnd: amount,
+          memo,
+          context: {
+            first_time_recipient: firstTime,
+            typical_amount_vnd: typical,
+            guided_by_third_party: guidedByThirdParty,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSimActionNote(data?.error?.message ?? "Không thể gửi chuyên viên xem xét.");
+        return;
+      }
+      setSimActionNote(
+        data?.message ?? "Đã gửi chuyên viên xem xét (mô phỏng). Hệ thống không tự chặn hay hoàn tiền."
+      );
+    } catch {
+      setSimActionNote("Lỗi kết nối khi gửi chuyên viên xem xét.");
+    } finally {
+      setReferLoading(false);
     }
   }
 
@@ -400,6 +477,14 @@ export function PrecheckClient() {
                     className={primaryButton}
                   >
                     Tạm dừng
+                  </button>
+                  <button
+                    type="button"
+                    disabled={referLoading}
+                    onClick={handleRefer}
+                    className={secondaryButton}
+                  >
+                    {referLoading ? "Đang gửi..." : "Gửi chuyên viên xem xét"}
                   </button>
                   <button
                     type="button"
