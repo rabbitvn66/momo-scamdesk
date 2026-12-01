@@ -109,3 +109,5 @@ Quyết định cần chốt sớm vì ảnh hưởng nhiều việc: schema Tac
 | Hard-positive mẫu không đạt ngưỡng | Điều chỉnh trọng số trên **tập phát triển**; không chỉnh trên holdout; nếu vẫn không đạt, trình bày trung thực trong gap report |
 | Vision đọc sai chữ số trong video demo | Chuẩn bị ảnh mẫu rõ nét đã kiểm tra; bước xác nhận của reporter là một phần của demo |
 | Không kịp quay video | Kịch bản + ca mẫu chuẩn bị từ 29/11; quay 01/12; chừa 1 giờ dựng |
+
+> **Cập nhật 01/12/2026 (D20):** Bổ sung **W16 — Transfer Precheck-lite** (màn chuyển tiền mô phỏng `/precheck`, chấm điểm bằng code, AI chỉ giải thích qua adapter, mức cao/vừa chuyển staff duyệt). Phần còn lại của Precheck đầy đủ vẫn bị cắt.

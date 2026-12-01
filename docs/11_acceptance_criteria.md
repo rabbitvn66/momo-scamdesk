@@ -103,3 +103,12 @@ Thứ tự ưu tiên đã chốt: **W14 – Staff Security Training trước W15
 ## 10. Ngoài phạm vi (không bị tính là thiếu)
 
 Precheck đầy đủ, Radar crawler, backtest quy tắc, dashboard metric, merchant workflow, cảnh báo người thân, chia sẻ tín hiệu liên tổ chức, tích hợp hệ thống MoMo, thử nghiệm người dùng quy mô.
+
+## 6bis. Transfer Precheck-lite (W16)
+
+- `/precheck` dùng được không cần đăng nhập, có banner mô phỏng và synthetic; không có màn hình "chuyển tiền thành công".
+- Điểm và mức do code tính, có unit test; người nhận khớp định danh đã xác nhận -> `high`; LLM không hạ được mức.
+- LLM lỗi/hết quota -> vẫn trả kết quả (`degraded: true`) với lời giải thích mẫu.
+- Mức cao/vừa có thể chuyển thành ca synthetic trong hàng đợi analyst, có audit; analyst quyết định bằng workflow sẵn có.
+- Không có chức năng chặn/khóa/giữ tiền/gửi ra ngoài; không tuyên bố kết nối MoMo; ngưỡng ghi nhãn `illustrative`.
+- `typecheck`, `lint`, `test`, `build` qua.

@@ -38,3 +38,5 @@
 - Kết quả smoke test Gemini.
 - Có làm trang hướng dẫn nạn nhân trước 01/12 hay không (D13).
 - Quota dùng chung cho IP "script" khi chạy batch.
+
+- **D20 (01/12/2026):** Đổi D-cắt Precheck: làm Transfer Precheck-lite (W16) mô phỏng, chấm điểm bằng code, AI chỉ giải thích, mức cao chuyển staff duyệt; không chặn thật, không kết nối MoMo.
