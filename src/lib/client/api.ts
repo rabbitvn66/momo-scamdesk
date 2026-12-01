@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { fetchClient, readClientJson } from "./json";
+import { ReporterReviewSchema } from "./response-schemas";
 import { ReporterReview } from "../cases/review";
 
 /**
@@ -66,20 +69,16 @@ export async function submitCaseReport(params: {
     formData.append("image", params.imageBlob, "evidence.jpg");
   }
 
-  const response = await fetch("/api/cases", {
+  const response = await fetchClient("/api/cases", {
     method: "POST",
     body: formData,
     signal: params.signal,
   });
 
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    const message = mapApiErrorToMessage(response.status, data);
-    throw new Error(message);
-  }
-
-  return data as CreateCaseResponse;
+  return readClientJson(response, z.object({
+    id: z.string().min(1), access_token: z.string().min(1), status: z.string(),
+    review: ReporterReviewSchema.optional(),
+  }));
 }
 
 /**
@@ -90,7 +89,7 @@ export async function fetchCaseReview(
   token: string,
   signal?: AbortSignal
 ): Promise<{ review: ReporterReview }> {
-  const response = await fetch(`/api/cases/${caseId}`, {
+  const response = await fetchClient(`/api/cases/${caseId}`, {
     method: "GET",
     headers: {
       "x-case-token": token,
@@ -98,14 +97,7 @@ export async function fetchCaseReview(
     signal,
   });
 
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    const message = mapApiErrorToMessage(response.status, data);
-    throw new Error(message);
-  }
-
-  return data as { review: ReporterReview };
+  return readClientJson(response, z.object({ review: ReporterReviewSchema }));
 }
 
 /**
@@ -120,7 +112,7 @@ export async function confirmCaseReport(params: {
   transactionTime?: string | null;
   signal?: AbortSignal;
 }): Promise<{ success: boolean; status: string; review: ReporterReview }> {
-  const response = await fetch(`/api/cases/${params.caseId}`, {
+  const response = await fetchClient(`/api/cases/${params.caseId}`, {
     method: "PATCH",
     headers: {
       "x-case-token": params.token,
@@ -136,12 +128,5 @@ export async function confirmCaseReport(params: {
     signal: params.signal,
   });
 
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    const message = mapApiErrorToMessage(response.status, data);
-    throw new Error(message);
-  }
-
-  return data;
+  return readClientJson(response, z.object({ success: z.boolean(), status: z.string(), review: ReporterReviewSchema }));
 }

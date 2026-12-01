@@ -134,3 +134,18 @@ Precheck đầy đủ, Radar crawler, backtest quy tắc, dashboard metric, merc
 - [ ] Không tự chặn IP, không khóa tài khoản, không gửi ra ngoài; `typecheck`, `lint`, `test`, `build` qua.
 
 - [ ] (W16-URL) `/precheck` hỗ trợ ô liên kết tùy chọn và tự trích xuất tối đa 3 URL trong lời nhắn; phân tích xác định không truy cập mạng; hiển thị host dạng defang; trần `+40` cho tín hiệu kỹ thuật URL; khớp domain đã xác nhận ép `high`; `precheck.v2` giải thích từ mã tín hiệu.
+
+## 9. Cổng báo cáo sự cố bảo mật & Threat Model (W18 / D26)
+
+- [ ] `/security-report` công khai, không gọi LLM, có honeypot, chặn nội dung giống bí mật (422), rate limit 3/giờ/IP băm, trần backlog.
+- [ ] `/analyst/security/reports` hiển thị mô tả dạng văn bản thuần (không `dangerouslySetInnerHTML`, không link bấm được), cập nhật trạng thái có audit.
+- [ ] `docs/14_threat_model.md` hoàn chỉnh theo code thật.
+
+## 10. Củng cố vận hành, khả năng truy cập và di động (046-B / D27)
+
+- [ ] Lookup dùng chung `lookup_eligible = true`, không lộ ca; domain/URL dùng hàm dùng chung, không fetch/DNS; sự kiện chỉ có hash.
+- [ ] Practice ghi injection/rate-limit, giữ giới hạn lượt, điểm code và fallback an toàn sau hậu kiểm AI.
+- [ ] Health công khai không lộ biến/bảng; details yêu cầu analyst, kiểm tra cấu hình/bảng/số đếm không gọi AI; trang Hệ thống có hướng dẫn.
+- [ ] Ma trận lỗi AI/DB/upload/cancel và nộp trùng có bằng chứng test; lỗi pipeline bắt được chuyển degraded; giới hạn serverless bị dừng cưỡng bức được báo rõ.
+- [ ] Client xử lý mạng, JSON hỏng, 5xx, 429/Retry-After; không hiện thành công giả; khóa nút lúc gửi.
+- [ ] Chín trang có kiểm tra nhãn, focus/live, tương phản và viewport 360/390; honeypot không vào thứ tự Tab; e2e mock riêng chạy được, test DB mặc định bỏ qua.

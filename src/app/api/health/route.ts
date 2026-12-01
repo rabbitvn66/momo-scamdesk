@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
-import { db } from "@/lib/db/client";
+import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
+import { extractClientIp } from "@/lib/http/ip";
+import { readDatabaseHealth } from "@/lib/db/queries/health";
 
 /**
  * @file route.ts (/api/health)
@@ -11,27 +12,11 @@ import { db } from "@/lib/db/client";
 // Luôn chạy lúc request, không prerender lúc build (tránh truy vấn DB khi build).
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const timestamp = new Date().toISOString();
-  try {
-    await db.execute(sql`select 1`);
-    return NextResponse.json({
-      status: "ok",
-      database: "connected",
-      timestamp,
-      is_synthetic: true,
-    });
-  } catch (error) {
-    console.error("[health] db error:", error);
-    return NextResponse.json(
-      {
-        status: "error",
-        database: "unreachable",
-        message: "Không thể kết nối cơ sở dữ liệu",
-        timestamp,
-        is_synthetic: true,
-      },
-      { status: 503 }
-    );
-  }
+export async function GET(req: NextRequest) {
+  const ipHash = createHash("sha256").update(`health:${extractClientIp(req.headers)}`).digest("hex");
+  const result = await readDatabaseHealth(ipHash).catch(() => ({ connected: false, limited: false }));
+  return NextResponse.json({ status: result.connected && !result.limited ? "ok" : "degraded", checked_at: new Date().toISOString() }, {
+    status: result.connected ? 200 : 503,
+    headers: { "Cache-Control": "no-store", ...(result.limited ? { "Retry-After": "60" } : {}) },
+  });
 }

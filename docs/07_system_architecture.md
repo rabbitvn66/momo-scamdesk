@@ -173,3 +173,17 @@ Khi cập nhật kiến trúc, giữ nguyên nguyên tắc: Route Handler mỏng
 - `POST /api/security/alerts/[id]/note` — tạo ghi chú AI theo yêu cầu (lưu vào `ai_note`).
 
 - `POST /api/precheck` trả thêm `url_findings: [{ host_defanged, signals }]` (không trả URL gốc).
+
+### Cổng báo cáo sự cố bảo mật (D26)
+
+- `/security-report` — trang công khai gửi báo cáo sự cố bảo mật ScamDesk demo.
+- `POST /api/security/reports` — tiếp nhận báo cáo công khai; `GET /api/security/reports` — danh sách cho analyst.
+- `GET/PATCH /api/security/reports/[id]` — xem chi tiết và cập nhật trạng thái cho analyst.
+- `/analyst/security/reports` — giao diện hàng đợi báo cáo sự cố cho staff.
+
+### Chẩn đoán vận hành (046-B / D27)
+
+- `GET /api/health` — công khai, chỉ `{ status, checked_at }`, `no-store`, kiểm tra DB có timeout và giới hạn nhẹ theo IP băm. HTTP 503 khi không kết nối DB; vượt giới hạn trả trạng thái `degraded` cùng `Retry-After` trong hợp đồng HTTP 200.
+- `GET /api/health/details` — yêu cầu phiên analyst; tên biến và boolean hợp lệ, kiểm tra bảng theo schema, số đếm tổng hợp; không hiển thị giá trị biến môi trường, không gọi AI.
+- `/analyst/system` — danh sách chẩn đoán và hướng dẫn khắc phục, kiểm tra phiên phòng thủ.
+- Lookup gọi điều kiện chỉ báo chung D21 và hàm kiểm tra domain của Precheck; không truy cập URL/DNS. Lookup/Practice gửi sự kiện bảo mật qua lớp bảo vệ lỗi, không lưu ghi chú luyện tập hay định danh thô vào sự kiện.

@@ -389,3 +389,75 @@ export const securityAlerts = pgTable(
     ),
   ]
 ).enableRLS();
+
+export const SECURITY_REPORT_CATEGORIES = [
+  "vulnerability",
+  "suspicious_activity",
+  "data_exposure",
+  "abuse",
+  "other",
+] as const;
+export type SecurityReportCategory = (typeof SECURITY_REPORT_CATEGORIES)[number];
+
+export const SECURITY_REPORT_AREAS = [
+  "report_page",
+  "precheck",
+  "alerts",
+  "analyst_area",
+  "api",
+  "other",
+] as const;
+export type SecurityReportArea = (typeof SECURITY_REPORT_AREAS)[number];
+
+export const SECURITY_REPORT_SEVERITIES = ["low", "medium", "high"] as const;
+export type SecurityReportSeverity = (typeof SECURITY_REPORT_SEVERITIES)[number];
+
+export const SECURITY_REPORT_STATUSES = ["new", "acknowledged", "closed"] as const;
+export type SecurityReportStatus = (typeof SECURITY_REPORT_STATUSES)[number];
+
+// 14. Báo cáo sự cố bảo mật công khai (security_reports - ngoại lệ D10 theo D26)
+export const securityReports = pgTable(
+  "security_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    category: text("category", { enum: SECURITY_REPORT_CATEGORIES }).notNull(),
+    area: text("area", { enum: SECURITY_REPORT_AREAS }).notNull(),
+    reporter_severity: text("reporter_severity", {
+      enum: SECURITY_REPORT_SEVERITIES,
+    }).notNull(),
+    description: text("description").notNull(),
+    status: text("status", { enum: SECURITY_REPORT_STATUSES })
+      .notNull()
+      .default("new"),
+    subject_key: text("subject_key").notNull(),
+    resolution_note: text("resolution_note"),
+    resolved_by: text("resolved_by"),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    closed_at: timestamp("closed_at", { withTimezone: true }),
+    delete_after: timestamp("delete_after", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check(
+      "security_reports_category_check",
+      buildCheckConstraint(table.category, SECURITY_REPORT_CATEGORIES)
+    ),
+    check(
+      "security_reports_area_check",
+      buildCheckConstraint(table.area, SECURITY_REPORT_AREAS)
+    ),
+    check(
+      "security_reports_severity_check",
+      buildCheckConstraint(table.reporter_severity, SECURITY_REPORT_SEVERITIES)
+    ),
+    check(
+      "security_reports_status_check",
+      buildCheckConstraint(table.status, SECURITY_REPORT_STATUSES)
+    ),
+    check(
+      "security_reports_description_len_check",
+      sql`char_length(${table.description}) <= 1000`
+    ),
+    index("security_reports_status_created_idx").on(table.status, table.created_at),
+  ]
+).enableRLS();

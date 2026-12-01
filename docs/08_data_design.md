@@ -210,3 +210,7 @@ practice_sessions(id UUID PK, campaign_id TEXT, turns JSONB, summary JSONB NULL,
 ### Bảng 13: `security_alerts` (Ngoại lệ D10 theo D23)
 
 Lưu cảnh báo bảo mật hệ thống tổng hợp theo cửa sổ thời gian và `dedupe_key` (`rule_code:ip12:bucket`), bật RLS, CHECK `severity` (`low|medium|high`) và `status` (`open|acknowledged|closed`), index `(status, severity, last_seen_at)`. Không lưu chuỗi thô do người dùng nhập.
+
+### Bảng 14: `security_reports` (Ngoại lệ D10 lần hai theo D26)
+
+Lưu báo cáo sự cố bảo mật công khai tối giản (`category`, `area`, `reporter_severity`, `description <= 1000`, `status`, `subject_key`, `delete_after = created_at + 30d`), bật RLS, CHECK constraints và index `(status, created_at)`. Không lưu thông tin liên hệ.

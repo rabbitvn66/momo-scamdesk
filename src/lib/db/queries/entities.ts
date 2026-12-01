@@ -1,7 +1,9 @@
 import { db } from "../client";
 import { entities } from "../schema";
 import type { EntityType, ConfirmedByType } from "../schema";
-import { eq } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
+import type { LookupCandidate } from "@/lib/lookup/model";
+import { confirmedIndicatorCondition } from "./indicators";
 
 /**
  * @file entities.ts
@@ -68,10 +70,31 @@ export async function updateEntityConfirmed(
 
 /** Lấy entity theo id */
 export async function getEntityById(entityId: string) {
-  const result = await db
-    .select()
-    .from(entities)
-    .where(eq(entities.id, entityId))
-    .limit(1);
+  const result = await db.select().from(entities).where(eq(entities.id, entityId)).limit(1);
   return result[0] ?? null;
+}
+
+/** Chỉ đọc sự tồn tại; không trả định danh, số báo cáo hoặc thông tin hồ sơ. */
+export async function hasEligibleIndicator(
+  candidates: readonly LookupCandidate[]
+): Promise<boolean> {
+  if (candidates.length === 0) return false;
+  const rows = await db
+    .select({ found: sql<number>`1` })
+    .from(entities)
+    .where(
+      and(
+        confirmedIndicatorCondition(),
+        or(
+          ...candidates.map((candidate) =>
+            and(
+              eq(entities.type, candidate.type),
+              eq(entities.value_normalized, candidate.normalized)
+            )
+          )
+        )
+      )
+    )
+    .limit(1);
+  return rows.length > 0;
 }

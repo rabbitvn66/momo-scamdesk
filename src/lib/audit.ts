@@ -21,7 +21,7 @@ export async function audit(params: {
       target_id: params.targetId,
       detail: params.detail,
     });
-  } catch (error) {
-    console.error("[Audit Error] Không thể ghi audit event:", error);
+  } catch {
+    console.error("[Audit Error] Không thể ghi audit event");
   }
 }

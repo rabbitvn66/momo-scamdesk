@@ -103,7 +103,7 @@ describe("precheck URL analysis (url-check.ts)", () => {
 describe("precheck URL scoring", () => {
   it("chặn trần +40 cho tín hiệu kỹ thuật URL -> tối đa medium", () => {
     const finding = analyzeUrl(
-      "http://user@xn--a-b-c-d.example:8080/login"
+      "http://user@xn--bcher-kva.example:8080/login"
     )!;
     const res = scorePrecheck(
       baseInput,
