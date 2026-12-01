@@ -5,6 +5,9 @@ import { PrecheckInputSchema } from "@/lib/precheck/types";
 import { scorePrecheck } from "@/lib/precheck/score";
 import { explainPrecheck } from "@/lib/precheck/explain";
 import { lookupConfirmedRecipient } from "@/lib/db/queries/precheck";
+import { computeTargetHash, recordSecurityEvent } from "@/lib/security/events";
+import { detectInjectionSignals } from "@/lib/security/injection";
+import { normalizeAccount, normalizePhone } from "@/lib/matching/normalize";
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get("x-forwarded-for");
@@ -23,6 +26,11 @@ export async function POST(req: NextRequest) {
   const rateLimit = await checkRateLimit(`precheck:${ipHash}`);
 
   if (!rateLimit.allowed) {
+    await recordSecurityEvent({
+      code: "sec_rate_limited",
+      ipHash,
+      meta: { scope: "precheck" },
+    });
     const retryAfterSeconds = Math.max(
       1,
       Math.ceil((rateLimit.resetAt.getTime() - Date.now()) / 1000)
@@ -43,6 +51,23 @@ export async function POST(req: NextRequest) {
       "invalid_input",
       parsed.error.issues[0]?.message ?? "Dữ liệu đầu vào không hợp lệ."
     );
+  }
+
+  const normalizedTarget =
+    normalizePhone(parsed.data.recipient) ||
+    normalizeAccount(parsed.data.recipient) ||
+    parsed.data.recipient.trim();
+  await recordSecurityEvent({
+    code: "sec_indicator_probe",
+    ipHash,
+    meta: { scope: "precheck", target_hash: computeTargetHash(normalizedTarget) },
+  });
+  if (detectInjectionSignals(parsed.data.memo).length > 0) {
+    await recordSecurityEvent({
+      code: "sec_injection_suspected",
+      ipHash,
+      meta: { scope: "precheck" },
+    });
   }
 
   const intel = await lookupConfirmedRecipient(parsed.data.recipient);

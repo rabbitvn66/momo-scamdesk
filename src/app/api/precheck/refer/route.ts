@@ -13,6 +13,7 @@ import { calculateUrgencyScore } from "@/lib/triage/urgency";
 import { insertCase } from "@/lib/db/queries/cases";
 import { insertEntities } from "@/lib/db/queries/entities";
 import { logAuditEvent } from "@/lib/db/queries/audit";
+import { recordSecurityEvent } from "@/lib/security/events";
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get("x-forwarded-for");
@@ -31,6 +32,11 @@ export async function POST(req: NextRequest) {
   const rateLimit = await checkRateLimit(`precheck_refer:${ipHash}`);
 
   if (!rateLimit.allowed) {
+    await recordSecurityEvent({
+      code: "sec_rate_limited",
+      ipHash,
+      meta: { scope: "precheck_refer" },
+    });
     const retryAfterSeconds = Math.max(
       1,
       Math.ceil((rateLimit.resetAt.getTime() - Date.now()) / 1000)

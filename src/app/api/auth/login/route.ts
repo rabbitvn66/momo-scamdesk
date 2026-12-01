@@ -8,6 +8,7 @@ import { extractClientIp } from "@/lib/http/ip";
 import { hashIp } from "@/lib/ratelimit";
 import { checkLoginThrottle, recordLoginFailure } from "@/lib/auth/login-throttle";
 import { audit } from "@/lib/audit";
+import { evaluateSecurityRules } from "@/lib/security/rules";
 
 export const runtime = "nodejs";
 
@@ -93,6 +94,7 @@ export async function POST(req: NextRequest) {
   }
   if (!throttle.allowed) {
     await safeLoginAudit("sec_login_throttled", ipHashPrefix, "throttled");
+    await evaluateSecurityRules("sec_login_throttled", ipHash).catch(() => {});
     return createRateLimitResponse(throttle.retryAfterSeconds);
   }
 
@@ -106,6 +108,7 @@ export async function POST(req: NextRequest) {
   if (!isEmailValid || !isPasswordValid) {
     await recordLoginFailure(ipHash);
     await safeLoginAudit("sec_login_failed", ipHashPrefix, "bad_credentials");
+    await evaluateSecurityRules("sec_login_failed", ipHash).catch(() => {});
     return createErrorResponse("unauthorized", "Email hoặc mật khẩu không chính xác");
   }
 

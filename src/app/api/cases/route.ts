@@ -9,6 +9,8 @@ import { hashIp, checkRateLimit } from "@/lib/ratelimit";
 import { extractClientIp } from "@/lib/http/ip";
 import { validateImageUpload, createUploadErrorResponse } from "@/lib/uploads/validate";
 import { createErrorResponse, createRateLimitResponse } from "@/lib/http/errors";
+import { recordSecurityEvent } from "@/lib/security/events";
+import { detectInjectionSignals } from "@/lib/security/injection";
 import { audit } from "@/lib/audit";
 
 export const runtime = "nodejs";
@@ -41,6 +43,11 @@ export async function POST(req: NextRequest) {
   const rateLimitResult = await checkRateLimit(`report:${ipHash}`);
   if (!rateLimitResult.allowed) {
     const retryAfter = Math.max(1, Math.ceil((rateLimitResult.resetAt.getTime() - Date.now()) / 1000));
+    await recordSecurityEvent({
+      code: "sec_rate_limited",
+      ipHash,
+      meta: { scope: "report" },
+    });
     return createRateLimitResponse(retryAfter);
   }
 
@@ -83,6 +90,11 @@ export async function POST(req: NextRequest) {
     });
 
     if (!validation.ok) {
+      await recordSecurityEvent({
+        code: "sec_upload_rejected",
+        ipHash,
+        meta: { scope: "report" },
+      });
       return createUploadErrorResponse(validation);
     }
 
@@ -93,6 +105,14 @@ export async function POST(req: NextRequest) {
   // 4. Sinh access_token và lưu SHA-256 hash
   const rawAccessToken = crypto.randomBytes(32).toString("base64url");
   const hashedToken = crypto.createHash("sha256").update(rawAccessToken).digest("hex");
+
+  if (hasText && detectInjectionSignals(rawText).length > 0) {
+    await recordSecurityEvent({
+      code: "sec_injection_suspected",
+      ipHash,
+      meta: { scope: "report" },
+    });
+  }
 
   // 5. Lưu case vào DB
   let newCaseId: string;
