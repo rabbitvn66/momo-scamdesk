@@ -41,6 +41,7 @@ export function PrecheckClient() {
   const [recipientBank, setRecipientBank] = useState("");
   const [amountStr, setAmountStr] = useState("");
   const [memo, setMemo] = useState("");
+  const [link, setLink] = useState("");
   const [firstTime, setFirstTime] = useState(true);
   const [typicalAmountStr, setTypicalAmountStr] = useState("");
   const [guidedByThirdParty, setGuidedByThirdParty] = useState(false);
@@ -73,6 +74,7 @@ export function PrecheckClient() {
           recipient_bank: recipientBank.trim() || undefined,
           amount_vnd: amount,
           memo,
+          link: link.trim() || undefined,
           context: {
             first_time_recipient: firstTime,
             typical_amount_vnd: typical,
@@ -103,6 +105,7 @@ export function PrecheckClient() {
     setRecipientBank(input.recipient_bank ?? "");
     setAmountStr(String(input.amount_vnd));
     setMemo(input.memo);
+    setLink(input.link ?? "");
     setFirstTime(input.context.first_time_recipient);
     setTypicalAmountStr(
       input.context.typical_amount_vnd !== null ? String(input.context.typical_amount_vnd) : ""
@@ -135,6 +138,7 @@ export function PrecheckClient() {
           recipient_bank: recipientBank.trim() || undefined,
           amount_vnd: amount,
           memo,
+          link: link.trim() || undefined,
           context: {
             first_time_recipient: firstTime,
             typical_amount_vnd: typical,
@@ -180,6 +184,7 @@ export function PrecheckClient() {
           recipient_bank: recipientBank.trim() || undefined,
           amount_vnd: amount,
           memo,
+          link: link.trim() || undefined,
           context: {
             first_time_recipient: firstTime,
             typical_amount_vnd: typical,
@@ -313,6 +318,25 @@ export function PrecheckClient() {
           />
         </div>
 
+        <div>
+          <label htmlFor="link" className="block text-sm font-medium text-plum-900">
+            Liên kết trong tin nhắn (nếu có)
+          </label>
+          <input
+            id="link"
+            type="text"
+            maxLength={500}
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="Ví dụ: https://kiemtra-hoso.example"
+            className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
+          />
+          <p className="mt-1 text-xs text-ink-600">
+            Hệ thống KHÔNG mở liên kết; chỉ phân tích chuỗi ký tự. Không thấy dấu hiệu bất
+            thường không có nghĩa là an toàn.
+          </p>
+        </div>
+
         <fieldset className="space-y-2 rounded-xl border border-line bg-bg p-3.5">
           <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-600">
             Ngữ cảnh giao dịch (tự khai)
@@ -415,6 +439,24 @@ export function PrecheckClient() {
               </ul>
             )}
           </div>
+
+          {result.url_findings && result.url_findings.length > 0 && (
+            <div className="rounded-xl border border-line bg-bg p-3.5">
+              <h3 className="text-sm font-semibold text-plum-900">
+                Dấu hiệu kỹ thuật của liên kết
+              </h3>
+              <ul className="mt-2 space-y-1.5 text-xs text-ink-900">
+                {result.url_findings.map((uf) => (
+                  <li key={uf.host_defanged}>
+                    <span className="font-mono font-semibold">{uf.host_defanged}</span>:{" "}
+                    {uf.signals.length > 0
+                      ? uf.signals.join(", ")
+                      : "Không ghi nhận dấu hiệu kỹ thuật nổi bật"}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="space-y-3 rounded-xl border border-line bg-bg p-4">
             <h3 className="text-sm font-semibold text-plum-900">Hành động gợi ý</h3>

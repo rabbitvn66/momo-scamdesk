@@ -9,11 +9,18 @@
  * 3. Gắn nhãn synthetic và lưu vào sim_variants / sim_campaigns
  */
 
+import { SCENARIOS, generateVariantsFromScenario } from "../src/lib/sim/variants";
+import { saveSimVariants } from "../src/lib/db/queries/sim";
+
 export async function generateVariants(): Promise<void> {
-  console.log("=== SINH BIẾN THỂ KỊCH BẢN SIMULATOR ===");
-  // Logic sinh biến thể synthetic
+  const variants = SCENARIOS.flatMap((scenario) => generateVariantsFromScenario(scenario.id));
+  await saveSimVariants(variants);
+  process.stdout.write(`Đã lưu ${variants.length} biến thể synthetic từ ${SCENARIOS.length} họ kịch bản.\n`);
 }
 
 if (require.main === module) {
-  generateVariants().catch(console.error);
+  generateVariants().then(() => process.exit(0)).catch((error: unknown) => {
+    process.stderr.write(`Không thể lưu biến thể: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+  });
 }

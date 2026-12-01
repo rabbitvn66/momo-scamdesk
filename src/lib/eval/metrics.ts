@@ -13,7 +13,7 @@ export interface MetricSummary {
   fn: number;
 }
 
-export function computeConfusionMetrics(predictions: Array<{ label: string; predicted: string }>): MetricSummary {
+export function computeConfusionMetrics(predictions: Array<{ label: "same_campaign" | "different_campaign"; predicted: "same_campaign" | "different_campaign" }>): MetricSummary {
   let tp = 0, fp = 0, tn = 0, fn = 0;
 
   for (const item of predictions) {

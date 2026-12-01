@@ -27,6 +27,10 @@ export const PrecheckInputSchema = z.object({
     .string()
     .max(300, "Lời nhắn tối đa 300 ký tự")
     .default(""),
+  link: z
+    .string()
+    .max(500, "Liên kết tối đa 500 ký tự")
+    .optional(),
   context: PrecheckContextSchema,
 });
 
@@ -53,6 +57,11 @@ export interface PrecheckIntelResult {
   scenario_family?: string;
 }
 
+export interface UrlFindingOutput {
+  host_defanged: string;
+  signals: string[];
+}
+
 export interface PrecheckResult {
   level: RiskLevel;
   score: number;
@@ -61,5 +70,6 @@ export interface PrecheckResult {
   illustrative: true;
   intel_available: boolean;
   matched_scenario_family?: string;
+  url_findings?: UrlFindingOutput[];
   friction: PrecheckFrictionItem[];
 }

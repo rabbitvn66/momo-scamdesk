@@ -347,3 +347,45 @@ export const evalPairs = pgTable(
     check("eval_pairs_split_check", buildCheckConstraint(table.split, EVAL_SPLITS)),
   ]
 ).enableRLS();
+
+export const SECURITY_ALERT_SEVERITIES = ["low", "medium", "high"] as const;
+export type SecurityAlertSeverity = (typeof SECURITY_ALERT_SEVERITIES)[number];
+
+export const SECURITY_ALERT_STATUSES = ["open", "acknowledged", "closed"] as const;
+export type SecurityAlertStatus = (typeof SECURITY_ALERT_STATUSES)[number];
+
+// 13. Cảnh báo bảo mật hệ thống (security_alerts - ngoại lệ D10 theo D23)
+export const securityAlerts = pgTable(
+  "security_alerts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    rule_code: text("rule_code").notNull(),
+    severity: text("severity", { enum: SECURITY_ALERT_SEVERITIES }).notNull(),
+    status: text("status", { enum: SECURITY_ALERT_STATUSES }).notNull().default("open"),
+    subject_key: text("subject_key").notNull(),
+    event_count: integer("event_count").notNull(),
+    window_start: timestamp("window_start", { withTimezone: true }).notNull(),
+    window_end: timestamp("window_end", { withTimezone: true }).notNull(),
+    first_seen_at: timestamp("first_seen_at", { withTimezone: true }).notNull(),
+    last_seen_at: timestamp("last_seen_at", { withTimezone: true }).notNull(),
+    dedupe_key: text("dedupe_key").notNull().unique(),
+    summary_stats: jsonb("summary_stats"),
+    config_version: text("config_version"),
+    ai_note: jsonb("ai_note"),
+    owner: text("owner"),
+    resolution_note: text("resolution_note"),
+    resolved_by: text("resolved_by"),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    closed_at: timestamp("closed_at", { withTimezone: true }),
+  },
+  (table) => [
+    check("security_alerts_severity_check", buildCheckConstraint(table.severity, SECURITY_ALERT_SEVERITIES)),
+    check("security_alerts_status_check", buildCheckConstraint(table.status, SECURITY_ALERT_STATUSES)),
+    index("security_alerts_status_severity_last_seen_idx").on(
+      table.status,
+      table.severity,
+      table.last_seen_at
+    ),
+  ]
+).enableRLS();

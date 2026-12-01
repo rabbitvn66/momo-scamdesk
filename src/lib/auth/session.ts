@@ -126,6 +126,21 @@ export async function clearSession(): Promise<void> {
 export async function requireAnalyst(): Promise<SessionData | NextResponse> {
   const session = await getSession();
   if (session.role !== "analyst") {
+    try {
+      const { headers } = await import("next/headers");
+      const { extractClientIp } = await import("@/lib/http/ip");
+      const { hashIp } = await import("@/lib/ratelimit");
+      const { recordSecurityEvent } = await import("@/lib/security/events");
+      const headerList = await headers();
+      const ip = extractClientIp(headerList, "unknown");
+      await recordSecurityEvent({
+        code: "sec_unauthorized_access",
+        ipHash: hashIp(ip),
+        meta: { scope: "analyst_api" },
+      });
+    } catch {
+      // Không làm hỏng phản hồi 401 nếu ngoài ngữ cảnh request hoặc thiếu config
+    }
     return createErrorResponse("unauthorized", "Yêu cầu đăng nhập tài khoản Analyst");
   }
   return session;

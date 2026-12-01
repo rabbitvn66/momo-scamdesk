@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit, hashIp } from "@/lib/ratelimit";
 import { createErrorResponse, createRateLimitResponse } from "@/lib/http/errors";
 import { getPublicAlertsAggregate } from "@/lib/db/queries/alerts";
+import { recordSecurityEvent } from "@/lib/security/events";
 
 export const revalidate = 60;
 
@@ -21,6 +22,11 @@ export async function GET(req: NextRequest) {
   const rateLimit = await checkRateLimit(ipHash);
 
   if (!rateLimit.allowed) {
+    await recordSecurityEvent({
+      code: "sec_rate_limited",
+      ipHash,
+      meta: { scope: "alerts" },
+    });
     const retryAfterSeconds = Math.max(
       1,
       Math.ceil((rateLimit.resetAt.getTime() - Date.now()) / 1000)

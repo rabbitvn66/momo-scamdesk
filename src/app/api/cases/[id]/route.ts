@@ -21,6 +21,7 @@ import { normalizeEntityValue, maskIdentifier } from "@/lib/matching/normalize";
 import { calculateUrgencyScore } from "@/lib/triage/urgency";
 import { createErrorResponse } from "@/lib/http/errors";
 import { audit } from "@/lib/audit";
+import { revokeAllCaseIndicators } from "@/lib/db/queries/indicators";
 import { CASE_STATUSES, CASE_OUTCOMES, ENTITY_TYPES } from "@/lib/db/schema";
 import type { CaseStatus } from "@/lib/db/schema";
 
@@ -404,6 +405,25 @@ export async function PATCH(
       reason: body.reason,
     },
   });
+
+  if (
+    caseRow.outcome === "confirmed_scam" &&
+    body.outcome !== undefined &&
+    body.outcome !== "confirmed_scam"
+  ) {
+    await revokeAllCaseIndicators(id);
+    await audit({
+      actor: "analyst",
+      action: "indicators_revoked_auto",
+      targetType: "case",
+      targetId: id,
+      detail: {
+        previous_outcome: caseRow.outcome,
+        new_outcome: body.outcome,
+        reason: body.reason,
+      },
+    });
+  }
 
   const updatedCase = await getCaseById(id);
   return NextResponse.json({

@@ -80,13 +80,43 @@ Tại lần rà soát repo ngày 26/11/2026, bảng spike W1 dưới đây **ch�
 
 | Mục | Kết quả | Ngày |
 |---|---|---|
-| Thời gian chờ tối đa hàm serverless | _(điền)_ | |
-| Độ trễ trích xuất 1 ảnh qua Gemini | _(điền)_ | |
-| Giới hạn tốc độ của model đã chọn | _(điền)_ | |
-| Quyết định mô hình xử lý bất đồng bộ | _(điền)_ | |
-| Spike (a): Văn bản ngắn → JSON structured output | _(điền)_ | |
-| Spike (b): Ảnh + văn bản → JSON extraction | _(điền)_ | |
-| Spike (c): Ảnh → đọc số tài khoản/số tiền/thời gian | _(điền)_ | |
+| Thời gian chờ tối đa hàm serverless | Route tạm trên Vercel Preview (`maxDuration = 300`) trả HTTP 200 ở cả 10/30/60/90 giây; **đã chứng minh chạy được ít nhất 90 giây**, chưa đo giới hạn tối đa. [Tài liệu Vercel](https://vercel.com/docs/functions/configuring-functions/duration) ghi Hobby tối đa 300 giây với Fluid Compute. | 30/11/2026 (đo Preview + tài liệu) |
+| Độ trễ trích xuất 1 ảnh qua Gemini | `gemini-3.1-flash-lite`: 5/5 thành công, trung vị 2.160 ms, lớn nhất 4.458 ms với PNG synthetic payload 200 KB. | 30/11/2026 (đo cục bộ) |
+| Giới hạn tốc độ của model đã chọn | Lỗi 429 thật cho biết **15 yêu cầu/phút trên Free Tier**. Với ngân sách 6 lượt/ca, trần lý thuyết là 2,5 ca/phút hoặc 150 ca/giờ; giới hạn ngày chưa xác minh trong AI Studio. [Bảng giá Google](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite) ghi input/output Free Tier miễn phí. | 30/11/2026 (lỗi API + tài liệu) |
+| Quyết định mô hình xử lý bất đồng bộ | **Chưa chốt**: sleep 90 giây chạy được trên Preview, nhưng chưa đo Gemini có ảnh trong function hoặc kiểm tra `after()` sau response. | 30/11/2026 |
+| Spike (a): Văn bản ~1.000 ký tự → JSON structured output | 5/5 thành công; trung vị 1.289 ms, lớn nhất 3.910 ms. | 30/11/2026 (đo cục bộ) |
+| Spike (b): Ảnh + văn bản → JSON extraction | 5/5 thành công; trung vị 2.160 ms, lớn nhất 4.458 ms. | 30/11/2026 (đo cục bộ) |
+| Spike (c): Ảnh → đọc số tài khoản/số tiền/thời gian | 4/5 thành công, 1 HTTP 503; trung vị thành công 1.635 ms, lớn nhất thành công 2.131 ms. | 30/11/2026 (đo cục bộ) |
+
+### Chi tiết phép đo Gemini cục bộ (SDK `@google/genai@3.6.1`)
+
+| Cấu hình | Thành công | Độ trễ thành công (ms) | Token vào/ra mỗi lượt thành công | Ghi chú |
+|---|---:|---|---|---|
+| Văn bản, schema | 5/5 | 1.289 trung vị; 3.910 lớn nhất | 417 / 55–92 | JSON parse thành công |
+| PNG 200 KB, schema | 5/5 | 2.160 trung vị; 4.458 lớn nhất | 1.128 / 107–111 | Raster synthetic 460×320 |
+| Ảnh đọc chữ số lần 2 | 4/5 | 1.635 trung vị; 2.131 lớn nhất | 1.157 / 90–100 | Một lần lỗi 503 |
+| PNG payload 1 MB, schema | 3/5 | 1.749 trung vị; 2.573 lớn nhất | 1.128 / 107–109 | Hai lần lỗi 429 |
+| PNG payload 2 MB, schema | 5/5 sau khi hạn mức mở | 3.420 trung vị; 15.546 lớn nhất | 1.128 / 107–111 | Cùng raster, metadata tăng payload |
+| Văn bản, JSON thường (cùng prompt với schema) | 4/5 sau khi hạn mức mở | 2.114 trung vị; 12.485 lớn nhất | 417 / 95–628 | Một lượt bị hủy sau 20 giây; đầu ra biến động lớn hơn |
+
+Ảnh 200 KB, 1 MB, 2 MB được tăng dung lượng bằng metadata PNG synthetic, **raster giữ nguyên**. Phép đo này phản ánh kích thước truyền tải; chưa phản ánh chi phí xử lý ảnh nhiều pixel. Không tính thời gian trả lỗi 429 vào độ trễ thành công.
+
+Lỗi 429 thực tế từ SDK có thuộc tính `status: 429`; `message` chứa JSON với `error.status: "RESOURCE_EXHAUSTED"`, metric giới hạn 15 yêu cầu/phút và thời gian gợi ý chờ lại. Đối tượng lỗi chỉ có các field `name`, `status`, không có `headers` hay `Retry-After` riêng. Adapter phải dừng ngay khi gặp 429. Một lượt đọc chữ số nhận HTTP 503; adapter có thể retry trong ngân sách thời gian. So sánh JSON thường và có schema dùng cùng prompt; schema cho 5/5 kết quả trong 3,91 giây, còn JSON thường có một lượt vượt 20 giây. Đây là mẫu nhỏ, không suy ra hiệu năng tổng thể.
+
+`gemini-2.5-flash` trong `.env.local` trả HTTP 404 (không còn khả dụng cho key hiện tại). `gemini-3.8-flash` có Free Tier trong [bảng giá](https://aistudio.google.com/docs/pricing#gemini-3.8-flash) nhưng lượt kiểm tra thực tế gặp 503 và timeout 35 giây. `gemini-3.1-flash-lite` đã qua live check văn bản, ảnh và cache bộ nhớ; **đề xuất tạm thời** làm `GEMINI_MODEL` cho demo. Timeout 15 giây/lượt, ngân sách tổng 35 giây của adapter chỉ là cấu hình tạm cho đến khi đo Gemini có ảnh trên Vercel Preview.
+
+### Phép đo Vercel Preview
+
+Route tạm `spike/027-2-gemini` chạy trên Preview với `export const maxDuration = 300`, trả JSON gồm thời gian chờ yêu cầu và thời gian thực tế trong function. Mỗi mốc đo một lần bằng HTTP công khai; không có Gemini hoặc DB trong request này.
+
+| Chờ yêu cầu | HTTP | Thời gian trong function | Thời gian HTTP từ máy đo |
+|---:|---:|---:|---:|
+| 10 giây | 200 | 10.000 ms | 11,53 giây |
+| 30 giây | 200 | 30.000 ms | 30,77 giây |
+| 60 giây | 200 | 60.001 ms | 60,52 giây |
+| 90 giây | 200 | 90.000 ms | 90,76 giây |
+
+Ba Preview PR 027-1/2/3 đều trả trang chính HTTP 200 nhưng `/api/health` trả 503 với `database: "unreachable"`; lỗi DB này không ảnh hưởng phép đo sleep. Chưa đo Gemini có ảnh từ function Preview: route công khai dùng API key server chưa có xác thực nên không được đẩy lên deployment. Cần phương án đo có kiểm soát quyền truy cập trước khi chốt timeout và cơ chế async.
 
 
 ## 7. Trạng thái thực tế trong repo (26/11/2026)

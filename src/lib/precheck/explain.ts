@@ -1,5 +1,5 @@
 import { generateStructured, type LLMResponse } from "@/lib/ai/adapter";
-import { PRECHECK_SYSTEM_PROMPT } from "@/lib/ai/prompts/precheck.v1";
+import { PRECHECK_SYSTEM_PROMPT_V2 } from "@/lib/ai/prompts/precheck.v2";
 import {
   PRECHECK_EXTRA_SIGNAL_SLUGS,
   PrecheckLLMOutputSchema,
@@ -33,11 +33,16 @@ export function isExplanationSafe(text: string): boolean {
 }
 
 export function buildDeterministicExplanation(result: PrecheckResult): string {
+  const hasUrlSignals = result.signals.some((s) => s.code.startsWith("url_"));
   if (result.level === "high") {
-    return "Giao dịch mô phỏng có mức rủi ro cao dựa trên các tín hiệu đã kích hoạt. Hãy tạm dừng, không chuyển tiền vội và trao đổi với người thân hoặc chuyên viên.";
+    return hasUrlSignals
+      ? "Giao dịch mô phỏng có mức rủi ro cao kèm dấu hiệu bất thường ở liên kết hoặc tên miền đã xác nhận. Hãy tạm dừng, không bấm liên kết và không chuyển tiền."
+      : "Giao dịch mô phỏng có mức rủi ro cao dựa trên các tín hiệu đã kích hoạt. Hãy tạm dừng, không chuyển tiền vội và trao đổi với người thân hoặc chuyên viên.";
   }
   if (result.level === "medium") {
-    return "Giao dịch mô phỏng có một số dấu hiệu cần lưu ý. Hãy tự xác minh người nhận qua kênh chính thức do bạn tự tra cứu trước khi tiếp tục.";
+    return hasUrlSignals
+      ? "Giao dịch mô phỏng có dấu hiệu kỹ thuật cần lưu ý ở liên kết đi kèm. Hãy tự xác minh qua kênh chính thức do bạn tự tra cứu trước khi tiếp tục."
+      : "Giao dịch mô phỏng có một số dấu hiệu cần lưu ý. Hãy tự xác minh người nhận qua kênh chính thức do bạn tự tra cứu trước khi tiếp tục.";
   }
   return "Chưa ghi nhận tín hiệu rủi ro nổi bật từ thông tin đã nhập. Vẫn nên kiểm tra kỹ người nhận và số tiền trước khi giao dịch.";
 }
@@ -90,7 +95,7 @@ export async function explainPrecheck(
       }));
 
   const llmRes = await runGenerate({
-    system: PRECHECK_SYSTEM_PROMPT,
+    system: PRECHECK_SYSTEM_PROMPT_V2,
     user: userPrompt,
     schema: PrecheckLLMOutputSchema,
     context: { ip: options?.ip },

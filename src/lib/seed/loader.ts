@@ -184,6 +184,7 @@ export function transformSeedCase(rawCase: RawSeedCase): TransformedSeedCase {
     bank: entity.bank || null,
     needs_confirmation: entity.needs_confirmation ?? false,
     confirmed_by: "analyst",
+    // Ca seed synthetic, xác nhận sẵn phục vụ demo; không đi qua quy tắc D21
     lookup_eligible: entity.lookup_eligible ?? true,
   }));
 
