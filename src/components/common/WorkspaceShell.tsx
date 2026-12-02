@@ -10,7 +10,7 @@ import { LogoutButton } from "@/components/common/LogoutButton";
 
 export type WorkspaceRole = "user" | "analyst" | "admin";
 export type WorkspaceItem = { href: string; label: string; badge?: number; group?: string };
-const roleLabels: Record<WorkspaceRole, string> = { user: "Người dùng", analyst: "Nhân viên (Staff)", admin: "Quản trị viên (Admin)" };
+const roleLabels: Record<WorkspaceRole, string> = { user: "Người dùng", analyst: "Nhân viên", admin: "Quản trị viên" };
 const roleDescriptions: Record<WorkspaceRole,string> = {
   user: "Ghi nhận và kiểm tra dấu hiệu",
   analyst: "Tiếp nhận, điều tra và xác nhận",

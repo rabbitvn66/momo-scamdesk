@@ -7,15 +7,25 @@ import { z } from "zod";
 import { redirectForRole } from "@/lib/auth/redirect";
 import { useResultFocus } from "@/lib/client/use-result-focus";
 import { primaryButton } from "@/components/ui/button-styles";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, UserRound, Briefcase, ShieldCheck } from "lucide-react";
 import { MoriLogo } from "@/components/brand/MoriLogo";
 import { NightScene } from "@/components/brand/NightScene";
+
+// Lựa chọn là đường dẫn mong muốn, không phải quyền hạn. Máy chủ luôn xác thực tài khoản.
+const loginChoices = [
+  { href: "/admin", label: "Quản trị viên", Icon: ShieldCheck },
+  { href: "/analyst", label: "Nhân viên", Icon: Briefcase },
+  { href: "/me", label: "Người dùng", Icon: UserRound },
+] as const;
+type LoginDestination = (typeof loginChoices)[number]["href"];
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromUrl = searchParams.get("from");
 
+  const [destination, setDestination] = useState<LoginDestination | null>(null);
+  const requestedPath = destination ?? fromUrl;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -32,7 +42,7 @@ function LoginForm() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, ...(fromUrl && fromUrl.length <= 200 ? { from: fromUrl } : {}) }),
+        body: JSON.stringify({ email, password, ...(requestedPath && requestedPath.length <= 200 ? { from: requestedPath } : {}) }),
       });
 
       const data: unknown = await res.json();
@@ -82,6 +92,24 @@ function LoginForm() {
         {error && <div ref={focusResult} tabIndex={-1} role="alert" className="rounded-xl border border-danger bg-danger-bg px-3 py-3 text-sm text-danger">{error}</div>}
         <button type="submit" disabled={loading} className={`${primaryButton} w-full`}>{loading ? "Đang đăng nhập…" : "Đăng nhập"}</button>
       </form>
+      <fieldset disabled={loading} className="mt-6 min-w-0 border-t border-line pt-5">
+        <legend className="sr-only">Chọn không gian đăng nhập</legend>
+        <p className="mb-3 text-center text-xs font-semibold text-ink-600">Đăng nhập dành cho</p>
+        <div className="grid grid-cols-3 gap-2">
+          {loginChoices.map(({ href, label, Icon }) => {
+            const selected = destination === href || (destination === null && fromUrl != null && (fromUrl === href || fromUrl.startsWith(href + "/")));
+            return (
+              <label key={href} className={`mori-role-choice relative flex min-h-[88px] min-w-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border px-1.5 py-3 text-center text-xs font-semibold leading-4 transition-colors ${selected ? "border-primary bg-primary-50 text-primary" : "border-line bg-surface text-ink-600 hover:border-primary hover:bg-primary-50"}`}>
+                <input type="radio" name="workspace" value={href} checked={selected} onChange={() => setDestination(href)} className="peer sr-only" aria-label={label}/>
+                <Icon className="size-5 shrink-0" aria-hidden="true"/>
+                <span>{label}</span>
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"/>
+              </label>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-center text-xs leading-5 text-ink-600">Không gian thực tế được xác định theo tài khoản của bạn.</p>
+      </fieldset>
       <Link href="/report" className="mt-5 inline-flex min-h-11 w-full items-center justify-center text-center text-sm font-semibold text-primary underline-offset-4 hover:underline">Gửi báo cáo không cần đăng nhập</Link>
     </div>
   );
