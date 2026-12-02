@@ -16,7 +16,8 @@ const actions = [
 export default async function UserMePage() {
   const session = await getSession();
   if (session.role !== "user") redirect(roleHome(session.role));
-  return <div className="mx-auto max-w-7xl space-y-6 px-4 py-5 md:px-6 md:py-8">
+  return (
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-5 md:px-6 md:py-8">
     <RoleHero eyebrow="Không gian của bạn" title={`Xin chào, ${DEMO_USER_PROFILE.display_name}`} description="Chia sẻ manh mối, dành thêm một bước kiểm tra trước khi chuyển tiền và tra cứu dấu hiệu nghi vấn."/>
     <div className="grid gap-4 lg:grid-cols-3">
       {actions.map(({href,kind,title,description}) => <Link href={href} key={href} className="mori-card min-w-0 rounded-2xl border border-line bg-surface p-5">
