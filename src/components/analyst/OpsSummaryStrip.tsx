@@ -58,6 +58,12 @@ export function OpsSummaryStrip({ summary }: { summary: OpsSummary }) {
         </div>
       </div>
 
+      <p className="text-xs leading-5 text-ink-600">
+        Báo cáo lừa đảo hoặc giao dịch đáng ngờ được tiếp nhận tại bàn điều tra.
+        Sự cố do người dùng báo và cảnh báo tự động được chuyển tới khu vực an ninh hệ thống.
+        Các bản tin công khai chỉ được hiển thị sau khi chuyên viên biên soạn và duyệt.
+        {" "}<Link href="/analyst/security/reports" className="font-semibold text-primary underline">Xem báo cáo sự cố bảo mật</Link>.
+      </p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         <KpiCard
           label="Ca chờ xử lý"
@@ -177,15 +183,30 @@ export function OpsSummaryStrip({ summary }: { summary: OpsSummary }) {
                     </svg>
                     <div><span className="font-semibold text-ink-900">{displayLabel(cl.scenario_family)}</span>{" "}
                     <span className="text-ink-600">
-                      ({cl.size} ca, {cl.shared_indicators_count} chỉ báo chung)
+                      ({cl.size} hồ sơ · số chỉ báo chia sẻ chưa thống kê)
                     </span></div>
                   </div>
-                  <Link
-                    href={`/analyst/cases/${cl.representative_case_id}`}
-                    className="font-medium text-primary underline underline-offset-2"
-                  >
-                    Mở ca đại diện
-                  </Link>
+                  <div className="flex flex-col items-start gap-2">
+                    <Link
+                      href={`/analyst/cases/${cl.representative_case_id}`}
+                      className="font-medium text-primary underline underline-offset-2"
+                    >
+                      Mở hồ sơ mới nhất
+                    </Link>
+                    <p className="text-[11px] text-ink-600">
+                      Mới nhất theo ngày tạo, không phải mặc định nguy hiểm nhất.
+                    </p>
+                    <div className="w-full text-xs">
+                      <p className="mb-1 text-ink-600">Hồ sơ trong cụm có liên kết đã xác nhận:</p>
+                      <div className="flex flex-wrap gap-x-4 gap-y-2">
+                        {cl.case_ids.map((id, index) => (
+                          <Link key={id} href={`/analyst/cases/${id}`} className="text-primary underline underline-offset-2">
+                            Hồ sơ {index + 1} · {id.slice(-8)}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </li>
               ))}
             </ul>
