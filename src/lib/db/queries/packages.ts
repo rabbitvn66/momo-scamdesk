@@ -39,7 +39,7 @@ export async function insertPackage(params: InsertPackageParams, observedUpdated
       .where(and(eq(ownerActionPackages.case_id, params.case_id), eq(ownerActionPackages.recipient, params.recipient)));
     if ((count?.count ?? 0) >= MAX_PACKAGES_PER_RECIPIENT) throw new PackageWorkflowError("rate_limited", "Đã đủ số bản nháp cho người nhận này (tối đa 3).");
     const identifiers = await tx.select().from(entities).where(eq(entities.case_id, params.case_id));
-    const content = prepareStoredPackageContent(StoredPackageContentSchema.parse(params.content), params.recipient, identifiers);
+    const content = { ...prepareStoredPackageContent(StoredPackageContentSchema.parse(params.content), params.recipient, identifiers), case_outcome_at_draft: parent.outcome };
     const [row] = await tx.insert(ownerActionPackages).values({
       case_id: params.case_id, recipient: params.recipient, template_id: params.template_id,
       template_label: "illustrative", status: "draft", content,
@@ -71,16 +71,19 @@ export async function mutatePackage(caseId: string, packageId: string, mutation:
     let action: string;
     if ("action" in mutation) {
       if (row.status !== "draft") throw new PackageWorkflowError("invalid_input", "Chỉ được sửa bản nháp chưa duyệt.");
-      const content = prepareStoredPackageContent(parsed.data, row.recipient, identifiers, mutation.content);
+      const content = { ...prepareStoredPackageContent(parsed.data, row.recipient, identifiers, mutation.content), case_outcome_at_draft: parent.outcome };
       changes = { content, missing_fields: content.missing_fields, redactions: content.redacted_fields };
       action = "edit_package";
     } else {
       if (nextPackageStatus(row.status) !== mutation.status) throw new PackageWorkflowError("invalid_input", "Chỉ được duyệt bản nháp, sau đó xuất nội dung đã duyệt.");
+      if (mutation.status === "reviewed" && parsed.data.case_outcome_at_draft !== parent.outcome) {
+        throw new PackageWorkflowError("invalid_input", "Kết luận hồ sơ đã thay đổi hoặc bản nháp cũ chưa ghi nhận kết luận. Kiểm tra hồ sơ, chỉnh sửa và lưu lại bản nháp trước khi duyệt.");
+      }
       const redacted = redactStoredContent(parsed.data, identifiers);
       if (JSON.stringify(redacted) !== JSON.stringify(parsed.data)) {
         throw new PackageWorkflowError("invalid_input", row.status === "draft" ? "Nội dung cần che định danh. Hãy mở chỉnh sửa, lưu lại rồi duyệt." : "Nội dung đã duyệt cần rà soát lại định danh. Hãy soạn đề nghị mới.");
       }
-      if (mutation.status === "exported" && parsed.data.case_outcome_at_review !== undefined && parsed.data.case_outcome_at_review !== parent.outcome) {
+      if (mutation.status === "exported" && parsed.data.case_outcome_at_review !== parent.outcome) {
         throw new PackageWorkflowError("invalid_input", "Kết luận hồ sơ đã thay đổi sau khi duyệt. Cần một đề nghị mới.");
       }
       changes = { status: mutation.status, ...(mutation.status === "reviewed" ? {

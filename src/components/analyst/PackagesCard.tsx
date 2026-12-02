@@ -42,7 +42,9 @@ export function PackagesCard({
       <h3 className="break-words text-lg font-bold text-plum-900">{pkg.content.title}</h3>
       <p className="break-words text-ink-600">{pkg.content.recipient_label}</p>
       <p className="text-xs text-ink-600">{generationLabel(pkg.content)}{pkg.content.edited_by_analyst ? " · Đã được chuyên viên chỉnh sửa" : ""}</p>
-      {pkg.content.case_outcome_at_review !== undefined && <p className="text-xs text-ink-600">Kết luận hồ sơ tại lúc duyệt: {displayLabel(pkg.content.case_outcome_at_review)}</p>}
+      {pkg.status === "draft" && <p className="text-xs text-ink-600">Kết luận tại lúc lưu bản nháp: {pkg.content.case_outcome_at_draft === undefined ? "Chưa ghi nhận (cần lưu lại)" : displayLabel(pkg.content.case_outcome_at_draft)}</p>}
+      {pkg.status !== "draft" && <p className="text-xs text-ink-600">Kết luận hồ sơ tại lúc duyệt: {pkg.content.case_outcome_at_review === undefined ? "Chưa ghi nhận" : displayLabel(pkg.content.case_outcome_at_review)}</p>}
+      {pkg.privacy_review_required && <p role="alert" className="rounded-xl bg-warning-bg p-3 text-sm">Nội dung cũ cần che bổ sung. {pkg.status === "draft" ? "Chỉnh sửa và lưu trước khi duyệt." : "Chỉ hiển thị bản đã che để tham khảo; cần đề nghị mới để xuất hoặc sao chép."}</p>}
       <section>
         <h4 className="font-semibold">Tóm tắt</h4>
         <p className="whitespace-pre-wrap break-words">{pkg.content.executive_summary}</p>
@@ -81,7 +83,7 @@ export function PackagesCard({
         <button type="button" data-testid={`package-edit-${pkg.id}`} className={`w-full ${secondaryButton}`} disabled={busy} onClick={() => setEditing(true)}>Chỉnh sửa bản nháp</button>
       ))}
       {pkg.status === "draft" && !editing && <p className="text-xs text-ink-600">Đối chiếu dữ kiện, bằng chứng, kết luận và nội dung đã che trước khi duyệt. Bản đã duyệt không thể sửa.</p>}
-      {next && !editing && (
+      {next && !editing && !pkg.privacy_review_required && (
         <button
           type="button"
           data-testid={`package-advance-${pkg.id}`}
@@ -93,7 +95,7 @@ export function PackagesCard({
         </button>
       )}
       {pkg.status === "exported" && <p className="text-xs text-ink-600">Đã xuất nội dung, chưa xác nhận đã gửi hoặc xử lý.</p>}
-      {pkg.status === "exported" && (
+      {pkg.status === "exported" && !pkg.privacy_review_required && (
         <button
           type="button"
           data-testid={`package-copy-${pkg.id}`}

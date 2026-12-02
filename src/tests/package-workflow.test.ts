@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canCreatePackage, DraftEditSchema, nextPackageStatus, PackageMutationSchema } from "@/lib/packages/workflow";
-import { packageRevision, prepareStoredPackageContent, redactStoredContent } from "@/lib/packages/storage";
+import { packageRevision, prepareStoredPackageContent, redactStoredContent, serializePackage } from "@/lib/packages/storage";
+import { buildPackageInput, redactPackageText } from "@/lib/packages/input";
 const base = {
   title: "Bản nháp mô phỏng", recipient_label: "Nhãn cũ", executive_summary: "Tóm tắt hồ sơ",
   facts_established: ["Dữ kiện đã ghi nhận"], evidence_summary: [], recommended_actions: [],
@@ -20,6 +21,26 @@ describe("package workflow D3/D4", () => {
     expect(packageRevision(revisionRow)).not.toBe(packageRevision({ ...revisionRow, content: { ...base, title: "Thay đổi" } }));
     expect(packageRevision(revisionRow)).not.toBe(packageRevision({ ...revisionRow, status: "reviewed" }));
     expect(PackageMutationSchema.safeParse({ status: "reviewed" }).success).toBe(false);
+  });
+  it("includes only verified text evidence, and never imports unverified material as a quotation", () => {
+    const input = buildPackageInput({
+      recipient: "legal", caseRow: { id: "case", summary: "Hồ sơ", tactic_profile: null, scenario_family: null, amount_vnd: null, transaction_time: null },
+      entities: [], links: [], evidence: [
+        { field_path: "facts", source: "text", verified_verbatim: true, excerpt: "Đã đối chiếu" },
+        { field_path: "facts", source: "text", verified_verbatim: false, excerpt: "Không khớp" },
+        { field_path: "facts", source: "file", verified_verbatim: null, excerpt: "Ảnh chưa xác minh" },
+      ],
+    });
+    expect(input.evidence_excerpts).toEqual(["Đã đối chiếu"]);
+    expect(input.unverified_evidence_count).toBe(2);
+  });
+  it("masks legacy content before displaying and flags it as not exportable", () => {
+    const raw = { ...revisionRow, content: { ...base, executive_summary: "DEMO-ACC-0012" } };
+    const visible = serializePackage(raw);
+    expect(visible.privacy_review_required).toBe(true);
+    expect(visible.content.executive_summary).not.toContain("DEMO-ACC-0012");
+    expect(visible.revision).toBe(packageRevision(raw));
+    expect(redactPackageText("Số tiền 1.000.000.000 VND", [])).toBe("Số tiền 1.000.000.000 VND");
   });
   it("edits content while preserving source, recipient and disclaimer, remasking raw identifiers", () => {
     const content = DraftEditSchema.parse({

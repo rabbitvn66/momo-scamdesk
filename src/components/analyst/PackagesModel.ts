@@ -4,6 +4,7 @@ import {
   ActionPackageStatusSchema,
 } from "@/lib/ai/schemas/package";
 import { mapApiErrorToMessage } from "@/lib/client/api";
+import { displayLabel } from "@/lib/analyst/labels";
 import { StoredPackageContentSchema, type StoredPackageContent } from "@/lib/packages/workflow";
 export { nextPackageStatus } from "@/lib/packages/workflow";
 
@@ -13,6 +14,7 @@ export const PackageSchema = z.object({
   status: ActionPackageStatusSchema,
   content: StoredPackageContentSchema,
   revision: z.string().regex(/^[a-f0-9]{64}$/),
+  privacy_review_required: z.boolean().optional(),
   missing_fields: z.array(z.string()).nullish(),
   redactions: z.array(z.string()).nullish(),
 });
@@ -46,6 +48,7 @@ export function packageCopyText(pkg: PackageView): string {
     content.recipient_label,
     generationLabel(content),
     ...(content.edited_by_analyst ? ["Đã được chuyên viên chỉnh sửa"] : []),
+    `Kết luận hồ sơ tại lúc duyệt: ${content.case_outcome_at_review === undefined ? "Chưa ghi nhận" : displayLabel(content.case_outcome_at_review)}`,
     content.executive_summary,
     ...PACKAGE_SECTIONS.map(([key, label]) => `${label}:\n${content[key].join("\n")}`),
     `Thông tin còn thiếu:\n${(pkg.missing_fields ?? content.missing_fields).join("\n")}`,

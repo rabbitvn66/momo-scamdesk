@@ -21,6 +21,7 @@ export type DraftEdit = z.infer<typeof DraftEditSchema>;
 export const StoredPackageContentSchema = ActionPackageContentSchema.extend({
   generation_mode: z.enum(["ai", "fallback", "template"]).optional(),
   edited_by_analyst: z.boolean().optional(),
+  case_outcome_at_draft: z.enum(["confirmed_scam", "not_scam", "unknown"]).nullable().optional(),
   case_outcome_at_review: z.enum(["confirmed_scam", "not_scam", "unknown"]).nullable().optional(),
 });
 export type StoredPackageContent = z.infer<typeof StoredPackageContentSchema>;

@@ -71,7 +71,7 @@ export function buildFallbackPackageDraft(
   }
 
   const evidence: string[] = input.evidence_excerpts.length > 0
-    ? input.evidence_excerpts.slice(0, 5).map((exc) => `Trích xuất tài liệu: "${exc}"`)
+    ? input.evidence_excerpts.slice(0, 5).map((exc) => `Trích đoạn văn bản đã đối chiếu (đã che): "${exc}"`)
     : [];
 
   if (input.confirmed_links.length > 0) {
@@ -89,13 +89,14 @@ export function buildFallbackPackageDraft(
       ]
     : [
         "Rà soát các giao dịch nội bộ liên quan đến danh sách tài khoản thụ hưởng đã xác định.",
-        "Cân nhắc đưa các tài khoản vào danh sách theo dõi tăng cường (Watchlist) có người duyệt.",
+        "Cân nhắc theo dõi tăng cường khi có đủ căn cứ và được người có thẩm quyền duyệt.",
         "Cảnh báo luồng giao dịch đáng ngờ tương tự trên hệ thống phòng chống gian lận.",
       ];
 
   const missingFields: string[] = [
     ...(input.case_outcome === "not_scam" ? [] : ["Nội dung phân tích tự động (AI tạm thời gián đoạn - tạo từ khung mẫu xác định)"]),
-    ...(input.evidence_excerpts.length === 0 ? ["Chưa có trích đoạn bằng chứng trong dữ liệu soạn thảo"] : []),
+    ...(input.evidence_excerpts.length === 0 ? ["Chưa có trích đoạn văn bản được xác minh trong dữ liệu soạn thảo"] : []),
+    ...(input.unverified_evidence_count ? ["Có trích đoạn chưa được kiểm chứng, cần đối chiếu tài liệu gốc"] : []),
     "Thông tin đối soát độc lập cần chuyên viên kiểm tra nếu có liên quan",
   ];
 
@@ -165,7 +166,8 @@ export async function draftActionPackage(
 
     const sanitizedDraft: ActionPackageContent = {
       ...draft,
-      missing_fields: Array.from(new Set(missingByCode)),
+      evidence_summary: input.evidence_excerpts.length ? draft.evidence_summary : [],
+      missing_fields: Array.from(new Set([...missingByCode, ...(input.evidence_excerpts.length ? [] : ["Chưa có trích đoạn văn bản được xác minh trong dữ liệu soạn thảo"]), ...(input.unverified_evidence_count ? ["Có trích đoạn chưa được kiểm chứng, cần đối chiếu tài liệu gốc"] : [])])),
       redacted_fields: combinedRedactions,
       disclaimer: secureDisclaimer,
     };

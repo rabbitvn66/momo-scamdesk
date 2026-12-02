@@ -125,7 +125,7 @@ describe("T4: Owner Action Package", () => {
       ];
 
       const evidence = [
-        { field_path: "attack_vector", source: "text", excerpt: "Đối tượng gọi từ 0987654321 đòi chuyển vào 9876543210" },
+        { field_path: "attack_vector", source: "text", verified_verbatim: true, excerpt: "Đối tượng gọi từ 0987654321 đòi chuyển vào 9876543210" },
       ];
 
       const input = buildPackageInput({
@@ -270,7 +270,7 @@ describe("T4: Owner Action Package", () => {
           transaction_time: new Date(),
         },
         entities: [{ type: "account", value_masked: "DEMO-ACC-01" }],
-        evidence: [{ field_path: "facts", source: "text", excerpt: "Có chứng cứ" }],
+        evidence: [{ field_path: "facts", source: "text", verified_verbatim: true, excerpt: "Có chứng cứ" }],
         links: [],
       });
 

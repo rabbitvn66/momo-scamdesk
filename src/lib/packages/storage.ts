@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { ACTION_PACKAGE_TEMPLATES } from "./templates";
-import { maskKnownIdentifiers, type IdentifierToMask } from "./input";
+import { redactPackageText, type IdentifierToMask } from "./input";
 import { StoredPackageContentSchema, type StoredPackageContent, type DraftEdit } from "./workflow";
 import type { ActionPackageRecipient } from "../ai/schemas/package";
 
@@ -20,21 +20,21 @@ export function packageRevision(row: RevisionFields): string {
     redactions: row.redactions ?? null, reviewed_by: row.reviewed_by ?? null,
   }))).digest("hex");
 }
-export function serializePackage<T extends RevisionFields>(row: T) {
-  return { ...row, revision: packageRevision(row) };
+export function serializePackage<T extends RevisionFields>(row: T, identifiers: IdentifierToMask[] = []) {
+  const parsed = StoredPackageContentSchema.parse(row.content);
+  const content = redactStoredContent(parsed, identifiers);
+  const redactList = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").map(item => redactPackageText(item, identifiers)) : null;
+  const missing_fields = redactList(row.missing_fields);
+  const redactions = redactList(row.redactions);
+  const privacy_review_required = JSON.stringify(content) !== JSON.stringify(parsed)
+    || JSON.stringify(missing_fields) !== JSON.stringify(row.missing_fields ?? null)
+    || JSON.stringify(redactions) !== JSON.stringify(row.redactions ?? null);
+  // Never silently export a modified version of a previously approved historical document.
+  return { ...row, content, missing_fields, redactions, privacy_review_required, revision: packageRevision(row) };
 }
 export const PACKAGE_DISCLAIMER = "Tài liệu minh họa (illustrative), chưa được tổ chức nào xác minh. Không có giá trị pháp lý tự động. Chuyên viên phải đối chiếu hồ sơ và tự chuyển qua kênh chính thức; Mori không tự gửi hay thực thi.";
 export const recipientLabel = (recipient: ActionPackageRecipient) => recipient === "legal" ? "Bộ phận pháp chế và tuân thủ" : "Bộ phận quản lý rủi ro";
 
-export function redactPackageText(text: string, identifiers: IdentifierToMask[]): string {
-  return maskKnownIdentifiers(text, identifiers)
-    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email đã che]")
-    .replace(/https?:\/\/[^\s<>"']+/gi, "[đường dẫn đã che]")
-    .replace(/\b(?:[a-z0-9-]+\.)+(?:example|com|net|org|vn|io|info|xyz|top|site)\b/gi, "[tên miền đã che]")
-    .replace(/\bDEMO-(?:ACC|PHONE|CARD|CCCD|ID)-[A-Z0-9-]+\b/gi, "[định danh mẫu đã che]")
-    .replace(/\b\d{9,}\b/g, "[dãy số đã che]")
-    .replace(/\b(?:0|84)(?:[ .-]*\d){8,10}\b/g, "[số liên hệ đã che]");
-}
 export function redactStoredContent(content: StoredPackageContent, identifiers: IdentifierToMask[]): StoredPackageContent {
   const redact = (value: string) => redactPackageText(value, identifiers);
   const list = (items: string[]) => items.map(redact);

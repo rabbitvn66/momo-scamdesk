@@ -26,8 +26,8 @@ export async function GET(_req: NextRequest, { params }: Context) {
   if (!z.string().uuid().safeParse(id).success) return createErrorResponse("not_found", "Không tìm thấy hồ sơ.");
   try {
     if (!await getCaseById(id)) return createErrorResponse("not_found", "Không tìm thấy hồ sơ.");
-    const packages = await getPackagesByCaseId(id);
-    return NextResponse.json({ packages: packages.map(serializePackage) }, { headers: { "Cache-Control": "private, no-store" } });
+    const [packages, identifiers] = await Promise.all([getPackagesByCaseId(id), getEntitiesByCaseId(id)]);
+    return NextResponse.json({ packages: packages.map(row => serializePackage(row, identifiers)) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch { return createErrorResponse("db_unavailable", "Không thể tải danh sách đề nghị."); }
 }
 
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest, { params }: Context) {
       case_id: id, recipient, template_id: template.id, content: draftContent,
       created_by: session.userId || "analyst",
     }, caseRow.updated_at);
-    return NextResponse.json({ success: true, ...serializePackage(saved) }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ success: true, ...serializePackage(saved, identifiersToMask) }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof PackageWorkflowError) return createErrorResponse(error.code, error.message);
     return createErrorResponse("db_unavailable", "Không thể lưu bản nháp và nhật ký. Vui lòng tải lại danh sách.");

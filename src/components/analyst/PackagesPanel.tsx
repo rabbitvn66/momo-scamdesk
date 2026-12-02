@@ -102,7 +102,7 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
 
   function advance(pkg: PackageView) {
     const status = nextPackageStatus(pkg.status);
-    if (!status) return;
+    if (!status || pkg.privacy_review_required) return;
     void runOperation(pkg.id, async () => {
       const result = await packagesRequest(`${url}/${encodeURIComponent(pkg.id)}`, UpdatedSchema, {
         method: "PATCH",
@@ -137,7 +137,7 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
   }
 
   function copy(pkg: PackageView) {
-    if (pkg.status !== "exported") return;
+    if (pkg.status !== "exported" || pkg.privacy_review_required) return;
     void runOperation(pkg.id, async () => {
       try {
         await navigator.clipboard.writeText(packageCopyText(pkg));
@@ -196,7 +196,7 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
       {loading ? (
         <p role="status" className="text-sm text-ink-600">Đang tải bản nháp...</p>
       ) : (
-        !packages.length && <p className="text-sm text-ink-600">Chưa có bản nháp.</p>
+        !error && !packages.length && <p className="text-sm text-ink-600">Chưa có bản nháp.</p>
       )}
       {packages.map((pkg) => (
         <PackagesCard
