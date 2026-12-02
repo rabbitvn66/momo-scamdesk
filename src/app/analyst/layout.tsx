@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { roleHome } from "@/lib/auth/access";
 import { Menu, ShieldCheck } from "lucide-react";
-import { isActiveNavigationPath } from "@/lib/ui/roleNavigation";
 import { getSession } from "@/lib/auth/session";
 import { countOpenSecurityAlerts } from "@/lib/db/queries/securityAlerts";
 import { countNewSecurityReports } from "@/lib/db/queries/securityReports";
