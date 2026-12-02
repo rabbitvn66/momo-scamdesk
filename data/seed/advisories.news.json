@@ -29,6 +29,15 @@
     "category": "cyber",
     "scenario_family": "other",
     "title_vi": "Khuôn mặt quen thuộc chưa đủ để xác minh cuộc gọi",
+    "image": {
+      "path": "/advisories/phone-desk.jpg",
+      "alt": "Điện thoại đặt trên bàn, ảnh tư liệu minh họa cho cuộc gọi lạ",
+      "caption": "Điện thoại trên bàn; ảnh tư liệu, không phải ảnh vụ việc được nhắc đến.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:The_phone_lying_on_the_desk.jpg",
+      "license": "CC-BY-SA-4.0",
+      "author": "Ibrohim Toxirov",
+      "changes": "Thu nhỏ còn 1200 × 900 px, nén JPEG và loại metadata máy ảnh."
+    },
     "summary_vi": "Bài viết dẫn cảnh báo của ngân hàng về những cuộc gọi giả mạo người thân bằng hình ảnh hoặc giọng nói nhân tạo, bên cạnh tin nhắn giả thương hiệu và website giả. Khi xuất hiện yêu cầu chuyển tiền bất ngờ, hãy xác minh bằng một kênh liên lạc độc lập.",
     "levers": [
       "trust_affection",
@@ -53,6 +62,15 @@
     "category": "fraud",
     "scenario_family": "investment_or_job",
     "title_vi": "Việc làm trực tuyến không nên đòi tiền để nhận hoa hồng",
+    "image": {
+      "path": "/advisories/keyboard-laptop.jpg",
+      "alt": "Cận cảnh bàn phím máy tính, ảnh tư liệu minh họa việc làm trực tuyến",
+      "caption": "Bàn phím máy tính; ảnh tư liệu, không phải ảnh vụ việc được nhắc đến.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Keyboard_laptop.jpg",
+      "license": "CC-BY-SA-4.0",
+      "author": "KV MEHSHAN",
+      "changes": "Thu nhỏ còn 1200 × 900 px, nén JPEG và loại metadata máy ảnh."
+    },
     "summary_vi": "Bài báo Nhân Dân cảnh báo lời mời làm những công việc đơn giản trên mạng với thu nhập hấp dẫn. Khoản trả nhỏ ban đầu có thể được dùng để tạo lòng tin trước khi yêu cầu ứng viên bỏ tiền vào nhiệm vụ khác. Đừng coi lần nhận tiền đầu là bảo đảm an toàn.",
     "levers": [
       "greed_reward",

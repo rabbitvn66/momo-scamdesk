@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "path": "/advisories/phone-desk.jpg",
+    "alt": "Điện thoại đặt trên bàn, ảnh tư liệu minh họa cho cuộc gọi lạ",
+    "caption": "Điện thoại trên bàn; ảnh tư liệu, không phải ảnh vụ việc được nhắc đến.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:The_phone_lying_on_the_desk.jpg",
+    "license": "CC-BY-SA-4.0",
+    "author": "Ibrohim Toxirov",
+    "changes": "Thu nhỏ còn 1200 × 900 px, nén JPEG và loại metadata máy ảnh."
+  },
+  {
+    "path": "/advisories/keyboard-laptop.jpg",
+    "alt": "Cận cảnh bàn phím máy tính, ảnh tư liệu minh họa việc làm trực tuyến",
+    "caption": "Bàn phím máy tính; ảnh tư liệu, không phải ảnh vụ việc được nhắc đến.",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Keyboard_laptop.jpg",
+    "license": "CC-BY-SA-4.0",
+    "author": "KV MEHSHAN",
+    "changes": "Thu nhỏ còn 1200 × 900 px, nén JPEG và loại metadata máy ảnh."
+  }
+]
