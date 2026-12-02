@@ -5,6 +5,7 @@ import { countOpenSecurityAlerts } from "@/lib/db/queries/securityAlerts";
 import { countNewSecurityReports } from "@/lib/db/queries/securityReports";
 import { countPendingAdvisories } from "@/lib/db/queries/advisories";
 import { WorkspaceShell } from "@/components/common/WorkspaceShell";
+import { analystNav } from "@/lib/ui/workspace-nav";
 import { getWorkNotice } from "@/lib/db/queries/drills";
 import { WorkNotice } from "@/components/analyst/WorkNotice";
 
@@ -25,29 +26,13 @@ export default async function AnalystLayout({
     session.userId ? getWorkNotice(session.userId).catch(() => ({ assignment: null })) : Promise.resolve({ assignment: null }),
   ]);
 
-  const navItems = [
-    { href: "/analyst", label: "Bàn điều tra", group: "Hồ sơ" },
-    {
-      href: "/analyst/intel",
-      label: "Bản tin và cảnh báo",
-      group: "Cảnh báo và bảo mật",
-      badge: advisoriesRes.ok && advisoriesRes.count > 0 ? advisoriesRes.count : undefined,
-    },
-    {
-      href: "/analyst/security",
-      label: "Bảo mật hệ thống",
-      group: "Cảnh báo và bảo mật",
-      badge: alertsRes.ok && alertsRes.count > 0 ? alertsRes.count : undefined,
-    },
-    {
-      href: "/analyst/security/reports",
-      label: "Báo cáo sự cố",
-      group: "Cảnh báo và bảo mật",
-      badge: reportsRes.ok && reportsRes.count > 0 ? reportsRes.count : undefined,
-    },
-    { href: "/analyst/audit", label: "Nhật ký", group: "Vận hành" },
-    { href: "/analyst/system", label: "Hệ thống", group: "Vận hành" },
-  ];
+  const securityCount = (alertsRes.ok ? alertsRes.count : 0) + (reportsRes.ok ? reportsRes.count : 0);
+  const navItems = analystNav.map((item) => {
+    const count = item.href === "/analyst/security"
+      ? securityCount
+      : item.href === "/analyst/intel" && advisoriesRes.ok ? advisoriesRes.count : 0;
+    return { ...item, badge: count > 0 ? count : undefined };
+  });
 
   return <WorkspaceShell role="analyst" items={navItems}><WorkNotice initial={notice} />{children}</WorkspaceShell>;
 }

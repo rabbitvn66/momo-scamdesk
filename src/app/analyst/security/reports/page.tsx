@@ -1,10 +1,8 @@
 import { getSession } from "@/lib/auth/session";
 import { roleHome } from "@/lib/auth/access";
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { listSecurityReports } from "@/lib/db/queries/securityReports";
 import { SecurityReportsClient } from "@/components/analyst/SecurityReportsClient";
-import { secondaryButton } from "@/components/ui/button-styles";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +23,6 @@ export default async function AnalystSecurityReportsPage() {
           </p>
         </div>
 
-        <Link href="/analyst/security" className={secondaryButton}>
-          Quay lại cảnh báo bảo mật
-        </Link>
       </header>
 
       <SecurityReportsClient initialItems={res.items} dbReady={res.ok} />
