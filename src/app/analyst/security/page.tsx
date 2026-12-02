@@ -1,10 +1,8 @@
 import { getSession } from "@/lib/auth/session";
 import { roleHome } from "@/lib/auth/access";
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { listSecurityAlerts } from "@/lib/db/queries/securityAlerts";
 import { SecurityAlertsClient } from "@/components/analyst/SecurityAlertsClient";
-import { secondaryButton } from "@/components/ui/button-styles";
 
 export const dynamic = "force-dynamic";
 
@@ -31,14 +29,6 @@ export default async function AnalystSecurityPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Link href="/analyst/security/reports" className={secondaryButton}>
-            Báo cáo sự cố
-          </Link>
-          <Link href="/analyst" className={secondaryButton}>
-            Quay lại hàng đợi ca
-          </Link>
-        </div>
       </header>
 
       <SecurityAlertsClient initialItems={res.items} dbReady={res.ok} />

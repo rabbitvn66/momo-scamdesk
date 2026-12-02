@@ -1,0 +1,36 @@
+import type { AdminAssignments } from "@/lib/sim/training-schema";
+import { AdminAssignmentSchema, TrainingRevealSchema } from "@/lib/sim/training-schema";
+import type { DrillAssignment } from "@/lib/db/queries/drills";
+
+export type AdminAssignment = AdminAssignments["assignments"][number];
+export type DrillStatus = AdminAssignment["status"];
+export const drillStatusLabels: Record<DrillStatus, string> = {
+  pending: "Chờ bắt đầu", in_progress: "Đang thực hiện", completed: "Đã hoàn tất", cancelled: "Đã huỷ",
+};
+export const drillAuditLabels: Record<string, string> = {
+  drill_created: "Kích hoạt đợt", drill_cancelled: "Huỷ đợt", drill_started: "Bắt đầu tình huống",
+  drill_choice_recorded: "Ghi nhận lựa chọn", drill_completed: "Lưu kết quả",
+  drill_input_flagged: "Ghi chú có dấu hiệu chỉ dẫn ngoài phạm vi",
+  drill_rate_limited: "Giới hạn số lượt yêu cầu", drill_feedback_generated: "Tạo phản hồi cuối bài",
+};
+export function drillReference(id: string): string { return "DT-" + id.slice(-8).toUpperCase(); }
+export function formatDrillTime(value: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(date);
+}
+export function serializeAdminAssignment(row: DrillAssignment): AdminAssignment {
+  const result = row.status === "completed" ? TrainingRevealSchema.safeParse(row.result) : null;
+  return AdminAssignmentSchema.parse({
+    id: row.id, scenario_version: row.scenario_version, status: row.status,
+    created_at: row.created_at.toISOString(), started_at: row.started_at?.toISOString() ?? null,
+    completed_at: row.completed_at?.toISOString() ?? null,
+    result: result?.success ? result.data : null, is_synthetic: true,
+  });
+}
+export function filterDrills(items: AdminAssignment[], query: string, status: DrillStatus | "all"): AdminAssignment[] {
+  const search = query.trim().toLowerCase();
+  return items.filter(item => (status === "all" || item.status === status) &&
+    (!search || item.id.toLowerCase().includes(search) || drillReference(item.id).toLowerCase().includes(search)));
+}

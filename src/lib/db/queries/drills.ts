@@ -2,11 +2,12 @@ import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import { db } from "../client";
 import { auditEvents, drillAssignments } from "../schema";
 import {
-  AssignmentResultSchema,
   TRAINING_SCENARIO_VERSION,
   type TrainingChoice,
   type TrainingReveal,
 } from "@/lib/sim/training-schema";
+
+import { serializeAdminAssignment } from "@/lib/admin/drill-view";
 
 export type DrillAssignment = typeof drillAssignments.$inferSelect;
 
@@ -32,19 +33,7 @@ export async function getWorkNotice(analystId: string) {
 export async function listDrillAssignments() {
   const rows = await db.select().from(drillAssignments)
     .orderBy(desc(drillAssignments.created_at), desc(drillAssignments.id)).limit(100);
-  return rows.map((row) => {
-    const result = row.status === "completed" ? AssignmentResultSchema.safeParse(row.result) : null;
-    return {
-      id: row.id,
-      scenario_version: row.scenario_version,
-      status: row.status,
-      created_at: row.created_at.toISOString(),
-      started_at: row.started_at?.toISOString() ?? null,
-      completed_at: row.completed_at?.toISOString() ?? null,
-      result: result?.success ? result.data : null,
-      is_synthetic: true as const,
-    };
-  });
+  return rows.map(serializeAdminAssignment);
 }
 
 export async function createDrillAssignment(adminId: string) {
