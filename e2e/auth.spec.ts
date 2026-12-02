@@ -123,28 +123,40 @@ test("Public subpages have a safe return route, even when opened directly", asyn
   await expect(page.getByRole("navigation",{name:"Đường dẫn trang"}).getByRole("link",{name:"Về gửi báo cáo",exact:true})).toHaveAttribute("href","/report");
 });
 
-test("Complete story chapters gain color on scroll, without hovering", async ({page}) => {
+test("Story chapters and bullets are monochrome outside the reading band, colored on scroll or hover", async ({page}) => {
   for (const width of [375,768,1280]) {
     await page.setViewportSize({width,height:740});
-    await page.emulateMedia({reducedMotion:"no-preference"});
+    await page.emulateMedia({reducedMotion:"reduce"});
     await page.goto("/");
     const chapters=page.locator(".mori-story-journey .mori-step");
-    await expect(chapters).toHaveCount(4);
+    const first=chapters.first();
     const last=chapters.last();
-    const art=last.locator(".mori-art");
+    await expect(chapters).toHaveCount(4);
     await expect(last).toHaveAttribute("data-story-color","pending");
     await expect(last).toHaveCSS("filter","grayscale(1)");
-    await expect(art).toHaveCSS("filter","none");
-    await chapters.first().scrollIntoViewIfNeeded();
-    await expect(chapters.first()).toHaveAttribute("data-story-color","revealed");
-    await expect(chapters.first()).toHaveCSS("filter","grayscale(0)");
+    await expect(last.locator(".mori-art")).toHaveCSS("filter","none");
+    // Make the first bullet visible near the bottom but outside the reading band.
+    await first.evaluate(el=>window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-window.innerHeight*.73));
+    await expect(first).toHaveAttribute("data-story-color","pending");
+    await expect(first).toHaveCSS("filter","grayscale(1)");
+    if (width === 1280) {
+      await first.hover({position:{x:60,y:20}});
+      await expect(first).toHaveCSS("filter","grayscale(0)");
+      await page.mouse.move(0,0);
+      await expect(first).toHaveCSS("filter","grayscale(1)");
+    }
+    // Bring the first bullet into the central reading band.
+    await first.evaluate(el=>window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-window.innerHeight*.38));
+    await expect(first).toHaveAttribute("data-story-color","active");
+    await expect(first).toHaveCSS("filter","grayscale(0)");
     await expect(last).toHaveAttribute("data-story-color","pending");
-    await last.scrollIntoViewIfNeeded();
-    await expect(last).toHaveAttribute("data-story-color","revealed");
+    await last.evaluate(el=>window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-window.innerHeight*.38));
+    await expect(last).toHaveAttribute("data-story-color","active");
     await expect(last).toHaveCSS("filter","grayscale(0)");
+    await expect(first).toHaveAttribute("data-story-color","pending");
+    await expect(first).toHaveCSS("filter","grayscale(1)");
     await page.evaluate(()=>window.scrollTo(0,0));
-    await expect(last).toHaveAttribute("data-story-color","revealed");
-    await page.emulateMedia({reducedMotion:"reduce"});
-    await expect(last).toHaveCSS("filter","none");
+    await expect(last).toHaveAttribute("data-story-color","pending");
+    await expect(last).toHaveCSS("filter","grayscale(1)");
   }
 });

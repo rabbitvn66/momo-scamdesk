@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** A complete chapter becomes colorful when it reaches the reader's viewport.
- * The semantic element and the story's readable content are never hidden.
+/** Each chapter is monochrome unless it is in the reading band or hovered.
+ * The reading band uses viewport height in pixels, not percentage root margins.
+ * No content is hidden and the active color state is reversible.
  */
 export function ScrollColorReveal({
   as: Tag = "div",
@@ -15,30 +16,36 @@ export function ScrollColorReveal({
   children: ReactNode;
 }) {
   const elementRef = useRef<HTMLElement | null>(null);
-  const [revealed, setRevealed] = useState(false);
+  const [active, setActive] = useState(false);
 
   useEffect(() => {
     const element = elementRef.current;
     if (!element) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setRevealed(true);
-      return;
-    }
-    // Trigger just inside the viewport, even for chapters taller than the screen.
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some(entry => entry.isIntersecting && entry.intersectionRatio > 0)) {
-        setRevealed(true);
-        observer.disconnect();
-      }
-    }, { rootMargin: "0px 0px -14% 0px", threshold: 0.01 });
-    observer.observe(element);
-    return () => observer.disconnect();
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const { top, bottom } = element.getBoundingClientRect();
+      const height = window.innerHeight;
+      // The chapter must reach the central reading band, not just enter the bottom edge.
+      setActive(top < height * 0.60 && bottom > height * 0.25);
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   return (
     <Tag
       ref={(element: HTMLElement | null) => { elementRef.current = element; }}
-      data-story-color={revealed ? "revealed" : "pending"}
+      data-story-color={active ? "active" : "pending"}
       className={`mori-scroll-color ${className}`}
     >
       {children}

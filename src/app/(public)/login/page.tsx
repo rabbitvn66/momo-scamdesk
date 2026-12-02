@@ -73,7 +73,7 @@ function LoginForm() {
         <div>
           <label htmlFor="login-email" className="mb-2 block text-[13px] font-semibold">Email</label>
           <input id="login-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-            placeholder="ten@mori.example" autoComplete="username" disabled={loading}
+            placeholder="ten@demo.example" autoComplete="username" disabled={loading}
             className="block h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm focus:border-primary"/>
         </div>
         <div>

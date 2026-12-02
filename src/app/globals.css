@@ -154,17 +154,24 @@
   .mori-role-choice:hover { transform:none; }
 }
 
-/* Color belongs to the whole story chapter, including its headings, borders, illustrations
-   and timeline marker. Do not nest a second grayscale filter on the illustration. */
+/* Monochrome chapters, their timeline dots and their illustrations share one filter.
+   Scroll into the reading band, hover a chapter, or focus its controls to show Mori color.
+   When the chapter is neither active nor hovered, it returns to monochrome. */
 .mori-scroll-color { filter:grayscale(1); transition:filter 650ms cubic-bezier(.2,.65,.3,1); }
-.mori-scroll-color[data-story-color="revealed"] { filter:grayscale(0); }
-.mori-scroll-color .mori-art { filter:none; transition:none; }
-.mori-story-journey .mori-timeline::before { background:var(--ink-400); }
+.mori-scroll-color[data-story-color="active"],
+.mori-scroll-color:focus-within { filter:grayscale(0); }
+@media (hover:hover) {
+  .mori-scroll-color:hover { filter:grayscale(0); }
+}
+.mori-scroll-color .mori-art { filter:none !important; transition:none; }
+.mori-story-journey .mori-timeline::before { background:var(--ink-400); filter:grayscale(1); }
 .mori-story-journey .mori-step:not(:last-child)::after {
   content:""; position:absolute; left:15px; top:28px; bottom:-68px; width:2px;
   background:var(--brand-500); opacity:.75; z-index:-1; pointer-events:none;
 }
 .mori-story-journey .mori-step::before { z-index:1; }
+.mori-story-journey .mori-step .mori-card:hover { transform:none; }
 @media (prefers-reduced-motion:reduce) {
-  .mori-scroll-color { filter:none !important; transition:none; }
+  /* Keep color interaction, only remove the animation. */
+  .mori-scroll-color { transition:none !important; }
 }
