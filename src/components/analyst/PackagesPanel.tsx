@@ -85,7 +85,7 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
   }
 
   function createDraft(recipient: ActionPackageRecipient) {
-    if (caseStatus !== "ready") return;
+    if (caseStatus !== "ready" && caseStatus !== "in_progress") return;
     void runOperation(`create-${recipient}`, async () => {
       const pkg = await packagesRequest(url, PackageSchema, {
         method: "POST",
@@ -134,25 +134,31 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
       aria-busy={loading || busy !== null}
       className="min-w-0 space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5"
     >
-      <h2 className="text-lg font-bold text-plum-900">Gói đề nghị xử lý</h2>
+      <h2 className="text-lg font-bold text-plum-900">Đề nghị phối hợp xử lý</h2>
       <p className="text-sm text-ink-600">
-        Chuyên viên tự gửi qua kênh chính thức; Mori không gửi hộ
+        Bản nháp phục vụ phối hợp nội bộ; chuyên viên phải kiểm tra, duyệt, xuất nội dung và tự thực hiện qua kênh chính thức. Xuất nội dung không có nghĩa là đã gửi hoặc đã xử lý.
       </p>
-      {caseStatus !== "ready" && (
-        <p id="packages-unavailable" className="rounded-xl border-l-4 border-warning bg-warning-bg p-3 text-sm">Chỉ có thể soạn nháp khi ca ở trạng thái sẵn sàng (ready).</p>
+      {caseStatus !== "ready" && caseStatus !== "in_progress" && (
+        <p id="packages-unavailable" className="rounded-xl border-l-4 border-warning bg-warning-bg p-3 text-sm">Ưu tiên soạn nháp từ hồ sơ sẵn sàng hoặc đang điều tra. Hồ sơ đóng cần owner thống nhất quy tắc trước khi mở tại giao diện.</p>
       )}
+      <div className="grid gap-3 rounded-xl bg-bg p-3 text-xs text-ink-900 sm:grid-cols-2">
+        <p><strong>Quản lý rủi ro:</strong> đề xuất rà soát và kiểm soát rủi ro;
+          không tự khóa, chặn hay gửi yêu cầu ra ngoài.</p>
+        <p><strong>Pháp chế:</strong> tổng hợp dữ kiện, bằng chứng, thông tin còn thiếu
+          và nội dung đã che để phục vụ phối hợp chính thức; chưa phải công văn đã gửi.</p>
+      </div>
       <div className="flex flex-wrap gap-3">
         {(["risk_lead", "legal"] as const).map((recipient) => (
           <button
             key={recipient}
             type="button"
             data-testid={`packages-create-${recipient}`}
-            aria-describedby={caseStatus !== "ready" ? "packages-unavailable" : undefined}
-            disabled={loading || busy !== null || caseStatus !== "ready"}
+            aria-describedby={caseStatus !== "ready" && caseStatus !== "in_progress" ? "packages-unavailable" : undefined}
+            disabled={loading || busy !== null || (caseStatus !== "ready" && caseStatus !== "in_progress")}
             onClick={() => createDraft(recipient)}
             className={`w-full sm:w-auto lg:w-full ${primaryButton}`}
           >
-            {recipient === "risk_lead" ? "Soạn nháp cho Risk lead" : "Soạn nháp cho Pháp chế"}
+            {recipient === "risk_lead" ? "Soạn đề nghị quản lý rủi ro" : "Soạn hồ sơ phối hợp pháp chế"}
           </button>
         ))}
       </div>
