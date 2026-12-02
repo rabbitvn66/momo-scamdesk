@@ -1,3 +1,4 @@
+import { AdvisoryCover } from "./AdvisoryCover";
 import type { AdvisoryContent } from "@/lib/advisories/content";
 import { ADVISORY_LEVERS, type AdvisoryLeverSlug } from "@/lib/advisories/levers";
 import { analyzeUrl, defang } from "@/lib/precheck/url-check";
@@ -23,12 +24,13 @@ function formatHHmm(iso: string | null): string {
   }).format(d);
 }
 
-export function AdvisoryCard({ item }: { item: AdvisoryCardItem }) {
+export function AdvisoryCard({ item, expanded = false }: { item: AdvisoryCardItem; expanded?: boolean }) {
   const c = item.content;
   const totalCases = Number(item.evidence?.total ?? 0);
 
   return (
     <article className="rounded-2xl border border-line bg-surface p-5 shadow-sm md:p-6 space-y-4">
+      <AdvisoryCover image={c.image} />
       <header className="border-b border-line pb-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-full bg-primary-50 px-2.5 py-0.5 font-semibold text-primary">
@@ -40,10 +42,20 @@ export function AdvisoryCard({ item }: { item: AdvisoryCardItem }) {
             </span>
           )}
         </div>
+        <p className="mt-2 text-xs text-ink-600">
+          {item.origin === "news" ? "Tin tham khảo báo chí" : "Tổng hợp từ dữ liệu mô phỏng"}
+          {item.published_at ? ` · ${new Intl.DateTimeFormat("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(item.published_at))}` : ""}
+          {item.sources?.[0]?.name ? ` · ${item.sources[0].name}` : ""}
+        </p>
         <h2 className="mt-2 text-lg font-bold text-plum-900">{item.title}</h2>
         <p className="mt-1.5 text-sm font-medium text-ink-900">{c.hook}</p>
       </header>
 
+      <details open={expanded} className="group">
+        <summary className="cursor-pointer rounded-lg bg-primary-50 px-3 py-2 text-sm font-semibold text-primary focus-visible:outline focus-visible:outline-2">
+          Đọc đầy đủ nội dung, dấu hiệu và cách phòng tránh
+        </summary>
+        <div className="mt-4 space-y-4">
       <div>
         <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-600">
           Chuyện đang xảy ra
@@ -149,6 +161,8 @@ export function AdvisoryCard({ item }: { item: AdvisoryCardItem }) {
           </div>
         )}
       </footer>
+        </div>
+      </details>
     </article>
   );
 }
