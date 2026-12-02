@@ -14,7 +14,11 @@ for (const from of ["https://evil.example", "//evil.example"]) {
     // The mock does not set a session: the real middleware sends the sanitized
     // /analyst navigation back to login. Do not pass while still on the initial
     // /login?from=<external> URL, before the redirect has actually occurred.
-    await expect(page).toHaveURL(url => url.origin === new URL(baseURL!).origin &&
+    const expectedBase = new URL(baseURL!);
+    const allowedHosts = ["localhost", "127.0.0.1"].includes(expectedBase.hostname)
+      ? ["localhost", "127.0.0.1"] : [expectedBase.hostname];
+    await expect(page).toHaveURL(url =>
+      url.protocol === expectedBase.protocol && allowedHosts.includes(url.hostname) && url.port === expectedBase.port &&
       (url.pathname === "/analyst" || (url.pathname === "/login" && url.searchParams.get("from") === "/analyst")));
     expect(externalAttempt).toBe(false);
   });
