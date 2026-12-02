@@ -49,6 +49,7 @@ export function AdvisoryCard({ item, expanded = false }: { item: AdvisoryCardIte
         </p>
         <h2 className="mt-2 text-lg font-bold text-plum-900">{item.title}</h2>
         <p className="mt-1.5 text-sm font-medium text-ink-900">{c.hook}</p>
+        {!expanded && <p className="mt-2 line-clamp-3 text-sm leading-6 text-ink-600">{c.story}</p>}
       </header>
 
       <details open={expanded} className="group">
