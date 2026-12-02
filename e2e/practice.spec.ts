@@ -140,8 +140,11 @@ test("W14 backend thật: admin kích hoạt → analyst thực hiện → kết
     const body: { assignments: Array<{ id: string; status: string; result: { score: number } | null }> } = await state.json();
     expect(body.assignments.find(item => item.id === id)).toMatchObject({ status: "completed", result: { score: 100 } });
     await admin.getByRole("navigation", { name: "Điều hướng không gian", exact: true }).getByRole("link", { name: "Kết quả", exact: true }).click();
+    await expect(admin).toHaveURL(/\/admin\/results$/);
     await admin.getByRole("link", { name: `Xem chi tiết ${id}`, exact: true }).click();
-    await expect(admin.getByText("Điểm: 100/100", { exact: true })).toBeVisible();
+    await expect(admin).toHaveURL(new RegExp(`/admin/results/${id}$`));
+    await expect(admin.getByRole("heading", { name: "Chi tiết đợt diễn tập", exact: true })).toBeVisible();
+    await expect(admin.getByRole("heading", { name: "Điểm: 100/100", exact: true })).toBeVisible();
     await analyst.goto("/analyst/audit?action=drill_created");
     await expect(analyst.getByText("Không có sự kiện phù hợp.")).toBeVisible();
   } finally { await adminContext.close(); await analystContext.close(); }
