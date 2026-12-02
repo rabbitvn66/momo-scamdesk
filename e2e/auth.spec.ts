@@ -90,6 +90,11 @@ test("Guest homepage is an animated story, not a workspace", async ({page},testI
     expect(await page.locator(".mori-hero-reveal h1").evaluate(el => getComputedStyle(el, "::before").pointerEvents)).toBe("none");
     await expect(page.locator(".mori-home-hero .mori-thread-glow")).toHaveCount(1);
     await expect(page.locator(".mori-home-hero .mori-lens-glint")).toHaveCount(1);
+    const readStory=page.getByRole("link",{name:"Đọc câu chuyện",exact:true});
+    await expect(readStory).toHaveCSS("text-shadow","none");
+    await expect(readStory).toHaveCSS("filter","none");
+    await expect(readStory).toHaveCSS("background-color","rgb(255, 255, 255)");
+    await expect(page.locator(".mori-hero-actions")).toHaveCSS("animation-name","none");
     await expect(page.getByRole("link",{name:"Đăng nhập",exact:true}).first()).toBeVisible();
     const forbidden=["/report","/precheck","/lookup","/alerts","/admin","/analyst","/me","/practice","/security-report"];
     const links=await page.getByRole("link").evaluateAll(items=>items.map(item=>item.getAttribute("href")||""));
@@ -118,20 +123,28 @@ test("Public subpages have a safe return route, even when opened directly", asyn
   await expect(page.getByRole("navigation",{name:"Đường dẫn trang"}).getByRole("link",{name:"Về gửi báo cáo",exact:true})).toHaveAttribute("href","/report");
 });
 
-test("Decorative illustrations gain color on scroll, without hovering", async ({page}) => {
+test("Complete story chapters gain color on scroll, without hovering", async ({page}) => {
   for (const width of [375,768,1280]) {
     await page.setViewportSize({width,height:740});
     await page.emulateMedia({reducedMotion:"no-preference"});
     await page.goto("/");
-    const art=page.locator(".mori-art").last();
-    await expect(art).toHaveAttribute("data-color-revealed","false");
-    await expect(art).toHaveCSS("filter","grayscale(1)");
-    await art.scrollIntoViewIfNeeded();
-    await expect(art).toHaveAttribute("data-color-revealed","true");
-    await expect(art).toHaveCSS("filter","grayscale(0)");
-    await page.evaluate(()=>window.scrollTo(0,0));
-    await expect(art).toHaveAttribute("data-color-revealed","true");
-    await page.emulateMedia({reducedMotion:"reduce"});
+    const chapters=page.locator(".mori-story-journey .mori-step");
+    await expect(chapters).toHaveCount(4);
+    const last=chapters.last();
+    const art=last.locator(".mori-art");
+    await expect(last).toHaveAttribute("data-story-color","pending");
+    await expect(last).toHaveCSS("filter","grayscale(1)");
     await expect(art).toHaveCSS("filter","none");
+    await chapters.first().scrollIntoViewIfNeeded();
+    await expect(chapters.first()).toHaveAttribute("data-story-color","revealed");
+    await expect(chapters.first()).toHaveCSS("filter","grayscale(0)");
+    await expect(last).toHaveAttribute("data-story-color","pending");
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toHaveAttribute("data-story-color","revealed");
+    await expect(last).toHaveCSS("filter","grayscale(0)");
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await expect(last).toHaveAttribute("data-story-color","revealed");
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await expect(last).toHaveCSS("filter","none");
   }
 });

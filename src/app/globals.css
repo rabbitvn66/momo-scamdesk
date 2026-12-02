@@ -92,7 +92,11 @@
 /* Preserve the luminous full-bleed scene. Shade only the immediate area of each text block.
    The soft edges follow the responsive copy rather than darkening the illustration. */
 .mori-scene-backdrop { position:relative; isolation:isolate; overflow:hidden; }
-.mori-readable-copy { text-shadow:0 1px 3px var(--plum-900),0 0 12px var(--plum-900); }
+.mori-readable-copy > :is(h1,h2,p,.mori-copy-mark),
+.mori-readable-copy > ol > li > div { text-shadow:0 1px 3px var(--plum-900),0 0 12px var(--plum-900); }
+/* The solid CTA is deliberately outside the softened text and motion effects. */
+.mori-hero-actions, .mori-solid-action { text-shadow:none; filter:none; animation:none; transform:none; }
+.mori-solid-action { transition:background-color 150ms ease,color 150ms ease; }
 .mori-readable-copy > :is(h1,h2,p,.mori-copy-mark),
 .mori-readable-copy > ol > li > div {
   position:relative; isolation:isolate; width:fit-content; max-width:100%;
@@ -126,7 +130,7 @@
 
 /* Nhịp kể chuyện: nội dung vẫn hiển thị nếu trình duyệt không hỗ trợ chuyển động khi cuộn. */
 @media (prefers-reduced-motion:no-preference) {
-  .mori-hero-reveal > * { animation:mori-enter .68s cubic-bezier(.2,.75,.25,1) both; }
+  .mori-hero-reveal > :not(.mori-hero-actions) { animation:mori-enter .68s cubic-bezier(.2,.75,.25,1) both; }
   .mori-hero-reveal > :nth-child(2) { animation-delay:.12s; }
   .mori-hero-reveal > :nth-child(3) { animation-delay:.22s; }
   .mori-hero-reveal > :nth-child(4) { animation-delay:.34s; }
@@ -148,4 +152,19 @@
 @media (prefers-reduced-motion:reduce) {
   .mori-hero-reveal > *, .mori-story-reveal { animation:none !important; opacity:1; transform:none; }
   .mori-role-choice:hover { transform:none; }
+}
+
+/* Color belongs to the whole story chapter, including its headings, borders, illustrations
+   and timeline marker. Do not nest a second grayscale filter on the illustration. */
+.mori-scroll-color { filter:grayscale(1); transition:filter 650ms cubic-bezier(.2,.65,.3,1); }
+.mori-scroll-color[data-story-color="revealed"] { filter:grayscale(0); }
+.mori-scroll-color .mori-art { filter:none; transition:none; }
+.mori-story-journey .mori-timeline::before { background:var(--ink-400); }
+.mori-story-journey .mori-step:not(:last-child)::after {
+  content:""; position:absolute; left:15px; top:28px; bottom:-68px; width:2px;
+  background:var(--brand-500); opacity:.75; z-index:-1; pointer-events:none;
+}
+.mori-story-journey .mori-step::before { z-index:1; }
+@media (prefers-reduced-motion:reduce) {
+  .mori-scroll-color { filter:none !important; transition:none; }
 }
