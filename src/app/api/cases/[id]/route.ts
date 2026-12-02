@@ -7,6 +7,7 @@ import {
   getCaseAccessToken,
   updateCaseAfterConfirm,
   updateCaseAnalyst,
+  CaseUpdateConflict,
   getLinkedCount,
 } from "@/lib/db/queries/cases";
 import {
@@ -21,10 +22,9 @@ import { runMatchingAfterConfirm } from "@/lib/cases/matching-hook";
 import { normalizeEntityValue, maskIdentifier } from "@/lib/matching/normalize";
 import { calculateUrgencyScore } from "@/lib/triage/urgency";
 import { createErrorResponse } from "@/lib/http/errors";
-import { audit, auditStrict } from "@/lib/audit";
+import { audit } from "@/lib/audit";
 import { AnalystConfirmSchema, ConfirmationError } from "@/lib/cases/analyst-confirm";
 import { confirmCaseAsAnalyst } from "@/lib/db/queries/analystConfirmation";
-import { revokeAllCaseIndicators } from "@/lib/db/queries/indicators";
 import { CASE_STATUSES, CASE_OUTCOMES, ENTITY_TYPES } from "@/lib/db/schema";
 import type { CaseStatus } from "@/lib/db/schema";
 
@@ -465,56 +465,20 @@ export async function PATCH(
       ? body.due_at ? new Date(body.due_at) : null
       : undefined;
 
-  await updateCaseAnalyst(id, {
-    status: body.status,
-    owner: body.owner,
-    due_at: dueAtDate,
-    outcome: body.outcome,
-    closed_at: closedAt,
-  });
-
-  const changedFields: string[] = [];
-  if (body.status !== undefined) changedFields.push("status");
-  if (body.owner !== undefined) changedFields.push("owner");
-  if (body.due_at !== undefined) changedFields.push("due_at");
-  if (body.outcome !== undefined) changedFields.push("outcome");
-
-  let auditSaved = await auditStrict({
-    actor: "analyst",
-    action: "analyst_update_case",
-    targetType: "case",
-    targetId: id,
-    detail: {
-      changedFields,
-      reason: body.reason,
-    },
-  });
-
-  if (
-    caseRow.outcome === "confirmed_scam" &&
-    body.outcome !== undefined &&
-    body.outcome !== "confirmed_scam"
-  ) {
-    const revoked = await revokeAllCaseIndicators(id);
-    const revokeAudit = await auditStrict({
-      actor: "analyst",
-      action: "indicators_revoked_auto",
-      targetType: "case",
-      targetId: id,
-      detail: {
-        previous_outcome: caseRow.outcome,
-        new_outcome: body.outcome,
-        reason: body.reason,
-      },
-    });
-    auditSaved = auditSaved && revokeAudit;
-    if (!revoked.ok) return createErrorResponse("db_unavailable", "Đã lưu kết luận nhưng chưa thu hồi được chỉ báo. Vui lòng kiểm tra lại.");
+  try {
+    await updateCaseAnalyst(id, {
+      status: body.status, owner: body.owner, due_at: dueAtDate,
+      outcome: body.outcome, closed_at: closedAt,
+    }, { status: caseRow.status, outcome: caseRow.outcome, reason: body.reason });
+  } catch (error) {
+    if (error instanceof CaseUpdateConflict) return createErrorResponse("invalid_input", error.message);
+    return createErrorResponse("db_unavailable", "Không thể lưu hồ sơ và nhật ký. Chưa áp dụng thay đổi.");
   }
 
   const updatedCase = await getCaseById(id);
   return NextResponse.json({
     success: true,
     case: updatedCase,
-    audit_saved: auditSaved,
+    audit_saved: true,
   });
 }

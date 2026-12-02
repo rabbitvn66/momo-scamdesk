@@ -1,5 +1,5 @@
 import { runMatchingPipeline } from "../matching/pipeline";
-import { getLinkedCount, updateCaseAfterConfirm, getCaseById } from "../db/queries/cases";
+import { getLinkedCount, updateCaseUrgency, getCaseById } from "../db/queries/cases";
 import { calculateUrgencyScore } from "../triage/urgency";
 
 /**
@@ -28,14 +28,7 @@ export async function runMatchingAfterConfirm(caseId: string): Promise<"complete
         linkedCasesCount: linkedCount,
       });
 
-      const currentFieldState = (caseRow.field_state as Record<string, string>) || {};
-      await updateCaseAfterConfirm(caseId, {
-        status: caseRow.status,
-        urgency_score: updatedUrgency,
-        field_state: currentFieldState,
-        amount_vnd: caseRow.amount_vnd,
-        transaction_time: caseRow.transaction_time,
-      });
+      await updateCaseUrgency(caseId, updatedUrgency);
     }
     return "completed";
   } catch {

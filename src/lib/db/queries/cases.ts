@@ -1,6 +1,6 @@
 import { db } from "../client";
 import { parseShortReference } from "@/lib/analyst/references";
-import { cases, caseLinks, LINK_STATUSES } from "../schema";
+import { cases, caseLinks, entities, auditEvents, LINK_STATUSES } from "../schema";
 import type { CaseStatus, CaseOutcome } from "../schema";
 import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 
@@ -341,21 +341,43 @@ export async function updateCaseAfterConfirm(
     .where(eq(cases.id, id));
 }
 
-/** Cập nhật do analyst thao tác (trạng thái, người phụ trách, hạn xử lý, kết quả) */
+/** Atomic analyst mutation: workflow state, revocation and audit succeed together. */
+export class CaseUpdateConflict extends Error {}
 export async function updateCaseAnalyst(
   id: string,
-  params: UpdateCaseAnalystParams
+  params: UpdateCaseAnalystParams,
+  observed?: { status: CaseStatus; outcome: CaseOutcome | null; reason?: string }
 ): Promise<void> {
-  const setValues: Partial<typeof cases.$inferInsert> = {
-    updated_at: new Date(),
-  };
-  if (params.status !== undefined) setValues.status = params.status;
-  if (params.owner !== undefined) setValues.owner = params.owner;
-  if (params.due_at !== undefined) setValues.due_at = params.due_at;
-  if (params.outcome !== undefined) setValues.outcome = params.outcome;
-  if (params.closed_at !== undefined) setValues.closed_at = params.closed_at;
+  await db.transaction(async tx => {
+    const [row] = await tx.select().from(cases).where(eq(cases.id, id)).for("update");
+    if (!row || (observed && (row.status !== observed.status || row.outcome !== observed.outcome))) {
+      throw new CaseUpdateConflict("Hồ sơ đã thay đổi. Vui lòng tải lại.");
+    }
+    const setValues: Partial<typeof cases.$inferInsert> = { updated_at: new Date() };
+    if (params.status !== undefined) setValues.status = params.status;
+    if (params.owner !== undefined) setValues.owner = params.owner;
+    if (params.due_at !== undefined) setValues.due_at = params.due_at;
+    if (params.outcome !== undefined) setValues.outcome = params.outcome;
+    if (params.closed_at !== undefined && row.status !== "closed") setValues.closed_at = params.closed_at;
+    await tx.update(cases).set(setValues).where(eq(cases.id, id));
+    await tx.insert(auditEvents).values({
+      actor: "analyst", action: "analyst_update_case", target_type: "case", target_id: id,
+      detail: { changedFields: Object.keys(params).filter(key => params[key as keyof UpdateCaseAnalystParams] !== undefined),
+        previous_status: row.status, new_status: params.status ?? row.status, reason: observed?.reason },
+    });
+    if (row.outcome === "confirmed_scam" && params.outcome !== undefined && params.outcome !== "confirmed_scam") {
+      await tx.update(entities).set({ lookup_eligible: false }).where(eq(entities.case_id, id));
+      await tx.insert(auditEvents).values({
+        actor: "analyst", action: "indicators_revoked_auto", target_type: "case", target_id: id,
+        detail: { previous_outcome: row.outcome, new_outcome: params.outcome, reason: observed?.reason },
+      });
+    }
+  });
+}
 
-  await db.update(cases).set(setValues).where(eq(cases.id, id));
+/** Update priority without replacing a later workflow decision. */
+export async function updateCaseUrgency(id: string, urgencyScore: number): Promise<void> {
+  await db.update(cases).set({ urgency_score: urgencyScore }).where(eq(cases.id, id));
 }
 
 /** Đếm linked_count cho một ca (không tính removed/rejected) */

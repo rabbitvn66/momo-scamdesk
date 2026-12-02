@@ -19,6 +19,7 @@ vi.mock("@/lib/auth/session", () => ({
 vi.mock("@/lib/db/queries/cases", () => ({
   getCaseById: (...args: unknown[]) => mockGetCaseById(...args),
   updateCaseAnalyst: (...args: unknown[]) => mockUpdateCaseAnalyst(...args),
+  CaseUpdateConflict: class extends Error {},
 }));
 
 vi.mock("@/lib/db/queries/entities", () => ({
@@ -173,12 +174,11 @@ describe("POST /api/cases/[id]/indicators", () => {
 
     const res = await casePatch(req, { params: Promise.resolve({ id: CASE_ID }) });
     expect(res.status).toBe(200);
-    expect(mockRevokeAllCaseIndicators).toHaveBeenCalledWith(CASE_ID);
-    expect(mockAudit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        action: "indicators_revoked_auto",
-        targetId: CASE_ID,
-      })
-    );
+    expect(mockUpdateCaseAnalyst).toHaveBeenCalledWith(CASE_ID,
+      expect.objectContaining({ status: "closed", outcome: "not_scam" }),
+      expect.objectContaining({ status: "in_progress", outcome: "confirmed_scam" }));
+    // The DB transaction owns revocation and audit; no separate mutation.
+    expect(mockRevokeAllCaseIndicators).not.toHaveBeenCalled();
+    expect(mockAudit).not.toHaveBeenCalled();
   });
 });

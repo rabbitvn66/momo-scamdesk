@@ -35,6 +35,7 @@ vi.mock("@/lib/db/queries/cases", () => ({
   insertCase: vi.fn(),
   updateCaseAfterConfirm: vi.fn().mockResolvedValue(undefined),
   updateCaseAnalyst: vi.fn().mockResolvedValue(undefined),
+  CaseUpdateConflict: class extends Error {},
   getLinkedCount: vi.fn().mockResolvedValue(0),
 }));
 

@@ -13,6 +13,7 @@ vi.mock("@/lib/db/queries/cases", () => ({
   getCaseById: mocks.readCase, getCaseAccessToken: mocks.readToken,
   updateCaseAfterConfirm: mocks.confirmCase, updateCaseAnalyst: mocks.updateCase,
   getLinkedCount: vi.fn(),
+  CaseUpdateConflict: class extends Error {},
 }));
 vi.mock("@/lib/db/queries/entities", () => ({
   getEntitiesByCaseId: mocks.readEntities, updateEntityConfirmed: mocks.confirmEntity,
@@ -193,7 +194,7 @@ describe("case PATCH resource boundaries precede schema traversal and mutations"
     expect(response.status).toBe(200);
     expect(mocks.updateCase).toHaveBeenCalledWith(caseId, expect.objectContaining({
       owner: "Chuyên viên", due_at: new Date("2026-12-03T10:00:00+07:00"),
-    }));
+    }), expect.objectContaining({ status: "in_progress", outcome: null }));
   });
 
   it.each(["2026-12-03", "2028-02-29"])("accepts a valid date-only due_at from the analyst date input: %s", async (date) => {
@@ -201,6 +202,6 @@ describe("case PATCH resource boundaries precede schema traversal and mutations"
     mocks.readCase.mockResolvedValue({ id: caseId, status: "in_progress", outcome: null });
     const response = await PATCH(request({ action: "analyst_update", due_at: date }), context);
     expect(response.status).toBe(200);
-    expect(mocks.updateCase).toHaveBeenCalledWith(caseId, expect.objectContaining({ due_at: new Date(date) }));
+    expect(mocks.updateCase).toHaveBeenCalledWith(caseId, expect.objectContaining({ due_at: new Date(date) }), expect.objectContaining({ status: "in_progress", outcome: null }));
   });
 });
