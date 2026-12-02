@@ -5,7 +5,7 @@ export const userNav: WorkspaceItem[] = [
   { href: "/me", label: "Tổng quan" },
   { href: "/report", label: "Gửi báo cáo" },
   { href: "/precheck", label: "Kiểm tra chuyển tiền" },
-  { href: "/lookup", label: "Tra cứu" },
+  { href: "/lookup", label: "Tra cứu dấu hiệu lừa đảo" },
   { href: "/alerts", label: "Cảnh báo" },
 ];
 
