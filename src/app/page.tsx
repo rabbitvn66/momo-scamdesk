@@ -19,7 +19,7 @@ export default async function HomePage() {
       <section className="mori-dark mori-scene-backdrop mori-home-hero px-5 py-16 text-white sm:py-24 md:px-8 lg:py-28">
         <NightScene/>
         <div className="relative z-10 mx-auto max-w-6xl">
-          <div className="mori-hero-reveal min-w-0 max-w-[42rem]">
+          <div className="mori-hero-reveal mori-readable-copy min-w-0 max-w-[42rem]">
             <p className="text-sm font-medium text-primary-100">Có những dấu vết chỉ hiện ra khi được đặt cạnh nhau.</p>
             <h1 className="mt-5 max-w-3xl text-balance text-[32px] font-bold leading-[1.24] tracking-tight text-white sm:text-[42px] lg:text-[48px]">Lần theo dấu vết, nối các ca lẻ thành một chiến dịch.</h1>
             <p className="mt-6 max-w-xl text-base leading-8 text-primary-50 sm:text-lg">Một cuộc gọi bất thường có thể kết thúc trong vài phút. Nhưng lời kể ấy có thể giúp làm sáng tỏ những điều còn thiếu trong một câu chuyện khác.</p>

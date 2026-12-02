@@ -121,8 +121,8 @@ export default function LoginPage() {
       <div className="mori-login-grid">
         <div className="mori-login-intro mori-dark mori-scene-backdrop min-w-0 text-white">
           <NightScene/>
-          <div className="mori-login-copy relative z-10 mx-auto w-full">
-            <Link href="/" className="inline-flex w-fit rounded-lg text-[34px] leading-none text-primary-50"><MoriLogo /></Link>
+          <div className="mori-login-copy mori-readable-copy relative z-10 mx-auto w-full">
+            <Link href="/" className="mori-copy-mark inline-flex w-fit rounded-lg text-[34px] leading-none text-primary-50"><MoriLogo /></Link>
             <p className="mt-6 max-w-xl text-[22px] font-medium leading-[1.4] tracking-tight text-primary-50 md:mt-8 md:text-[clamp(1.85rem,2.7vw,3.15rem)] md:leading-[1.23]">Lần theo dấu vết, nối các ca lẻ thành một chiến dịch.</p>
             <p className="mt-4 hidden max-w-md text-sm leading-7 text-primary-50 md:block">Khi những lời kể riêng lẻ được đặt cạnh nhau, dấu hiệu lặp lại dần trở nên rõ hơn.</p>
             <ol className="mt-6 hidden max-w-lg divide-y divide-primary-100/20 md:block">

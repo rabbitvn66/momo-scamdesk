@@ -89,17 +89,24 @@
 .mori-login-card { min-width:0; padding:clamp(1.5rem,4.5vw,4.5rem); }
 .mori-login-copy { max-width:580px; }
 .mori-light-card { box-shadow:0 1px 2px rgb(31 35 48 / .06),0 4px 16px rgb(31 35 48 / .06); }
-/* Original full-bleed animation, with a non-interactive contrast layer between art and text.
-   In compact headers and login, even the brightest pin is subdued beneath the copy. */
+/* Preserve the luminous full-bleed scene. Shade only the immediate area of each text block.
+   The soft edges follow the responsive copy rather than darkening the illustration. */
 .mori-scene-backdrop { position:relative; isolation:isolate; overflow:hidden; }
-.mori-scene-backdrop::after { content:""; position:absolute; inset:0; z-index:1; pointer-events:none; background:rgb(59 10 42 / .69); }
+.mori-readable-copy { text-shadow:0 1px 3px var(--plum-900),0 0 12px var(--plum-900); }
+.mori-readable-copy > :is(h1,h2,p,.mori-copy-mark),
+.mori-readable-copy > ol > li > div {
+  position:relative; isolation:isolate; width:fit-content; max-width:100%;
+}
+.mori-readable-copy > :is(h1,h2,p,.mori-copy-mark)::before,
+.mori-readable-copy > ol > li > div::before {
+  content:""; position:absolute; inset:-5px -10px; z-index:-1; pointer-events:none;
+  background:rgb(59 10 42 / .74); border-radius:16px; filter:blur(13px);
+}
+.mori-readable-copy > ol > li > span { text-shadow:0 1px 4px var(--plum-900),0 0 10px var(--plum-900); }
 .mori-home-hero { min-height:clamp(420px,48vw,680px); display:flex; align-items:center; }
 .mori-home-hero > div:not(.mori-night-scene) { width:100%; }
-@media (min-width:1024px) {
-  /* The brighter part is intentionally to the right of the bounded text column. */
-  .mori-home-hero::after { background:linear-gradient(90deg,rgb(59 10 42 / .82) 0%,rgb(59 10 42 / .72) 68%,rgb(59 10 42 / .24) 100%); }
-}
-.mori-role-hero::after { background:rgb(59 10 42 / .75); }
+.mori-thread-glow { stroke-dasharray:1; stroke-dashoffset:0; animation:mori-draw 3.2s ease-out both; }
+.mori-lens-glint { animation:mori-glow 6s ease-in-out infinite alternate; }
 @keyframes mori-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
 @keyframes mori-glow { from { opacity:.65; } to { opacity:1; } }
 @keyframes mori-drift { from { transform:translate(-8px,4px); } to { transform:translate(12px,-8px); } }
@@ -111,7 +118,8 @@
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important; }
-  .mori-thread { stroke-dashoffset:0; }
+  .mori-thread, .mori-thread-glow { stroke-dashoffset:0; }
+  .mori-pin, .mori-lens-glint { animation:none !important; }
   .mori-card:hover { transform:none; }
   .mori-art { filter:none !important; transition:none; }
 }

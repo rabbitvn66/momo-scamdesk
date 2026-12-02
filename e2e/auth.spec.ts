@@ -54,7 +54,8 @@ test("Login has three Vietnamese choices, password visibility and reduced motion
     await expect(page.getByRole("main")).not.toContainText(/\b(?:analyst|admin|staff)\b/i);
     await expect(page.locator("body")).not.toContainText(/MoMo Hackathon/i);
     await expect(page.locator(".mori-login-intro > .mori-night-scene")).toBeVisible();
-    expect(await page.locator(".mori-login-intro").evaluate(el => getComputedStyle(el, "::after").pointerEvents)).toBe("none");
+    expect(await page.locator(".mori-login-intro").evaluate(el => getComputedStyle(el, "::after").content)).toBe("none");
+    expect(await page.locator(".mori-login-copy > p").first().evaluate(el => getComputedStyle(el, "::before").pointerEvents)).toBe("none");
     expect(await page.locator(".mori-login-copy").evaluate(el => Number(getComputedStyle(el).zIndex))).toBeGreaterThan(1);
     await expect(page.getByRole("navigation", {name:"Đường dẫn trang"}).getByRole("link",{name:"Về trang chủ"})).toHaveAttribute("href","/");
     await expect(page.getByRole("navigation", {name:"Điều hướng không gian",exact:true})).toHaveCount(0);
@@ -85,7 +86,10 @@ test("Guest homepage is an animated story, not a workspace", async ({page},testI
     await expect(page.getByRole("heading",{name:"Hai cuộc gọi, cùng một lời dặn"})).toBeVisible();
     await expect(page.locator("body")).not.toContainText(/MoMo Hackathon/i);
     await expect(page.locator(".mori-home-hero > .mori-night-scene")).toBeVisible();
-    expect(await page.locator(".mori-home-hero").evaluate(el => getComputedStyle(el, "::after").pointerEvents)).toBe("none");
+    expect(await page.locator(".mori-home-hero").evaluate(el => getComputedStyle(el, "::after").content)).toBe("none");
+    expect(await page.locator(".mori-hero-reveal h1").evaluate(el => getComputedStyle(el, "::before").pointerEvents)).toBe("none");
+    await expect(page.locator(".mori-home-hero .mori-thread-glow")).toHaveCount(1);
+    await expect(page.locator(".mori-home-hero .mori-lens-glint")).toHaveCount(1);
     await expect(page.getByRole("link",{name:"Đăng nhập",exact:true}).first()).toBeVisible();
     const forbidden=["/report","/precheck","/lookup","/alerts","/admin","/analyst","/me","/practice","/security-report"];
     const links=await page.getByRole("link").evaluateAll(items=>items.map(item=>item.getAttribute("href")||""));

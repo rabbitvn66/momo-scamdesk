@@ -29,12 +29,15 @@ const detail = "M570 430Q590 365 650 350T700 320M640 340L685 390 730 370 700 320
 export function NightScene({ className = "" }: { className?: string }) {
   const id = useId();
   const gradient = `${id}-sky`, lamp = `${id}-lamp`, grid = `${id}-grid`, lens = `${id}-lens`;
+  const pinLight = `${id}-pin-light`, threadLight = `${id}-thread-light`;
   return (
     <div className={`mori-night-scene ${className}`} aria-hidden="true">
       <svg viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" focusable="false" xmlns="http://www.w3.org/2000/svg" className="h-full w-full">
         <defs>
           <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1"><stop stopColor="var(--plum-900)"/><stop offset=".58" stopColor="var(--plum-900)"/><stop offset="1" stopColor="var(--brand-700)"/></linearGradient>
           <radialGradient id={lamp}><stop stopColor="var(--brand-100)" stopOpacity=".29"/><stop offset=".5" stopColor="var(--brand-500)" stopOpacity=".12"/><stop offset="1" stopColor="var(--brand-500)" stopOpacity="0"/></radialGradient>
+          <radialGradient id={pinLight}><stop stopColor="var(--brand-100)" stopOpacity=".36"/><stop offset=".45" stopColor="var(--brand-500)" stopOpacity=".3"/><stop offset="1" stopColor="var(--brand-500)" stopOpacity="0"/></radialGradient>
+          <linearGradient id={threadLight} x1="0" y1="0" x2="1" y2=".8"><stop stopColor="var(--brand-500)"/><stop offset=".55" stopColor="var(--brand-500)"/><stop offset=".79" stopColor="var(--brand-100)" stopOpacity=".9"/><stop offset="1" stopColor="var(--brand-500)"/></linearGradient>
           <pattern id={grid} width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" stroke="var(--brand-100)" strokeOpacity=".06" fill="none"/></pattern>
           <clipPath id={lens}><circle cx="1038" cy="467" r="128"/></clipPath>
         </defs>
@@ -55,13 +58,15 @@ export function NightScene({ className = "" }: { className?: string }) {
           </g>
         </g>
         <path d="M180 190L410 180M570 430L470 630M890 360L1110 340" fill="none" stroke="var(--brand-100)" strokeOpacity=".25" strokeDasharray="5 10"/>
-        <path d={thread} pathLength="1" fill="none" stroke="var(--brand-500)" strokeWidth="3.4" strokeLinecap="round" className="mori-thread"/>
+        <path d={thread} pathLength="1" fill="none" stroke="var(--brand-500)" strokeOpacity=".22" strokeWidth="14" strokeLinecap="round" className="mori-thread-glow"/>
+        <path d={thread} pathLength="1" fill="none" stroke={`url(#${threadLight})`} strokeWidth="4.1" strokeLinecap="round" className="mori-thread"/>
         {nodes.map(([x,y],i) => <g key={`${x}-${y}`} className="mori-pin" style={{animationDelay:`${i%5*0.7}s`}}>
-          <circle cx={x} cy={y} r="12" fill="var(--brand-100)" opacity=".12"/>
+          <circle cx={x} cy={y} r="24" fill={`url(#${pinLight})`}/>
+          <circle cx={x} cy={y} r="12" fill="var(--brand-100)" opacity=".19"/>
           <circle cx={x} cy={y} r="5.5" fill="var(--brand-50)" opacity={i%4===1?.65:1}/>
           <circle cx={x} cy={y} r="2.2" fill="var(--brand-500)"/>
         </g>)}
-        <g className="mori-lens" opacity=".76">
+        <g className="mori-lens" opacity=".94">
           <g clipPath={`url(#${lens})`}>
             <circle cx="1038" cy="467" r="128" fill="var(--plum-900)" opacity=".88"/>
             <g transform="translate(-150 -120) scale(1.65)">
@@ -70,8 +75,10 @@ export function NightScene({ className = "" }: { className?: string }) {
               <circle cx="650" cy="350" r="6" fill="var(--brand-50)"/><circle cx="700" cy="320" r="6" fill="var(--brand-50)"/>
             </g>
           </g>
-          <circle cx="1038" cy="467" r="128" fill="none" stroke="var(--brand-100)" strokeWidth="13" strokeOpacity=".27"/>
-          <circle cx="1038" cy="467" r="116" fill="none" stroke="var(--brand-50)" strokeWidth="1.4" strokeOpacity=".55"/>
+          <circle cx="1038" cy="467" r="139" fill="none" stroke="var(--brand-500)" strokeWidth="10" strokeOpacity=".18"/>
+          <circle cx="1038" cy="467" r="128" fill="none" stroke="var(--brand-100)" strokeWidth="13" strokeOpacity=".4"/>
+          <circle cx="1038" cy="467" r="116" fill="none" stroke="var(--brand-50)" strokeWidth="1.9" strokeOpacity=".8"/>
+          <path d="M944 381A128 128 0 0 1 1024 340" fill="none" stroke="var(--brand-50)" strokeWidth="3" strokeLinecap="round" className="mori-lens-glint"/>
           <path d="M1133 560L1250 678" stroke="var(--brand-100)" strokeWidth="31" strokeLinecap="round" opacity=".23"/>
           <path d="M1133 560L1250 678" stroke="var(--brand-50)" strokeWidth="3" strokeLinecap="round" opacity=".45"/>
         </g>
