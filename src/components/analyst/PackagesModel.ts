@@ -19,7 +19,7 @@ export type PackageView = z.infer<typeof PackageSchema>;
 export const PACKAGE_STATUS_LABELS = {
   draft: "Bản nháp",
   reviewed: "Đã duyệt",
-  exported: "Đã xuất",
+  exported: "Đã xuất nội dung",
 };
 
 export function nextPackageStatus(status: ActionPackageStatus): "reviewed" | "exported" | null {
@@ -35,7 +35,7 @@ export const PACKAGE_SECTIONS = [
 export function packageCopyText(pkg: PackageView): string {
   const content = pkg.content;
   return [
-    "ILLUSTRATIVE — mẫu minh họa chưa được tổ chức nào xác minh",
+    "Mẫu minh họa — chưa được tổ chức nào xác minh",
     content.title,
     content.recipient_label,
     content.executive_summary,
