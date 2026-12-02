@@ -29,7 +29,7 @@ export function PackagesCard({
   return (
     <article data-testid={`package-${pkg.id}`} className="min-w-0 space-y-4 rounded-xl border border-line bg-surface p-3 text-sm sm:p-4">
       <p className="rounded-xl border border-primary bg-primary-50 p-3 text-sm font-semibold text-plum-900">
-        <strong className="block text-lg font-bold tracking-wide">ILLUSTRATIVE</strong>
+        <strong className="block text-lg font-bold tracking-wide">Mẫu minh họa</strong>
         <span> — mẫu minh họa chưa được tổ chức nào xác minh</span>
       </p>
       <h3 className="break-words text-lg font-bold text-plum-900">{pkg.content.title}</h3>
@@ -74,9 +74,10 @@ export function PackagesCard({
           onClick={onAdvance}
           className={`w-full ${primaryButton}`}
         >
-          {next === "reviewed" ? "Đánh dấu đã duyệt" : "Đánh dấu đã xuất"}
+          {next === "reviewed" ? "Đánh dấu đã duyệt" : "Xuất nội dung (chưa gửi)"}
         </button>
       )}
+      {pkg.status === "exported" && <p className="text-xs text-ink-600">Đã xuất nội dung, chưa xác nhận đã gửi hoặc xử lý.</p>}
       {pkg.status === "exported" && (
         <button
           type="button"
