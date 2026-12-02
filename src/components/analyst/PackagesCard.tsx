@@ -6,6 +6,7 @@ import {
   nextPackageStatus,
   type PackageView,
 } from "./PackagesModel";
+import { displayLabel } from "@/lib/analyst/labels";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 
 export function PackagesCard({
@@ -44,7 +45,7 @@ export function PackagesCard({
             <ul className={chips ? "mt-1 flex flex-wrap gap-1.5" : "list-disc space-y-1 pl-5"}>
               {items.map((item, index) => (
                 <li className={`max-w-full whitespace-pre-wrap break-words ${chips ? "rounded-lg border border-line bg-bg px-2 py-1 text-xs text-ink-900" : ""}`} key={index}>
-                  {item}
+                  {chips ? displayLabel(item) : item}
                 </li>
               ))}
             </ul>
@@ -61,7 +62,7 @@ export function PackagesCard({
             aria-current={pkg.status === status ? "step" : undefined}
             className={`rounded-full px-2 py-1.5 ${pkg.status === status ? "bg-primary text-white font-semibold" : "bg-bg text-ink-600"}`}
           >
-            {status} — {PACKAGE_STATUS_LABELS[status]}
+            {PACKAGE_STATUS_LABELS[status]}
           </li>
         ))}
       </ol>

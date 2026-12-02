@@ -1,9 +1,14 @@
+import { getSession } from "@/lib/auth/session";
+import { roleHome } from "@/lib/auth/access";
+import { redirect } from "next/navigation";
 import { listAdvisories } from "@/lib/db/queries/advisories";
 import { AdvisoryStudioListClient } from "@/components/analyst/AdvisoryStudioListClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function AnalystIntelPage() {
+  const session = await getSession();
+  if (session.role !== "analyst") redirect(roleHome(session.role));
   const res = await listAdvisories({ limit: 100 });
 
   return (

@@ -1,6 +1,22 @@
 # Manifest dữ liệu demo synthetic
 
-Toàn bộ ca trong file mới là dữ liệu hư cấu, `source = seed`, `is_synthetic = true`. Chín ca gốc được giữ nguyên.
+Toàn bộ ca là dữ liệu hư cấu, `source = seed`, `is_synthetic = true`; UI tiếp tục gắn nhãn dữ liệu mô phỏng. Bản chốt `seed-polish.v1` ngày 02/12/2026 viết lại lời kể và hồ sơ của **37 ca duy nhất**: 9 ca trong `cases.seed.json`, 28 ca trong `cases.demo.json`. `cases.new.json` giữ bản sao đồng nhất của 7 ca đã ghép vào kho gốc; không nạp hai lần.
+
+Giữ nguyên toàn bộ **id, entities và scenario_family** so với bản trước. Lời kể dùng độ dài, cách viết, kênh và thời điểm khác nhau; tên đơn vị hư cấu, tài khoản/số điện thoại vẫn có tiền tố `DEMO`, domain vẫn là `.example`. Zalo/Facebook/Telegram chỉ mô tả kênh mà người báo kể lại, không giả mạo hoặc tuyên bố tích hợp với các nền tảng đó.
+
+Mỗi trường có giá trị trong `tactic_profile` đều có đoạn trích **nguyên văn** từ `raw_text`, kiểm tra bằng `verify.ts` và `seed-demo.test.ts`. `in_material/high` dành cho nội dung được chép lại; lời nhớ/kể của người báo dùng `reporter_statement/medium`; thiếu thông tin để `null`, `inferred/low`, không tự điền. Hồ sơ được biên tập sẵn cho demo, ghi `model_name = manual-seed`, `prompt_version = seed-polish.v1`, không giả là kết quả của lời gọi AI vừa chạy.
+
+Phân bố kho mới: 16 ca sẵn sàng, 10 đang xử lý, 3 cần xác nhận, 8 đã đóng; trong 8 ca đóng có 4 kết luận lừa đảo dựng sẵn, 3 không phải lừa đảo và 1 chưa đủ căn cứ. Ngày tạo trải từ 18/11 đến 02/12/2026, giờ/phút không đều; ưu tiên nằm trên thang 0–10. Trạng thái là dữ liệu dựng sẵn, không phải lịch sử xử lý đã quan sát trên môi trường thật.
+
+## Cập nhật môi trường đã có seed
+
+```bash
+npm run db:seed -- --refresh-content
+```
+
+Script chỉ cập nhật nội dung, hồ sơ, số tiền/thời điểm giao dịch và evidence của ID có sẵn với `source = seed` **và** `is_synthetic = true`, trong cùng transaction. Giữ nguyên trạng thái, outcome, thời điểm tạo/đóng, owner, entity và quyết định promote của ca hiện có. Ca mới dùng phân bố trong JSON. Ca reporter/sim hoặc ca không synthetic dù trùng ID sẽ không được sửa. Chạy lại không nhân bản evidence.
+
+Không dùng `--reset` để cập nhật nội dung trên DB đang trình diễn: cờ đó xóa ca seed cũ. Không dùng đồng thời `--reset` và `--refresh-content`. Các liên kết/gói đề nghị đã tạo trước khi đổi lời kể được giữ lại; cần chạy lại matching và kiểm tra bằng chứng từ UI trước khi quay demo, không mặc định kết quả cũ đã khớp văn bản mới.
 
 **Ngoại lệ D21 có nhãn:** hai cụm `synthetic pre-confirmed` đã đóng với `confirmed_scam` và `lookup_eligible = true` để trình diễn. Chúng không đi qua thao tác promote; không dùng làm bằng chứng rằng quy trình promote đã chạy.
 
@@ -52,3 +68,15 @@ Toàn bộ ca trong file mới là dữ liệu hư cấu, `source = seed`, `is_s
 4. Mở cụm khớp thủ đoạn `...000210`–`...000212`; cho thấy tài khoản khác nhau và giải thích kết quả matching thực tế nếu đã chạy pipeline. Dùng ca hard negative để nêu giới hạn nếu có liên kết sai.
 
 Kết quả matching và promote phải được kiểm chứng trên DB demo trước khi quay; manifest mô tả dữ liệu và kỳ vọng, không phải kết quả đo.
+
+## Ví dụ xuyên suốt trên trang chủ
+
+- Ca `...210`: lời kể có câu “Họ gọi đây là «đối chiếu 47», dặn giữ máy, không hỏi người nhà rồi chuyển 2.350.000đ vào tài khoản tạm giữ.”, tài khoản `DEMO-ACC-0401`.
+- Ca `...211`: “Tin nhắn Zalo ghi «đối chiếu 47»: giữ cuộc gọi, không trao đổi với người nhà, chuyển khoản tạm giữ để kiểm tra.”, tài khoản `DEMO-ACC-0402`, số tiền 4.780.000đ.
+- Dấu hiệu để đề xuất đối chiếu: cùng tên hư cấu Ban hồ sơ Mây Bắc, cụm “đối chiếu 47” và trình tự giữ cuộc gọi → cô lập khỏi người nhà → chuyển tiền tạm giữ. Tài khoản và số tiền khác nhau là khác biệt cần xem xét. Lời kể tự báo cáo chưa chứng minh cùng thủ phạm; analyst phải tự xem và quyết định, ví dụ trang chủ không phải liên kết đã được xác nhận tự động.
+
+## Kiểm tra nhãn và hồi quy
+
+`pairs.dev.json` và `pairs.holdout.json` tham chiếu `scenario_id`/`variant_type`/`seed` do simulator sinh, không tham chiếu ID hoặc câu chữ của 37 ca này. Không đổi nhãn, trọng số hay ngưỡng để chiều theo lời kể mới. Ghi chú bị lỗi mã hóa trong nhãn được sửa lại tiếng Việt, không đổi ý nghĩa.
+
+Hồi quy luật sau chỉnh sửa vẫn là Precheck **60/60**, URL **45/46**, bảo mật **29/29**; không có sai khác mới. Baseline giữ nguyên 0/1/0. Trường hợp URL U30 là sai khác đã ghi nhận từ baseline v1 về cách parser xử lý dấu gạch chéo ngược; chưa đổi nhãn hay đặc tả trong đợt này. Đây là đối chiếu luật với bộ ca dựng sẵn, không phải độ chính xác ngoài thực tế.

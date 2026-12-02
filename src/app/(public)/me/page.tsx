@@ -1,8 +1,13 @@
+import { getSession } from "@/lib/auth/session";
+import { roleHome } from "@/lib/auth/access";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { DEMO_USER_PROFILE } from "@/lib/user/demo-profile";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 
-export default function UserMePage() {
+export default async function UserMePage() {
+  const session = await getSession();
+  if (session.role !== "user") redirect(roleHome(session.role));
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 md:px-6 md:py-10">
       <header className="rounded-2xl border border-primary-100 bg-primary-50 p-5 md:p-6">

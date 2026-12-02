@@ -5,12 +5,14 @@ import { getAuditEventsPage } from "@/lib/db/queries/audit";
 import { colorTransition, controlFocus, primaryButton } from "@/components/ui/button-styles";
 import {
   AUDIT_ACTOR_LABELS,
+  AUDIT_ACTION_LABELS,
   auditPageHref,
-  formatAuditDetail,
+  auditDetailSummary,
   formatAuditTime,
   parseAuditFilters,
   type AuditSearchParams,
 } from "@/components/analyst/AuditModel";
+import { caseReference } from "@/lib/analyst/labels";
 
 export const dynamic = "force-dynamic";
 const actorColors = {
@@ -28,7 +30,7 @@ export default async function AuditPage({
   searchParams: Promise<AuditSearchParams>;
 }) {
   const session = await getSession();
-  if (session.role !== "analyst") redirect("/analyst/login");
+  if (session.role !== "analyst") redirect("/login");
   const filters = parseAuditFilters(await searchParams);
   let data: Awaited<ReturnType<typeof getAuditEventsPage>> | null = null;
   try {
@@ -44,8 +46,7 @@ export default async function AuditPage({
       </Link>
       <h1 className="text-3xl font-bold text-plum-900">Nhật ký kiểm toán</h1>
       <p className="text-sm text-ink-600">
-        Mới nhất trước · 50 dòng mỗi trang · Giờ Việt Nam. Nội dung người dùng được ẩn; văn bản dài
-        được cắt và ẩn.
+        Mới nhất trước · 50 dòng mỗi trang · Giờ Việt Nam. Chỉ hiển thị thông tin thao tác; nội dung người dùng được ẩn.
       </p>
       <form method="get" className="grid items-end gap-3 rounded-2xl border border-line bg-surface p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
         <label className="min-w-0 text-xs font-semibold text-ink-600">
@@ -65,13 +66,14 @@ export default async function AuditPage({
         </label>
         <label className="min-w-0 text-xs font-semibold text-ink-600">
           Hành động
-          <input
+          <select
             name="action"
             defaultValue={filters.action ?? ""}
-            maxLength={100}
-            placeholder="Ví dụ: create_package"
             className={filterClass}
-          />
+          >
+            <option value="">Tất cả</option>
+            {Object.entries(AUDIT_ACTION_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
         </label>
         <button className={primaryButton}>Lọc</button>
         <Link href="/analyst/audit" className={`${auditLink} justify-self-start md:self-center`}>
@@ -93,7 +95,7 @@ export default async function AuditPage({
                     "Người thực hiện",
                     "Hành động",
                     "Đối tượng",
-                    "Chi tiết (JSON rút gọn)",
+                    "Thông tin thao tác",
                   ].map((label) => (
                     <th key={label} scope="col" className="px-3 py-2">
                       {label}
@@ -116,15 +118,12 @@ export default async function AuditPage({
                         {AUDIT_ACTOR_LABELS[event.actor]}
                       </span>
                     </td>
-                    <td className="min-w-28 break-words px-3 py-2">{event.action.slice(0, 100)}</td>
+                    <td className="min-w-28 break-words px-3 py-2">{AUDIT_ACTION_LABELS[event.action] ?? "Cập nhật hệ thống"}</td>
                     <td className="px-3 py-2 font-mono text-xs">
-                      {event.target_type.slice(0, 60)} · {event.target_id.slice(0, 8)}
-                      {event.target_id.length > 8 ? "…" : ""}
+                      {event.target_type === "case" ? "Hồ sơ" : event.target_type === "package" ? "Gói đề nghị" : "Hoạt động"} · {caseReference(event.target_id)}
                     </td>
                     <td className="min-w-56 px-3 py-2">
-                      <pre className="max-w-sm whitespace-pre-wrap break-words text-xs text-ink-600">
-                        {formatAuditDetail(event.detail)}
-                      </pre>
+                      <p className="max-w-sm break-words text-xs text-ink-600">{auditDetailSummary(event.detail)}</p>
                     </td>
                   </tr>
                 ))}

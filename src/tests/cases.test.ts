@@ -66,6 +66,11 @@ import { cleanupExpiredFiles } from "../../scripts/cleanup-files";
 describe("T2: Case Ingestion & Lifecycle API", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Guards now run before DB reads; unused once-responses must not leak between tests.
+    vi.mocked(getSession).mockReset().mockResolvedValue({ role: "anonymous" });
+    vi.mocked(getCaseById).mockReset().mockResolvedValue(null);
+    vi.mocked(getCaseAccessToken).mockReset().mockResolvedValue(null);
+    vi.mocked(getEntitiesByCaseId).mockReset().mockResolvedValue([]);
   });
 
   describe("POST /api/cases", () => {
@@ -221,6 +226,15 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
   });
 
   describe("GET /api/cases (Analyst list)", () => {
+    it("trả lỗi DB bằng tiếng Việt và không lộ nội dung lỗi driver", async () => {
+      vi.mocked(requireAnalyst).mockResolvedValueOnce({ role: "analyst", userId: "demo" });
+      vi.mocked(getCasesList).mockRejectedValueOnce(new Error("PRIVATE-DB-CONNECTION"));
+      const res = await getCases();
+      expect(res.status).toBe(503);
+      const body = await res.text();
+      expect(body).toContain("Chưa tải được hàng đợi ca");
+      expect(body).not.toContain("PRIVATE-DB");
+    });
     it("trả về 401 khi chưa đăng nhập analyst", async () => {
       const { createErrorResponse } = await import("@/lib/http/errors");
       vi.mocked(requireAnalyst).mockResolvedValueOnce(

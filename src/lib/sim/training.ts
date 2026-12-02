@@ -6,6 +6,7 @@ import {
   TRAINING_SCENARIO_VERSION,
   type TrainingChoice,
   type TrainingResponse,
+  type TrainingReveal,
 } from "./training-schema";
 import { scoreTraining, TRAINING_STEPS } from "./training-scenario";
 import { signTrainingSession } from "./training-session";
@@ -24,7 +25,7 @@ const FeedbackSchema = z.object({
     ),
 }).strict();
 
-export async function trainingTurn(choices: TrainingChoice[]): Promise<TrainingResponse> {
+export async function trainingTurn(choices: TrainingChoice[], assignmentId: string, analystId: string): Promise<TrainingResponse> {
   scoreTraining(choices); // Kiểm tra đúng thứ tự; không tin lựa chọn client gửi lên.
   if (choices.length >= TRAINING_MAX_TURNS) return finishTraining(choices);
   const step = TRAINING_STEPS[choices.length];
@@ -34,7 +35,7 @@ export async function trainingTurn(choices: TrainingChoice[]): Promise<TrainingR
   );
   return {
     finished: false,
-    token: await signTrainingSession(choices),
+    token: await signTrainingSession(choices, assignmentId, analystId),
     turn: choices.length + 1,
     max_turns: TRAINING_MAX_TURNS,
     sender: step.sender,
@@ -43,7 +44,7 @@ export async function trainingTurn(choices: TrainingChoice[]): Promise<TrainingR
   };
 }
 
-export async function finishTraining(choices: TrainingChoice[]): Promise<TrainingResponse> {
+export async function finishTraining(choices: TrainingChoice[]): Promise<TrainingReveal> {
   const result = scoreTraining(choices);
   const response = await generateStructured({
     schema: FeedbackSchema,

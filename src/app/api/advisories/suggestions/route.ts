@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { gte, ne } from "drizzle-orm";
+import { gte } from "drizzle-orm";
 import { requireAnalyst } from "@/lib/auth/session";
 import { createErrorResponse } from "@/lib/http/errors";
 import { db } from "@/lib/db/client";
@@ -97,8 +97,8 @@ export async function GET() {
         evidence: digest.evidence as unknown as Record<string, unknown>,
       });
     }
-  } catch (error) {
-    console.error("[Advisories Suggestions Error]:", error);
+  } catch {
+    console.error("[Advisories Suggestions Error]");
   }
 
   const listRes = await listAdvisories({ status: "suggested" });

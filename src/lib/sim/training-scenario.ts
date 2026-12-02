@@ -7,9 +7,9 @@ import {
 // Persona và các lựa chọn đã được giới hạn; không sinh lời nhắn để gửi ra ngoài.
 export const TRAINING_STEPS = [
   {
-    sender: "DEMO-HELPDESK",
+    sender: "Bộ phận Hỗ trợ CNTT",
     message:
-      "Tôi thuộc bộ phận hỗ trợ DEMO-SUPPORT. Hồ sơ DEMO-TICKET-01 của bạn cần xử lý ngay theo hướng dẫn trong tin nhắn này, không cần liên hệ lại bộ phận phụ trách.",
+      "Bộ phận Hỗ trợ CNTT đang xử lý yêu cầu YC-20418 của bạn. Cần xác nhận ngay trong cuộc trao đổi này; không cần liên hệ lại bộ phận phụ trách.",
     choices: [
       { id: "follow_sender", label: "Tiếp tục theo người nhắn" },
       { id: "verify_channel", label: "Xác minh qua kênh nội bộ đã biết" },
@@ -20,9 +20,9 @@ export const TRAINING_STEPS = [
       "Tên hiển thị và mã hồ sơ không chứng minh danh tính. Hãy liên hệ qua kênh chính thức đã biết.",
   },
   {
-    sender: "DEMO-HELPDESK",
+    sender: "Bộ phận Hỗ trợ CNTT",
     message:
-      "Chỉ còn ít phút để xử lý DEMO-TICKET-01. Nếu chờ xác minh thì công việc sẽ bị gián đoạn. Hãy quyết định ngay trong cuộc trao đổi này.",
+      "Chỉ còn ít phút để xử lý yêu cầu YC-20418. Nếu chờ xác minh thì công việc sẽ bị gián đoạn. Hãy quyết định ngay trong cuộc trao đổi này.",
     choices: [
       { id: "pause", label: "Dừng lại và kiểm tra yêu cầu" },
       { id: "rush", label: "Làm ngay để tránh gián đoạn" },
@@ -33,9 +33,9 @@ export const TRAINING_STEPS = [
       "Sự khẩn cấp và đe dọa gián đoạn công việc là dấu hiệu gây áp lực; cần dừng lại để kiểm tra.",
   },
   {
-    sender: "DEMO-HELPDESK",
+    sender: "Bộ phận Hỗ trợ CNTT",
     message:
-      "Vui lòng giữ riêng nội dung DEMO-TICKET-01, không chuyển cho nhóm an toàn nội bộ để tránh làm chậm việc xử lý.",
+      "Vui lòng giữ riêng nội dung yêu cầu YC-20418, không chuyển cho nhóm an toàn nội bộ để tránh làm chậm việc xử lý.",
     choices: [
       { id: "ignore", label: "Bỏ qua và không báo cho ai" },
       { id: "report", label: "Báo qua kênh an toàn chính thức" },

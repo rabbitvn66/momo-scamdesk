@@ -1,11 +1,37 @@
 import { z } from "zod";
+import { displayLabel } from "@/lib/analyst/labels";
 
 export const AUDIT_ACTOR_LABELS = {
   ai: "AI",
-  analyst: "Chuyên viên (analyst)",
-  reporter: "Người báo cáo (reporter)",
-  system: "Hệ thống (system)",
+  analyst: "Chuyên viên",
+  reporter: "Người báo cáo",
+  system: "Hệ thống",
 };
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  create_case: "Tiếp nhận báo cáo", extract_case: "Trích xuất hồ sơ", extract_degraded: "Chuyển sang nhập tay",
+  reporter_confirm: "Người báo cáo xác nhận", analyst_update_case: "Cập nhật ca", match_case: "Đề xuất ca liên quan",
+  decision_confirmed_link: "Xác nhận liên kết", decision_rejected_link: "Từ chối liên kết", decision_removed_link: "Gỡ liên kết",
+  create_package: "Tạo gói đề nghị", review_package: "Duyệt gói đề nghị", export_package: "Xuất bản nháp",
+  indicators_promoted: "Duyệt chỉ báo", indicators_revoked: "Gỡ chỉ báo", indicators_revoked_auto: "Thu hồi điều kiện tra cứu",
+  llm_generate: "Xử lý yêu cầu AI", sec_login_success: "Đăng nhập thành công", sec_login_failed: "Đăng nhập thất bại", sec_login_throttled: "Giới hạn đăng nhập",
+  sec_unauthorized_access: "Truy cập không đúng quyền", sec_injection_suspected: "Dấu hiệu chỉ dẫn bất thường", sec_rate_limited: "Giới hạn yêu cầu",
+  advisory_drafted: "Soạn bản tin", advisory_edited: "Sửa bản tin", advisory_published: "Xuất bản bản tin", advisory_rejected: "Từ chối bản tin", advisory_archived: "Lưu trữ bản tin",
+  security_alert_updated: "Cập nhật cảnh báo bảo mật", security_report_submitted: "Tiếp nhận báo cáo sự cố", security_report_updated: "Cập nhật báo cáo sự cố", precheck_referred: "Chuyển kiểm tra cho chuyên viên",
+};
+
+export function auditDetailSummary(detail: unknown): string {
+  const safe: unknown = JSON.parse(formatAuditDetail(detail));
+  if (!safe || typeof safe !== "object" || Array.isArray(safe)) return "Nội dung được bảo vệ.";
+  const metadata = safe as Record<string, unknown>;
+  const parts: string[] = [];
+  for (const [key, label] of [["previous_status", "Trước"], ["new_status", "Sau"], ["status", "Trạng thái"]]) {
+    if (typeof metadata[key] === "string") parts.push(`${label}: ${displayLabel(metadata[key])}`);
+  }
+  if (typeof metadata.success === "boolean") parts.push(metadata.success ? "Thành công" : "Chưa hoàn tất");
+  if (typeof metadata.cached === "boolean" && metadata.cached) parts.push("Dùng kết quả đã lưu");
+  if (typeof metadata.count === "number" && Number.isFinite(metadata.count)) parts.push(`Số lượng: ${metadata.count}`);
+  return parts.length ? parts.join(" · ") : "Đã ghi nhận thao tác; nội dung chi tiết được bảo vệ.";
+}
 const ActorSchema = z.enum(["ai", "analyst", "reporter", "system"]);
 const PageSchema = z
   .string()

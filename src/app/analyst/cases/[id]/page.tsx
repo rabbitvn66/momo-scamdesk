@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { displayLabel, displayProfileValue, displayReason, caseReference } from "@/lib/analyst/labels";
 import { useParams } from "next/navigation";
 import { mapApiErrorToMessage } from "@/lib/client/api";
 import { TacticProfileSchema, type TacticProfile } from "@/lib/ai/schemas/tactic-profile";
@@ -27,7 +28,6 @@ type CaseLink = {
   field_results: FieldResult[]; counter_evidence: string[];
   config_version: string; prompt_version: string | null; decision_reason: string | null;
 };
-const statusLabels: Record<string, string> = { processing: "Đang xử lý", needs_confirmation: "Chờ xác nhận", ready: "Sẵn sàng", in_progress: "Đang điều tra", closed: "Đã đóng", degraded: "Cần nhập tay" };
 const provenanceLabels: Record<string, string> = { in_material: "Trong tài liệu", reporter_statement: "Lời người báo cáo", inferred: "AI suy luận" };
 const fieldLabels: Record<string, string> = { attack_vector: "Kênh tiếp cận", impersonated_role: "Vai giả mạo", impersonated_organization: "Tổ chức giả mạo", requested_action: "Hành động yêu cầu", requested_tool: "Công cụ yêu cầu", payment_channel: "Kênh thanh toán", scenario_steps: "Các bước thủ đoạn", url_pattern: "Mẫu URL", distinctive_markers: "Dấu hiệu riêng" };
 const linkLabels: Record<string, string> = { suspected_link: "Nghi liên quan", confirmed_link: "Đã xác nhận", rejected_link: "Đã từ chối" };
@@ -41,7 +41,7 @@ const cardClass = "min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-
 const titleClass = "text-lg font-bold text-plum-900";
 const inputClass = `mt-1 block min-h-12 w-full min-w-0 rounded-xl border border-line bg-surface px-3 text-sm placeholder:text-ink-600 ${colorTransition} ${controlFocus}`;
 const linkClass = `rounded-sm font-semibold text-primary underline underline-offset-2 hover:text-primary-700 ${colorTransition} ${controlFocus}`;
-function show(value: string | string[] | null) { return Array.isArray(value) ? value.join(" · ") || "Chưa rõ" : value?.replaceAll("_", " ") || "Chưa rõ"; }
+const show = displayProfileValue;
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, { cache: "no-store", ...init });
   const data = await response.json().catch(() => null);
@@ -95,7 +95,7 @@ export default function CaseDetailPage() {
     try {
       await api(`/api/cases/${id}/links`, { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ linkId: link.id, decision, reason: why }) });
-      await load(); setNotice("Đã ghi quyết định liên kết và audit event.");
+      await load(); setNotice("Đã lưu quyết định liên kết vào nhật ký.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Không lưu được quyết định."); }
     finally { setBusy(false); }
   }
@@ -116,11 +116,10 @@ export default function CaseDetailPage() {
             <div className="flex flex-wrap justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-primary">Hồ sơ ca {item.is_synthetic && "· Dữ liệu mô phỏng"}</p>
-                <h1 className="mt-1 font-mono text-3xl font-bold text-plum-900">#{id.slice(0, 8)}</h1>
-                <p className="mt-1 break-all font-mono text-xs text-ink-600">ID: {id}</p>
+                <h1 className="mt-1 font-mono text-3xl font-bold text-plum-900">{caseReference(id)}</h1>
               </div>
               <div className="space-y-1 text-sm text-ink-600">
-                <p className="inline-flex min-h-6 items-center rounded-full bg-primary-100 px-2 text-xs font-semibold text-plum-900">{statusLabels[item.status] || item.status}</p>
+                <p className="inline-flex min-h-6 items-center rounded-full bg-primary-100 px-2 text-xs font-semibold text-plum-900">{displayLabel(item.status)}</p>
                 <p className="tabular-nums">Ưu tiên: {item.urgency_score?.toFixed(1) ?? "Chưa có"}</p>
                 <p>{new Date(item.created_at).toLocaleString("vi-VN")}</p>
               </div>
@@ -133,7 +132,7 @@ export default function CaseDetailPage() {
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className="min-w-0 space-y-5">
               <section className={cardClass}>
-                <h2 className={titleClass}>Tactic Profile</h2>
+                <h2 className={titleClass}>Hồ sơ thủ đoạn</h2>
                 <p className="mb-4 text-sm text-ink-600">Thông tin do AI trích xuất; kiểm tra nguồn trước khi kết luận.</p>
                 {!profile ? (
                   <p className="text-sm text-ink-600">Chưa có hồ sơ thủ đoạn hợp lệ.</p>
@@ -145,7 +144,7 @@ export default function CaseDetailPage() {
                         <div key={key} className="break-words py-3">
                           <dt className="text-xs font-semibold text-ink-600">{label}</dt>
                           <dd className="mt-1 font-medium">{show(field.value)}</dd>
-                          <dd className="mt-1 text-xs text-ink-600">{provenanceLabels[field.provenance] || field.provenance} · Mức tin cậy: {field.level}</dd>
+                          <dd className="mt-1 text-xs text-ink-600">{provenanceLabels[field.provenance] || field.provenance} · Mức tin cậy: {displayLabel(field.level)}</dd>
                           {field.evidence.map((ev, index) => <dd key={index}><blockquote className="mt-2 border-l-2 border-line pl-3 text-sm text-ink-600">“{ev.excerpt}”</blockquote></dd>)}
                         </div>
                       );
@@ -160,7 +159,7 @@ export default function CaseDetailPage() {
                   <ul className="mt-2 space-y-2 text-sm">
                     {item.entities.map((entity) => (
                       <li key={entity.id} className="break-words rounded-xl border border-line p-3">
-                        {entity.type}: <MaskedValue value={entity.value_masked} masked={entity.value_masked} /> · {entity.confirmed_by ? `Đã xác nhận bởi ${entity.confirmed_by}` : entity.needs_confirmation ? "Cần xác nhận" : "Chưa xác nhận"}
+                        {displayLabel(entity.type)}: <MaskedValue value={entity.value_masked} masked={entity.value_masked} /> · {entity.confirmed_by ? `Đã xác nhận bởi ${displayLabel(entity.confirmed_by)}` : entity.needs_confirmation ? "Cần xác nhận" : "Chưa xác nhận"}
                       </li>
                     ))}
                   </ul>
@@ -170,9 +169,9 @@ export default function CaseDetailPage() {
                   <ul className="mt-2 space-y-3">
                     {item.evidence_refs.map((ev) => (
                       <li key={ev.id} className="break-words border-l-2 border-line pl-3 text-sm">
-                        <p className="font-medium">{fieldLabels[ev.field_path] || ev.field_path}</p>
+                        <p className="font-medium">{displayLabel(ev.field_path)}</p>
                         <p>“{ev.excerpt || "Không có đoạn trích"}”</p>
-                        <p className="text-xs text-ink-600">{provenanceLabels[ev.provenance] || ev.provenance} · {ev.source} · {ev.level} · {ev.verified_verbatim ? "Đã kiểm tra nguyên văn" : "Chưa kiểm tra nguyên văn"}</p>
+                        <p className="text-xs text-ink-600">{provenanceLabels[ev.provenance] || ev.provenance} · {displayLabel(ev.source)} · {displayLabel(ev.level)} · {ev.verified_verbatim ? "Đã kiểm tra nguyên văn" : "Chưa kiểm tra nguyên văn"}</p>
                       </li>
                     ))}
                   </ul>
@@ -180,7 +179,7 @@ export default function CaseDetailPage() {
               </section>
               <section className={cardClass}>
                 <h2 className={titleClass}>Ca có thể liên quan</h2>
-                <p className="mb-4 text-sm text-ink-600">Điểm chiến thuật do code tính. Định danh trùng được hiển thị riêng.</p>
+                <p className="mb-4 text-sm text-ink-600">Điểm tương đồng được tính theo quy tắc. Định danh trùng được hiển thị riêng.</p>
                 {links.length === 0 ? (
                   <p className="text-sm text-ink-600">Chưa có ứng viên liên kết hoặc các liên kết trước đó đã được gỡ.</p>
                 ) : (
@@ -188,7 +187,7 @@ export default function CaseDetailPage() {
                     {links.map((link) => (
                       <article key={link.id} className="min-w-0 space-y-4 rounded-xl border border-line p-3 sm:p-4">
                         <div className="flex flex-wrap items-start justify-between gap-2">
-                          <Link href={`/analyst/cases/${link.other_case_id}`} className={linkClass}>Ca #{link.other_case_id.slice(0, 8)}</Link>
+                          <Link href={`/analyst/cases/${link.other_case_id}`} className={linkClass}>{caseReference(link.other_case_id)}</Link>
                           <p className="rounded-full bg-primary-100 px-2 py-1 text-xs font-semibold text-plum-900">{linkLabels[link.status] || link.status}</p>
                         </div>
                         {link.shared_indicators.length > 0 && (
@@ -196,7 +195,7 @@ export default function CaseDetailPage() {
                             <h3 className="text-sm font-semibold text-plum-900">Trùng định danh</h3>
                             <p className="mb-2 text-xs text-ink-600">Không tính vào điểm thủ đoạn.</p>
                             <ul className="flex flex-wrap gap-2">
-                              {link.shared_indicators.map((ind, index) => <li key={index} className="max-w-full rounded-lg border border-line bg-surface px-2 py-1 text-xs">{ind.type} <MaskedValue value={ind.masked} masked={ind.masked} /></li>)}
+                              {link.shared_indicators.map((ind, index) => <li key={index} className="max-w-full rounded-lg border border-line bg-surface px-2 py-1 text-xs">{displayLabel(ind.type)} <MaskedValue value={ind.masked} masked={ind.masked} /></li>)}
                             </ul>
                           </div>
                         )}
@@ -209,12 +208,12 @@ export default function CaseDetailPage() {
                             {(link.field_results || []).map((field, index) => (
                               <div key={index} className="min-w-0 break-words rounded-xl border border-line bg-surface p-3 text-sm">
                                 <div className="mb-1 flex flex-wrap items-center gap-2">
-                                  <p className="font-semibold">{fieldLabels[field.field] || field.field}</p>
+                                  <p className="font-semibold">{displayLabel(field.field)}</p>
                                   <span className={`inline-flex min-h-6 items-center rounded-full border border-line px-2 text-xs font-semibold ${resultColors[field.status] ?? "bg-bg text-ink-600"}`}>
                                     {resultLabels[field.status] || field.status}
                                   </span>
                                 </div>
-                                <p>{field.reason}</p>
+                                <p>{displayReason(field.reason)}</p>
                                 <div className="mt-1 grid gap-2 text-ink-600 sm:grid-cols-2">
                                   {field.evidence_a && <p className="rounded-lg bg-bg p-2">Ca A: “{field.evidence_a}”</p>}
                                   {field.evidence_b && <p className="rounded-lg bg-bg p-2">Ca B: “{field.evidence_b}”</p>}
@@ -229,11 +228,10 @@ export default function CaseDetailPage() {
                               Vì sao có thể KHÔNG liên quan
                             </summary>
                             <ul className="mt-2 list-disc space-y-1 pl-5">
-                              {link.counter_evidence.map((value, index) => <li key={index}>{value}</li>)}
+                              {link.counter_evidence.map((value, index) => <li key={index}>{displayReason(value)}</li>)}
                             </ul>
                           </details>
                         )}
-                        <p className="break-words text-xs text-ink-600">Cấu hình {link.config_version} · Prompt {link.prompt_version || "không có"}</p>
                         {link.decision_reason && <p className="break-words text-sm">Lý do quyết định trước: {link.decision_reason}</p>}
                         {(link.status === "suspected_link" || link.status === "confirmed_link") && (
                           <LinkDecisionDialog
@@ -277,6 +275,7 @@ export default function CaseDetailPage() {
                 caseId={id}
                 caseOutcome={item.outcome}
                 isSynthetic={item.is_synthetic}
+                onChanged={load}
                 entities={item.entities.map((e) => ({
                   id: e.id,
                   type: e.type,

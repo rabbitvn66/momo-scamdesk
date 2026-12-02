@@ -35,7 +35,7 @@ export async function runMatchingAfterConfirm(caseId: string): Promise<void> {
         transaction_time: caseRow.transaction_time,
       });
     }
-  } catch (error) {
-    console.error(`[Matching Hook Error] Thất bại khi chạy matching cho ca ${caseId}:`, error);
+  } catch {
+    console.error("[Matching Hook Error]");
   }
 }

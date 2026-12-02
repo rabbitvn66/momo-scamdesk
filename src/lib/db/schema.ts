@@ -533,3 +533,26 @@ export const advisories = pgTable(
     ),
   ]
 ).enableRLS();
+
+export const DRILL_STATUSES = ["pending", "in_progress", "completed", "cancelled"] as const;
+
+// Ngoại lệ chốt bài 02/12: chỉ admin tạo đợt, analyst nhận việc trong ứng dụng.
+export const drillAssignments = pgTable(
+  "drill_assignments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scenario_version: text("scenario_version").notNull(),
+    status: text("status", { enum: DRILL_STATUSES }).notNull().default("pending"),
+    created_by: text("created_by").notNull(),
+    created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    started_at: timestamp("started_at", { withTimezone: true }),
+    completed_at: timestamp("completed_at", { withTimezone: true }),
+    result: jsonb("result"),
+    is_synthetic: boolean("is_synthetic").notNull().default(true),
+  },
+  (table) => [
+    check("drill_assignments_status_check", buildCheckConstraint(table.status, DRILL_STATUSES)),
+    check("drill_assignments_synthetic_check", sql`${table.is_synthetic} = true`),
+    index("drill_assignments_status_created_idx").on(table.status, table.created_at),
+  ]
+).enableRLS();

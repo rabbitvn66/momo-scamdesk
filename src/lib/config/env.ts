@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * @file env.ts
- * @description Xác thực 8 biến môi trường theo hợp đồng dự án đã chốt.
+ * @description Xác thực cấu hình server, gồm ba vai trò đăng nhập dùng thử.
  * 
  * BẮT BUỘC: Khởi tạo LƯỜI qua hàm getEnv() (không throw và không đọc/validate env ở top-level module),
  * đảm bảo `npm run build` có thể chạy trơn tru ngay cả khi không có file .env.local.
@@ -15,6 +15,10 @@ const envSchema = z.object({
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET phải có độ dài tối thiểu 32 ký tự"),
   ANALYST_DEMO_EMAIL: z.string().min(1, "Thiếu ANALYST_DEMO_EMAIL"),
   ANALYST_DEMO_PASSWORD: z.string().min(8, "ANALYST_DEMO_PASSWORD tối thiểu 8 ký tự"),
+  USER_DEMO_EMAIL: z.string().email("USER_DEMO_EMAIL phải là email hợp lệ").optional(),
+  USER_DEMO_PASSWORD: z.string().min(8, "USER_DEMO_PASSWORD tối thiểu 8 ký tự").optional(),
+  ADMIN_DEMO_EMAIL: z.string().email("ADMIN_DEMO_EMAIL phải là email hợp lệ").optional(),
+  ADMIN_DEMO_PASSWORD: z.string().min(8, "ADMIN_DEMO_PASSWORD tối thiểu 8 ký tự").optional(),
   RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(20),
   MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(2097152),
 });
@@ -37,8 +41,24 @@ export function getSessionSecret(source: Record<string, string | undefined> = pr
 
 const authEnvSchema = z.object({
   SESSION_SECRET: sessionSecretSchema,
-  ANALYST_DEMO_EMAIL: z.string().min(1, "Thiếu ANALYST_DEMO_EMAIL"),
-  ANALYST_DEMO_PASSWORD: z.string().min(8, "ANALYST_DEMO_PASSWORD tối thiểu 8 ký tự"),
+  USER_DEMO_EMAIL: z.string().email().optional(),
+  USER_DEMO_PASSWORD: z.string().min(8).optional(),
+  ANALYST_DEMO_EMAIL: z.string().email().optional(),
+  ANALYST_DEMO_PASSWORD: z.string().min(8).optional(),
+  ADMIN_DEMO_EMAIL: z.string().email().optional(),
+  ADMIN_DEMO_PASSWORD: z.string().min(8).optional(),
+}).superRefine((config, ctx) => {
+  const emails: string[] = [];
+  for (const prefix of ["USER", "ANALYST", "ADMIN"] as const) {
+    const email = config[`${prefix}_DEMO_EMAIL`];
+    const password = config[`${prefix}_DEMO_PASSWORD`];
+    if (Boolean(email) !== Boolean(password)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [`${prefix}_DEMO_EMAIL`], message: "Cần cấu hình đầy đủ cặp email và mật khẩu" });
+    }
+    if (email) emails.push(email.trim().toLowerCase());
+  }
+  if (emails.length === 0) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Chưa cấu hình tài khoản đăng nhập" });
+  if (new Set(emails).size !== emails.length) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Các vai trò phải dùng email khác nhau" });
 });
 
 export type AuthEnv = z.infer<typeof authEnvSchema>;

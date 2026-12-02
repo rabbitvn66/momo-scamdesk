@@ -3,24 +3,21 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  sanitizeRedirectPath,
-  USER_REDIRECT_PREFIXES,
-} from "@/lib/auth/redirect";
+import { z } from "zod";
+import { redirectForRole } from "@/lib/auth/redirect";
+import { useResultFocus } from "@/lib/client/use-result-focus";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 
-function UserLoginForm() {
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const fromUrl = sanitizeRedirectPath(searchParams.get("from"), {
-    allowedPrefixes: USER_REDIRECT_PREFIXES,
-    defaultPath: "/me",
-  });
+  const fromUrl = searchParams.get("from");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const focusResult = useResultFocus(error);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -28,25 +25,25 @@ function UserLoginForm() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/user/login", {
+      const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, ...(fromUrl && fromUrl.length <= 200 ? { from: fromUrl } : {}) }),
       });
 
-      const data = await res.json();
+      const data: unknown = await res.json();
       if (!res.ok) {
-        setError(data?.error?.message ?? "Đăng nhập thất bại. Vui lòng thử lại.");
+        const errorResult = z.object({ error: z.object({ message: z.string() }) }).safeParse(data);
+        setError(errorResult.success ? errorResult.data.error.message : "Đăng nhập thất bại. Vui lòng thử lại.");
         setLoading(false);
         return;
       }
-
-      router.push(
-        sanitizeRedirectPath(fromUrl, {
-          allowedPrefixes: USER_REDIRECT_PREFIXES,
-          defaultPath: "/me",
-        })
-      );
+      const result = z.object({
+        role: z.enum(["user", "analyst", "admin"]),
+        redirectTo: z.string(),
+      }).safeParse(data);
+      if (!result.success) throw new Error("invalid_response");
+      router.push(redirectForRole(result.data.role, result.data.redirectTo));
       router.refresh();
     } catch {
       setError("Lỗi kết nối máy chủ. Vui lòng thử lại.");
@@ -57,21 +54,22 @@ function UserLoginForm() {
   return (
     <div className="w-full max-w-[400px] rounded-2xl border border-line bg-surface p-6 shadow-sm md:p-8">
       <div className="mb-5 text-center">
-        <h1 className="text-2xl font-bold leading-8 text-plum-900">Đăng nhập người dùng</h1>
+        <h1 className="text-2xl font-bold leading-8 text-plum-900">Đăng nhập</h1>
         <p className="mt-1 text-sm text-ink-600">
-          Tài khoản demo cố định dùng để trải nghiệm hồ sơ mô phỏng
+          Dùng tài khoản được cấp để vào không gian của bạn.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <label className="block">
-          <span className="mb-1.5 block text-[13px] font-semibold">Email (Demo)</span>
+          <span className="mb-1.5 block text-[13px] font-semibold">Email</span>
           <input
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="user@demo.example"
+            placeholder="ten@scamdesk.example"
+            autoComplete="username"
             disabled={loading}
             className="block h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm focus:border-primary focus:outline-none"
           />
@@ -81,6 +79,7 @@ function UserLoginForm() {
           <span className="mb-1.5 block text-[13px] font-semibold">Mật khẩu</span>
           <input
             type="password"
+            autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -90,7 +89,7 @@ function UserLoginForm() {
         </label>
 
         {error && (
-          <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+          <div ref={focusResult} tabIndex={-1} role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
             {error}
           </div>
         )}
@@ -107,11 +106,11 @@ function UserLoginForm() {
   );
 }
 
-export default function UserLoginPage() {
+export default function LoginPage() {
   return (
     <div className="flex min-h-[70vh] items-center justify-center px-4 py-10">
       <Suspense fallback={<div className="text-sm text-ink-600">Đang tải...</div>}>
-        <UserLoginForm />
+        <LoginForm />
       </Suspense>
     </div>
   );

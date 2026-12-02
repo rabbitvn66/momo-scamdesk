@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AdvisoryRow } from "@/lib/db/queries/advisories";
+import { displayLabel } from "@/lib/analyst/labels";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 
 const TABS = [
@@ -29,7 +30,7 @@ export function AdvisoryStudioListClient({
   if (!dbReady) {
     return (
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-950">
-        Bảng <code>advisories</code> chưa sẵn sàng. Vui lòng chạy migration DB trước.
+        Chưa tải được bản tin. Vui lòng thử lại sau.
       </div>
     );
   }
@@ -86,7 +87,7 @@ export function AdvisoryStudioListClient({
         </button>
       </div>
 
-      <div className="rounded-2xl border border-line bg-surface overflow-hidden">
+      <div className="rounded-2xl border border-line bg-surface overflow-x-auto">
         {filtered.length === 0 ? (
           <p className="p-6 text-sm text-ink-600">Không có mục nào trong tab này.</p>
         ) : (
@@ -104,9 +105,9 @@ export function AdvisoryStudioListClient({
               {filtered.map((item) => (
                 <tr key={item.id} className="hover:bg-primary-50">
                   <td className="px-3 py-2.5 font-medium text-ink-900">{item.title}</td>
-                  <td className="px-3 py-2.5 text-xs">{item.category}</td>
-                  <td className="px-3 py-2.5 text-xs text-ink-600">{item.origin}</td>
-                  <td className="px-3 py-2.5 text-xs">{item.status}</td>
+                  <td className="px-3 py-2.5 text-xs">{displayLabel(item.category)}</td>
+                  <td className="px-3 py-2.5 text-xs text-ink-600">{displayLabel(item.origin)}</td>
+                  <td className="px-3 py-2.5 text-xs">{displayLabel(item.status)}</td>
                   <td className="px-3 py-2.5">
                     <Link
                       href={`/analyst/intel/${item.id}`}

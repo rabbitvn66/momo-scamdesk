@@ -33,7 +33,7 @@ test("@mock lookup handles Retry-After, broken JSON and network loss", async ({ 
 });
 
 test("lookup backend thật (opt-in)", async ({ request }) => {
-  test.skip(process.env.E2E_WITH_DB !== "1", "Bật E2E_WITH_DB=1 để chạy với DB thật.");
+  test.skip(!process.env.BASE_URL && process.env.E2E_WITH_DB !== "1", "Đặt BASE_URL cho Preview hoặc E2E_WITH_DB=1 để chạy với DB local thật.");
   const response = await request.post("/api/lookup", { data: { type: "account", identifier: "DEMO-ACC-046-UNKNOWN" } });
   expect(response.status()).toBe(200);
   const body = await response.json();

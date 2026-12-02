@@ -1,5 +1,7 @@
 "use client";
 
+import { displayLabel, caseReference } from "@/lib/analyst/labels";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
@@ -138,7 +140,7 @@ export function SecurityReportsClient({
       )}
 
       <div className="grid gap-5 lg:grid-cols-5">
-        <div className="lg:col-span-3 rounded-2xl border border-line bg-surface overflow-hidden">
+        <div className="lg:col-span-3 rounded-2xl border border-line bg-surface overflow-x-auto">
           {filtered.length === 0 ? (
             <p className="p-6 text-sm text-ink-600">Chưa có báo cáo sự cố nào.</p>
           ) : (
@@ -167,8 +169,8 @@ export function SecurityReportsClient({
                     <td className="px-3 py-2.5">
                       {CATEGORY_LABELS[item.category] ?? item.category}
                     </td>
-                    <td className="px-3 py-2.5 text-xs text-ink-600">{item.area}</td>
-                    <td className="px-3 py-2.5 text-xs">{item.reporter_severity}</td>
+                    <td className="px-3 py-2.5 text-xs text-ink-600">{displayLabel(item.area)}</td>
+                    <td className="px-3 py-2.5 text-xs">{displayLabel(item.reporter_severity)}</td>
                     <td className="px-3 py-2.5 font-mono text-xs text-ink-600">
                       {item.subject_key}
                     </td>
@@ -186,10 +188,10 @@ export function SecurityReportsClient({
             <>
               <div className="border-b border-line pb-3">
                 <h2 className="text-base font-bold text-plum-900">
-                  {CATEGORY_LABELS[selected.category] ?? selected.category} ({selected.area})
+                  {CATEGORY_LABELS[selected.category] ?? selected.category} ({displayLabel(selected.area)})
                 </h2>
                 <p className="mt-1 text-xs text-ink-600">
-                  Mã: <code>{selected.id.slice(0, 8)}</code> • Đối tượng:{" "}
+                  Mã: <code>{caseReference(selected.id)}</code> • Đối tượng:{" "}
                   <code>{selected.subject_key}</code>
                 </p>
               </div>
@@ -221,6 +223,7 @@ export function SecurityReportsClient({
                       type="text"
                       value={closeNote}
                       onChange={(e) => setCloseNote(e.target.value)}
+                      aria-label="Ghi chú đóng báo cáo"
                       placeholder="Ghi chú đóng báo cáo (tối thiểu 10 ký tự)"
                       className="w-full rounded-lg border border-line bg-bg px-3 py-2 text-xs"
                     />

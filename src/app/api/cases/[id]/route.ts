@@ -64,12 +64,6 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const caseRow = await getCaseById(id);
-
-  if (!caseRow) {
-    return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
-  }
-
   // 1. Kiểm tra session analyst
   const session = await getSession();
   const isAnalyst = session.role === "analyst";
@@ -78,6 +72,7 @@ export async function GET(
   let isAuthorizedReporter = false;
   if (!isAnalyst) {
     const tokenHeader = req.headers.get("x-case-token");
+    if (!tokenHeader) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
     const storedHash = await getCaseAccessToken(id);
     isAuthorizedReporter = verifyReporterToken(tokenHeader, storedHash);
   }
@@ -94,6 +89,8 @@ export async function GET(
   }
 
   // 4. Phản hồi cho Analyst: trả đầy đủ chi tiết ca
+  const caseRow = await getCaseById(id);
+  if (!caseRow) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
   const entitiesList = await getEntitiesByCaseId(id);
   const evidenceList = await getEvidenceByCaseId(id);
   const linkedCount = await getLinkedCount(id);
@@ -108,32 +105,80 @@ export async function GET(
   });
 }
 
+const PATCH_MAX_BODY_BYTES = 64 * 1024;
+const MAX_CONFIRM_ENTITIES = 20;
+const patchTooLarge = () => createErrorResponse("too_large", "Dữ liệu cập nhật vượt quá giới hạn 64 KB.");
+
+/** Chặn theo byte trước JSON/Zod, kể cả khi client không gửi Content-Length. */
+async function readPatchBody(req: NextRequest): Promise<unknown> {
+  const declaredLength = req.headers.get("content-length");
+  if (declaredLength !== null && Number(declaredLength) > PATCH_MAX_BODY_BYTES) {
+    await req.body?.cancel().catch(() => {});
+    return patchTooLarge();
+  }
+  if (!req.body) return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ");
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let byteLength = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      byteLength += value.byteLength;
+      if (byteLength > PATCH_MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        return patchTooLarge();
+      }
+      chunks.push(value);
+    }
+    return JSON.parse(Buffer.concat(chunks, byteLength).toString("utf8")) as unknown;
+  } catch {
+    return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ");
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+const EntityValueSchema = z.string().trim()
+  .min(1, "Giá trị định danh không được để trống")
+  .max(2048, "Giá trị định danh tối đa 2048 ký tự");
+const TimestampSchema = z.string().max(64, "Thời gian không hợp lệ")
+  .datetime({ offset: true, local: true, message: "Thời gian phải là ngày giờ hợp lệ" })
+  .refine((value) => Number.isFinite(Date.parse(value)), "Thời gian phải là ngày giờ hợp lệ");
+const DueAtSchema = z.union([
+  z.string().date("Hạn xử lý phải là ngày hợp lệ"),
+  TimestampSchema,
+], { errorMap: () => ({ message: "Hạn xử lý phải là ngày hoặc ngày giờ hợp lệ" }) });
+
 const ExistingEntityConfirmSchema = z.object({
   id: z.string().uuid(),
-  value: z.string().min(1, "Giá trị định danh không được để trống"),
+  value: EntityValueSchema,
 });
 
 const NewEntityManualSchema = z.object({
   type: z.enum(ENTITY_TYPES),
-  value: z.string().min(1, "Giá trị định danh không được để trống"),
-  bank: z.string().nullable().optional(),
+  value: EntityValueSchema,
+  bank: z.string().trim().max(100, "Tên tổ chức tối đa 100 ký tự").nullable().optional(),
 });
 
 const ReporterConfirmSchema = z.object({
   action: z.literal("reporter_confirm"),
-  entities: z.array(ExistingEntityConfirmSchema).default([]),
-  new_entities: z.array(NewEntityManualSchema).default([]),
-  amount_vnd: z.number().nullable().optional(),
-  transaction_time: z.string().nullable().optional(),
+  entities: z.array(ExistingEntityConfirmSchema).max(MAX_CONFIRM_ENTITIES).default([]),
+  new_entities: z.array(NewEntityManualSchema).max(MAX_CONFIRM_ENTITIES).default([]),
+  amount_vnd: z.number().int("Số tiền phải là số nguyên")
+    .nonnegative("Số tiền không được âm")
+    .max(10_000_000_000, "Số tiền tối đa là 10.000.000.000 VND").nullable().optional(),
+  transaction_time: TimestampSchema.nullable().optional(),
 });
 
 const AnalystUpdateSchema = z.object({
   action: z.literal("analyst_update"),
   status: z.enum(CASE_STATUSES).optional(),
-  owner: z.string().optional(),
-  due_at: z.string().nullable().optional(),
+  owner: z.string().trim().max(100, "Tên người phụ trách tối đa 100 ký tự").optional(),
+  due_at: DueAtSchema.nullable().optional(),
   outcome: z.enum(CASE_OUTCOMES).optional(),
-  reason: z.string().optional(),
+  reason: z.string().trim().max(500, "Lý do tối đa 500 ký tự").optional(),
 });
 
 const PatchBodySchema = z.discriminatedUnion("action", [
@@ -146,42 +191,56 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const caseRow = await getCaseById(id);
-
-  if (!caseRow) {
-    return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
+  const bodyUnknown = await readPatchBody(req);
+  if (bodyUnknown instanceof NextResponse) return bodyUnknown;
+  if (!bodyUnknown || typeof bodyUnknown !== "object" || Array.isArray(bodyUnknown)) {
+    return createErrorResponse("invalid_input", "Dữ liệu cập nhật không hợp lệ");
+  }
+  const input = bodyUnknown as Record<string, unknown>;
+  if (input.action !== "analyst_update" && input.action !== "reporter_confirm") {
+    return createErrorResponse("invalid_input", "Thao tác cập nhật không hợp lệ");
   }
 
-  let bodyUnknown: unknown;
-  try {
-    bodyUnknown = await req.json();
-  } catch {
-    return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ");
+  // Xác thực trước khi Zod duyệt các trường và mảng do client cung cấp.
+  if (input.action === "analyst_update") {
+    const session = await getSession();
+    if (session.role !== "analyst") {
+      return createErrorResponse("unauthorized", "Bạn không có quyền truy cập nội dung này.");
+    }
+  }
+  if (input.action === "reporter_confirm") {
+    const tokenHeader = req.headers.get("x-case-token");
+    if (!tokenHeader) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
+    const storedHash = await getCaseAccessToken(id);
+    if (!verifyReporterToken(tokenHeader, storedHash)) {
+      return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
+    }
   }
 
-  const parseResult = PatchBodySchema.safeParse(bodyUnknown);
+  // Zod 3 vẫn duyệt phần tử khi .max() thất bại; giới hạn mảng trước safeParse.
+  for (const field of ["entities", "new_entities"] as const) {
+    if (Array.isArray(input[field]) && input[field].length > MAX_CONFIRM_ENTITIES) {
+      return createErrorResponse("invalid_input", "Mỗi danh sách chỉ được có tối đa 20 định danh.");
+    }
+  }
+  const parseResult = PatchBodySchema.safeParse(input);
   if (!parseResult.success) {
     const firstIssue = parseResult.error.issues[0]?.message || "Dữ liệu cập nhật không hợp lệ";
     return createErrorResponse("invalid_input", firstIssue);
   }
 
   const body = parseResult.data;
+  const caseRow = await getCaseById(id);
+  if (!caseRow) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
 
   // ==========================================
   // NHÁNH 1: REPORTER CONFIRM
   // ==========================================
   if (body.action === "reporter_confirm") {
-    // Xác thực bằng x-case-token
-    const tokenHeader = req.headers.get("x-case-token");
-    const storedHash = await getCaseAccessToken(id);
-    if (!verifyReporterToken(tokenHeader, storedHash)) {
-      return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
-    }
-
     if (caseRow.status !== "needs_confirmation" && caseRow.status !== "degraded") {
       return createErrorResponse(
         "invalid_input",
-        `Không thể xác nhận ca ở trạng thái '${caseRow.status}'. Chỉ chấp nhận ca đang ở trạng thái 'needs_confirmation' hoặc 'degraded'.`
+        "Chỉ có thể xác nhận ca đang chờ bổ sung hoặc cần xác nhận thông tin."
       );
     }
 
@@ -194,7 +253,7 @@ export async function PATCH(
     for (const ent of body.entities) {
       const current = existingEntitiesMap.get(ent.id);
       if (!current) {
-        return createErrorResponse("invalid_input", `Không tìm thấy định danh có mã ${ent.id}`);
+        return createErrorResponse("invalid_input", "Không tìm thấy định danh cần cập nhật.");
       }
 
       const normResult = normalizeEntityValue(current.type, ent.value);
@@ -227,7 +286,7 @@ export async function PATCH(
       if (!canAddManualEntities) {
         return createErrorResponse(
           "invalid_input",
-          "Chỉ được thêm định danh thủ công khi ca ở trạng thái degraded hoặc chưa có định danh nào"
+          "Chỉ được thêm định danh thủ công khi ca cần bổ sung hoặc chưa có định danh nào"
         );
       }
 
@@ -276,7 +335,7 @@ export async function PATCH(
     if (!hasEntityOrAmount) {
       return createErrorResponse(
         "invalid_input",
-        "Ca cần ít nhất một định danh hợp lệ hoặc số tiền thiệt hại để chuyển sang trạng thái sẵn sàng (ready)"
+        "Ca cần ít nhất một định danh hợp lệ hoặc số tiền thiệt hại để chuyển sang trạng thái sẵn sàng"
       );
     }
 
@@ -337,11 +396,6 @@ export async function PATCH(
   // ==========================================
   // NHÁNH 2: ANALYST UPDATE
   // ==========================================
-  const session = await getSession();
-  if (session.role !== "analyst") {
-    return createErrorResponse("unauthorized", "Yêu cầu quyền truy cập của Analyst");
-  }
-
   // Kiểm tra chuyển trạng thái: ready -> in_progress -> closed (không nhảy cóc)
   if (body.status !== undefined && body.status !== caseRow.status) {
     const currentStatus = caseRow.status;
@@ -360,7 +414,7 @@ export async function PATCH(
     if (!allowed.includes(targetStatus as CaseStatus)) {
       return createErrorResponse(
         "invalid_input",
-        `Không thể chuyển trạng thái từ '${currentStatus}' sang '${targetStatus}'. Thứ tự hợp lệ: ready -> in_progress -> closed.`
+        "Ca cần được tiếp nhận và xử lý trước khi đóng. Vui lòng kiểm tra trạng thái hiện tại."
       );
     }
 
@@ -368,7 +422,7 @@ export async function PATCH(
     if (targetStatus === "closed" && !body.outcome && !caseRow.outcome) {
       return createErrorResponse(
         "invalid_input",
-        "Bắt buộc chọn kết luận xử lý (outcome: confirmed_scam, not_scam, hoặc unknown) khi đóng ca"
+        "Vui lòng chọn kết luận xử lý trước khi đóng ca."
       );
     }
   }

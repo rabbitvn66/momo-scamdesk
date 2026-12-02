@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { displayLabel } from "@/lib/analyst/labels";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 
 export interface IndicatorEntityItem {
@@ -12,8 +12,8 @@ export interface IndicatorEntityItem {
 }
 
 const REASON_LABELS: Record<string, string> = {
-  case_not_confirmed_scam: "Ca chưa có kết luận confirmed_scam.",
-  entity_not_confirmed: "Định danh chưa được reporter hoặc analyst xác nhận.",
+  case_not_confirmed_scam: "Ca chưa được xác nhận là lừa đảo.",
+  entity_not_confirmed: "Định danh chưa được người báo cáo hoặc chuyên viên xác nhận.",
   insufficient_cases: "Chưa đủ số ca phân biệt (cần ít nhất 2 ca).",
   not_in_case: "Định danh không thuộc ca này.",
 };
@@ -23,13 +23,14 @@ export function IndicatorsPanel({
   caseOutcome,
   isSynthetic,
   entities,
+  onChanged,
 }: {
   caseId: string;
   caseOutcome: string | null;
   isSynthetic: boolean;
   entities: IndicatorEntityItem[];
+  onChanged: () => Promise<void>;
 }) {
-  const router = useRouter();
   const [reason, setReason] = useState("");
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -64,17 +65,17 @@ export function IndicatorsPanel({
 
       if (action === "promote") {
         if (Array.isArray(data.promoted) && data.promoted.length > 0) {
+          await onChanged();
           setMessage("Đã đưa định danh vào danh sách tra cứu.");
           setReason("");
-          router.refresh();
         } else if (Array.isArray(data.skipped) && data.skipped.length > 0) {
           const code = data.skipped[0]?.reason_code as string;
           setErrorMsg(REASON_LABELS[code] ?? "Định danh chưa đủ điều kiện đưa vào danh sách.");
         }
       } else {
+        await onChanged();
         setMessage("Đã rút định danh khỏi danh sách tra cứu.");
         setReason("");
-        router.refresh();
       }
     } catch {
       setErrorMsg("Lỗi kết nối khi cập nhật chỉ báo.");
@@ -87,7 +88,7 @@ export function IndicatorsPanel({
     <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
         <h2 className="text-base font-bold text-plum-900">
-          Chỉ báo tra cứu (Precheck / Lookup)
+          Chỉ báo tra cứu
         </h2>
         {isSynthetic && (
           <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900">
@@ -98,7 +99,7 @@ export function IndicatorsPanel({
 
       <p className="mt-2.5 text-xs leading-5 text-ink-600">
         Hai ca trùng định danh chưa chứng minh được báo cáo độc lập; quyết định cuối thuộc về
-        analyst.
+        chuyên viên.
       </p>
 
       <div className="mt-3">
@@ -138,7 +139,7 @@ export function IndicatorsPanel({
             >
               <div>
                 <span className="font-mono font-medium text-ink-900">{ent.value_masked}</span>{" "}
-                <span className="text-xs text-ink-600">({ent.type})</span>
+                <span className="text-xs text-ink-600">({displayLabel(ent.type)})</span>
                 <div className="text-xs text-ink-600">
                   {ent.lookup_eligible
                     ? "Đã đưa vào danh sách tra cứu"
@@ -152,7 +153,7 @@ export function IndicatorsPanel({
                     type="button"
                     disabled={caseOutcome !== "confirmed_scam" || loadingId === ent.id}
                     onClick={() => handleAction(ent.id, "promote")}
-                    className={`${primaryButton} !min-h-9 !px-3 !py-1.5 !text-xs disabled:cursor-not-allowed disabled:opacity-50`}
+                    className={`${primaryButton} !min-h-11 !px-3 !py-1.5 !text-xs disabled:cursor-not-allowed disabled:opacity-50`}
                   >
                     {loadingId === ent.id ? "Đang xử lý..." : "Đưa vào danh sách tra cứu"}
                   </button>
@@ -161,7 +162,7 @@ export function IndicatorsPanel({
                     type="button"
                     disabled={loadingId === ent.id}
                     onClick={() => handleAction(ent.id, "revoke")}
-                    className={`${secondaryButton} !min-h-9 !px-3 !py-1.5 !text-xs`}
+                    className={`${secondaryButton} !min-h-11 !px-3 !py-1.5 !text-xs`}
                   >
                     {loadingId === ent.id ? "Đang xử lý..." : "Rút khỏi danh sách"}
                   </button>

@@ -31,8 +31,8 @@ export async function countDistinctEligibleCasesForEntity(
       );
 
     return { ok: true, count: Number(rows[0]?.count ?? 0) };
-  } catch (error) {
-    console.error("[Indicators Count Error]:", error);
+  } catch {
+    console.error("[Indicators Count Error]");
     return { ok: false, count: 0 };
   }
 }
@@ -49,8 +49,8 @@ export async function setEntitiesLookupEligible(
       .set({ lookup_eligible: eligible })
       .where(and(eq(entities.case_id, caseId), inArray(entities.id, entityIds)));
     return { ok: true };
-  } catch (error) {
-    console.error("[Indicators Update Error]:", error);
+  } catch {
+    console.error("[Indicators Update Error]");
     return { ok: false };
   }
 }
@@ -64,8 +64,8 @@ export async function revokeAllCaseIndicators(
       .set({ lookup_eligible: false })
       .where(eq(entities.case_id, caseId));
     return { ok: true };
-  } catch (error) {
-    console.error("[Indicators Revoke All Error]:", error);
+  } catch {
+    console.error("[Indicators Revoke All Error]");
     return { ok: false };
   }
 }

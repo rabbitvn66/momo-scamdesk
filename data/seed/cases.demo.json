@@ -5,42 +5,56 @@
     "is_synthetic": true,
     "status": "ready",
     "outcome": null,
-    "created_at": "2026-11-02T08:00:00Z",
-    "urgency_score": 5,
+    "created_at": "2026-11-24T02:16:00Z",
+    "urgency_score": 4.6,
     "scenario_family": "police_impersonation",
-    "raw_text": "Bên kia gọi xưng là tổ kiểm tra DEMO, bảo hồ sơ của tôi có vấn đề. Họ nói phải chuyển khoản để đối chiếu, tôi thấy số DEMO-ACC-0301 trong tin nhắn nên dừng lại.",
-    "summary": "Bên kia gọi xưng là tổ kiểm tra DEMO, bảo hồ sơ của tôi có vấn đề",
-    "amount_vnd": 3000000,
+    "raw_text": "8h42 sáng 24/11 có anh gọi tự xưng cán bộ kiểm tra hồ sơ. Bảo tên tôi có trong hồ sơ vi phạm, phải chuyển khoản 1.850.000đ để đối chiếu trước trưa. Tôi hỏi giấy mời ở đâu thì họ lảng đi. Tin nhắn chỉ có: “TK nhận DEMO-ACC-0301; nộp trước 11h30”. Tôi chưa gửi tiền, báo lại để bên mình xem số này.",
+    "summary": "Cuộc gọi đòi 1,85 triệu để đối chiếu hồ sơ, không cung cấp giấy mời.",
+    "amount_vnd": 1850000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "police_impersonation",
       "attack_vector": {
         "value": "call",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "có anh gọi"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "review_officer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "tự xưng cán bộ kiểm tra hồ sơ"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "transfer_money",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "phải chuyển khoản 1.850.000đ để đối chiếu trước trưa"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -48,29 +62,51 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "phải chuyển khoản 1.850.000đ"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gọi điện về hồ sơ",
-          "thúc giục chuyển tiền đối chiếu"
+          "Gọi nói có hồ sơ vi phạm",
+          "Giục chuyển khoản để đối chiếu"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Bảo tên tôi có trong hồ sơ vi phạm"
+          },
+          {
+            "source": "text",
+            "excerpt": "phải chuyển khoản 1.850.000đ để đối chiếu trước trưa"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
-      }
+        "value": [
+          "nộp trước 11h30"
+        ],
+        "provenance": "in_material",
+        "level": "high",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nộp trước 11h30"
+          }
+        ]
+      },
+      "scenario_family": "police_impersonation"
     },
     "entities": [
       {
@@ -80,7 +116,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000202",
@@ -88,42 +127,56 @@
     "is_synthetic": true,
     "status": "in_progress",
     "outcome": null,
-    "created_at": "2026-11-02T09:00:00Z",
-    "urgency_score": 6,
+    "created_at": "2026-11-25T08:36:00Z",
+    "urgency_score": 3.9,
     "scenario_family": "police_impersonation",
-    "raw_text": "Tôi nhận cuộc gọi nói đang kiểm tra một hồ sơ lạ. Người gọi giục nộp tiền vào DEMO-ACC-0301, còn đọc sai tên tôi nên tôi báo lại.",
-    "summary": "Tôi nhận cuộc gọi nói đang kiểm tra một hồ sơ lạ",
-    "amount_vnd": 6000000,
+    "raw_text": "Tôi vừa nhận điện thoại, họ đọc sai họ của tôi mà cứ bảo đang rà soát hồ sơ. Xưng cán bộ kiểm tra rồi giục chuyển 2.170.000đ vào ngân hàng. Tôi xin nhắn số để kiểm tra, họ gửi DEMO-ACC-0301. Khi tôi hỏi cơ quan ở đâu thì cúp máy. Lúc đó khoảng 15h10 ngày 25/11.",
+    "summary": "Người tự xưng cán bộ rà soát đọc sai tên, vẫn giục chuyển 2,17 triệu.",
+    "amount_vnd": 2170000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "police_impersonation",
       "attack_vector": {
         "value": "call",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Tôi vừa nhận điện thoại"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "review_officer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Xưng cán bộ kiểm tra"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "transfer_money",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "giục chuyển 2.170.000đ vào ngân hàng"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -131,29 +184,44 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chuyển 2.170.000đ vào ngân hàng"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gọi điện về hồ sơ",
-          "thúc giục chuyển tiền đối chiếu"
+          "Gọi về việc rà soát hồ sơ",
+          "Giục chuyển tiền nhưng không cho địa chỉ cơ quan"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "bảo đang rà soát hồ sơ"
+          },
+          {
+            "source": "text",
+            "excerpt": "Khi tôi hỏi cơ quan ở đâu thì cúp máy"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "police_impersonation"
     },
     "entities": [
       {
@@ -163,7 +231,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000203",
@@ -171,72 +242,101 @@
     "is_synthetic": true,
     "status": "ready",
     "outcome": null,
-    "created_at": "2026-11-02T10:00:00Z",
-    "urgency_score": 7,
+    "created_at": "2026-11-27T04:11:00Z",
+    "urgency_score": 3.1,
     "scenario_family": "police_impersonation",
-    "raw_text": "Có người tự xưng cán bộ kiểm tra, kêu chuyển tiền vào DEMO-ACC-0301 trước giờ trưa. Tôi chưa chuyển, chỉ lưu nội dung cuộc gọi.",
-    "summary": "Có người tự xưng cán bộ kiểm tra, kêu chuyển tiền vào DEMO-ACC-0301 trước giờ trưa",
-    "amount_vnd": 9000000,
+    "raw_text": "co nguoi goi xung can bo kiem tra, bao ho so cua toi can nop phi doi chieu. Họ nhắn “chuyển khoản 950.000đ trước 12 giờ”, số TK DEMO-ACC-0301. Mình đang chạy xe nên chỉ nghe được một đoạn. Chưa chuyển.",
+    "summary": "Cuộc gọi yêu cầu nộp phí đối chiếu 950.000đ trước 12 giờ; người báo chưa chuyển.",
+    "amount_vnd": 950000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "police_impersonation",
       "attack_vector": {
         "value": "call",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "co nguoi goi"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "review_officer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "xung can bo kiem tra"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "transfer_money",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chuyển khoản 950.000đ trước 12 giờ"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "payment_channel": {
         "value": "bank_transfer",
-        "provenance": "reporter_statement",
-        "level": "medium",
-        "evidence": []
+        "provenance": "in_material",
+        "level": "high",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chuyển khoản 950.000đ trước 12 giờ"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gọi điện về hồ sơ",
-          "thúc giục chuyển tiền đối chiếu"
+          "Gọi về phí đối chiếu hồ sơ",
+          "Yêu cầu chuyển trước buổi trưa"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "bao ho so cua toi can nop phi doi chieu"
+          },
+          {
+            "source": "text",
+            "excerpt": "chuyển khoản 950.000đ trước 12 giờ"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "police_impersonation"
     },
     "entities": [
       {
@@ -246,7 +346,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000204",
@@ -254,72 +357,101 @@
     "is_synthetic": true,
     "status": "ready",
     "outcome": null,
-    "created_at": "2026-11-03T11:00:00Z",
-    "urgency_score": 8,
+    "created_at": "2026-11-25T14:39:00Z",
+    "urgency_score": 3.7,
     "scenario_family": "investment_or_job",
-    "raw_text": "Một nhóm chat mời làm nhiệm vụ theo lượt, ban đầu chỉ bấm xác nhận. Đến lượt sau họ nhắn từ DEMO-PHONE-0302 và yêu cầu nạp tiền.",
-    "summary": "Một nhóm chat mời làm nhiệm vụ theo lượt, ban đầu chỉ bấm xác nhận",
-    "amount_vnd": 3000000,
+    "raw_text": "Em vào nhóm Zalo tìm việc buổi tối. Người điều phối nhắn từ DEMO-PHONE-0302, giao hai lượt bấm xác nhận đơn, xong trả 26k. Đến 21h18 lại nhắn “nạp qua ngân hàng 685.000đ để mở lượt tiếp theo”. Em hỏi sao đi làm lại nộp tiền thì họ cứ gửi ảnh người khác nhận thưởng. Em chưa nạp.",
+    "summary": "Nhóm nhiệm vụ trả 26.000đ ban đầu rồi yêu cầu nạp 685.000đ để tiếp tục.",
+    "amount_vnd": 685000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "investment_or_job",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nhóm Zalo tìm việc buổi tối"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "task_coordinator",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Người điều phối nhắn"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "transfer_money",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nạp qua ngân hàng 685.000đ để mở lượt tiếp theo"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "payment_channel": {
         "value": "bank_transfer",
-        "provenance": "reporter_statement",
-        "level": "medium",
-        "evidence": []
+        "provenance": "in_material",
+        "level": "high",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nạp qua ngân hàng 685.000đ"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "giao nhiệm vụ thử",
-          "yêu cầu nạp tiền để tiếp tục"
+          "Giao nhiệm vụ bấm xác nhận và trả tiền nhỏ",
+          "Đòi nạp tiền để mở lượt tiếp"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "giao hai lượt bấm xác nhận đơn, xong trả 26k"
+          },
+          {
+            "source": "text",
+            "excerpt": "nạp qua ngân hàng 685.000đ để mở lượt tiếp theo"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "investment_or_job"
     },
     "entities": [
       {
@@ -329,7 +461,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000205",
@@ -337,42 +472,56 @@
     "is_synthetic": true,
     "status": "in_progress",
     "outcome": null,
-    "created_at": "2026-11-03T12:00:00Z",
-    "urgency_score": 5,
+    "created_at": "2026-11-27T02:54:00Z",
+    "urgency_score": 5.8,
     "scenario_family": "investment_or_job",
-    "raw_text": "Tôi đăng ký việc làm tại nhà rồi được số DEMO-PHONE-0302 nhắc phải ứng trước khoản nhỏ để mở nhiệm vụ tiếp theo.",
-    "summary": "Tôi đăng ký việc làm tại nhà rồi được số DEMO-PHONE-0302 nhắc phải ứng trước khoản nhỏ để mở nhiệm vụ tiếp theo",
-    "amount_vnd": 6000000,
-    "transaction_time": null,
+    "raw_text": "15h chiều qua đăng ký việc ở nhà, người điều phối việc trên Zalo số DEMO-PHONE-0302 cho tôi làm lượt thử. Họ nói ứng 1.240.000đ bằng chuyển khoản thì mới có nhiệm vụ tiếp, xong hoàn lại cả vốn. Tôi đã gửi tiền, chờ từ hôm qua không ai trả lời. Không có hợp đồng gì cả.",
+    "summary": "Ứng 1,24 triệu cho nhiệm vụ tại nhà rồi không nhận được phản hồi.",
+    "amount_vnd": 1240000,
+    "transaction_time": "2026-11-26T08:22:00Z",
     "tactic_profile": {
-      "scenario_family": "investment_or_job",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "trên Zalo"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "task_coordinator",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "người điều phối việc"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "transfer_money",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "ứng 1.240.000đ bằng chuyển khoản"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -380,29 +529,49 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "bằng chuyển khoản"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "giao nhiệm vụ thử",
-          "yêu cầu nạp tiền để tiếp tục"
+          "Giao lượt việc thử",
+          "Đòi ứng tiền cho nhiệm vụ tiếp",
+          "Ngừng trả lời sau khi nhận tiền"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "cho tôi làm lượt thử"
+          },
+          {
+            "source": "text",
+            "excerpt": "mới có nhiệm vụ tiếp"
+          },
+          {
+            "source": "text",
+            "excerpt": "chờ từ hôm qua không ai trả lời"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "investment_or_job"
     },
     "entities": [
       {
@@ -412,7 +581,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000206",
@@ -420,42 +592,56 @@
     "is_synthetic": true,
     "status": "ready",
     "outcome": null,
-    "created_at": "2026-11-03T13:00:00Z",
-    "urgency_score": 6,
+    "created_at": "2026-11-28T04:07:00Z",
+    "urgency_score": 2.9,
     "scenario_family": "investment_or_job",
-    "raw_text": "Người ở DEMO-PHONE-0302 nói hoàn tất đơn thử sẽ có hoa hồng. Hôm nay họ yêu cầu nộp phí, tôi ngừng trao đổi.",
-    "summary": "Người ở DEMO-PHONE-0302 nói hoàn tất đơn thử sẽ có hoa hồng",
-    "amount_vnd": 9000000,
+    "raw_text": "Nhóm Facebook giới thiệu việc đánh giá đơn, sau đó người điều phối nhắn Zalo bằng số DEMO-PHONE-0302. Hai hôm đầu chỉ làm thử, sáng nay họ thu phí 398.000đ qua chuyển khoản. Tôi nhắn không làm nữa thì bị xóa khỏi nhóm. Báo để người khác khỏi mắc.",
+    "summary": "Việc đánh giá đơn chuyển sang thu phí 398.000đ sau hai ngày thử.",
+    "amount_vnd": 398000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "investment_or_job",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nhắn Zalo"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "task_coordinator",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "người điều phối"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "transfer_money",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "thu phí 398.000đ qua chuyển khoản"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -463,29 +649,44 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "qua chuyển khoản"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "giao nhiệm vụ thử",
-          "yêu cầu nạp tiền để tiếp tục"
+          "Cho làm thử trong nhóm",
+          "Thu phí để tiếp tục"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Hai hôm đầu chỉ làm thử"
+          },
+          {
+            "source": "text",
+            "excerpt": "sáng nay họ thu phí 398.000đ qua chuyển khoản"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "investment_or_job"
     },
     "entities": [
       {
@@ -495,7 +696,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000207",
@@ -503,42 +707,56 @@
     "is_synthetic": true,
     "status": "ready",
     "outcome": null,
-    "created_at": "2026-11-04T14:00:00Z",
-    "urgency_score": 7,
+    "created_at": "2026-11-26T05:18:00Z",
+    "urgency_score": 4.7,
     "scenario_family": "fake_receipt",
-    "raw_text": "Người mua gửi ảnh biên nhận nhưng số dư tôi chưa đổi. Họ chỉ tôi mở DEMO-receipt-0303.example để xác minh khoản tiền.",
-    "summary": "Người mua gửi ảnh biên nhận nhưng số dư tôi chưa đổi",
-    "amount_vnd": 3000000,
+    "raw_text": "Tôi bán cái máy ép 725.000đ trên Facebook, người mua nhắn đã chuyển khoản rồi gửi ảnh biên nhận. Tôi kiểm tra ngân hàng không thấy tiền. Họ giục giao cho người đến lấy, nói “vào demo-receipt-0303.example xác minh là tiền nổi ngay”. Tôi giữ hàng lại. Chuyện lúc 11h52 ngày 26/11, còn cả đoạn chat.",
+    "summary": "Người mua gửi biên nhận 725.000đ rồi giục giao hàng và mở trang xác minh dù chưa có tiền về.",
+    "amount_vnd": 725000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "fake_receipt",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "trên Facebook"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "buyer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "người mua nhắn"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "verify_receipt",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "vào demo-receipt-0303.example xác minh là tiền nổi ngay"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -546,29 +764,60 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nhắn đã chuyển khoản"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gửi ảnh biên nhận",
-          "dẫn sang trang xác minh"
+          "Gửi ảnh biên nhận",
+          "Giục giao hàng và truy cập trang xác minh"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "gửi ảnh biên nhận"
+          },
+          {
+            "source": "text",
+            "excerpt": "Họ giục giao cho người đến lấy"
+          },
+          {
+            "source": "text",
+            "excerpt": "vào demo-receipt-0303.example xác minh là tiền nổi ngay"
+          }
+        ]
       },
       "url_pattern": {
         "value": "demo-receipt-0303.example",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "demo-receipt-0303.example"
+          }
+        ]
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
-      }
+        "value": [
+          "xác minh là tiền nổi ngay"
+        ],
+        "provenance": "in_material",
+        "level": "high",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "xác minh là tiền nổi ngay"
+          }
+        ]
+      },
+      "scenario_family": "fake_receipt"
     },
     "entities": [
       {
@@ -578,7 +827,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000208",
@@ -586,42 +838,56 @@
     "is_synthetic": true,
     "status": "in_progress",
     "outcome": null,
-    "created_at": "2026-11-04T15:00:00Z",
-    "urgency_score": 8,
+    "created_at": "2026-11-27T01:29:00Z",
+    "urgency_score": 5.1,
     "scenario_family": "fake_receipt",
-    "raw_text": "Tôi thấy ảnh chuyển khoản có dấu đã xử lý, nhưng tài khoản chưa nhận. Tin nhắn sau gắn demo-receipt-0303.example, tôi chưa mở.",
-    "summary": "Tôi thấy ảnh chuyển khoản có dấu đã xử lý, nhưng tài khoản chưa nhận",
-    "amount_vnd": 6000000,
+    "raw_text": "Khách trên Zalo gửi ảnh chuyển khoản 1.360.000đ, góc ảnh ghi “đã xử lý”. Nhưng mở app ngân hàng từ tối đến sáng vẫn không có. Họ gửi thêm demo-receipt-0303.example bảo xác minh biên lai ở đó, đừng kiểm tra app vì tiền đang treo. Tôi không mở. Shop đã giữ lại đơn.",
+    "summary": "Biên nhận ghi đã xử lý nhưng tài khoản chưa nhận 1,36 triệu; khách dẫn sang trang khác.",
+    "amount_vnd": 1360000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "fake_receipt",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Khách trên Zalo"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "buyer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Khách trên Zalo gửi ảnh chuyển khoản"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "verify_receipt",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "bảo xác minh biên lai ở đó"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -629,29 +895,56 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "gửi ảnh chuyển khoản"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gửi ảnh biên nhận",
-          "dẫn sang trang xác minh"
+          "Gửi biên nhận đã xử lý",
+          "Dẫn sang trang xác minh với lý do tiền treo"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "góc ảnh ghi “đã xử lý”"
+          },
+          {
+            "source": "text",
+            "excerpt": "đừng kiểm tra app vì tiền đang treo"
+          }
+        ]
       },
       "url_pattern": {
         "value": "demo-receipt-0303.example",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "demo-receipt-0303.example"
+          }
+        ]
       },
       "distinctive_markers": {
-        "value": [],
+        "value": [
+          "tiền đang treo"
+        ],
         "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
-      }
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "tiền đang treo"
+          }
+        ]
+      },
+      "scenario_family": "fake_receipt"
     },
     "entities": [
       {
@@ -661,7 +954,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000209",
@@ -669,42 +965,56 @@
     "is_synthetic": true,
     "status": "ready",
     "outcome": null,
-    "created_at": "2026-11-04T08:00:00Z",
-    "urgency_score": 5,
+    "created_at": "2026-11-28T10:41:00Z",
+    "urgency_score": 3.5,
     "scenario_family": "fake_receipt",
-    "raw_text": "Khách nói đã trả rồi và đưa trang demo-receipt-0303.example để xem biên lai. Tôi tra ứng dụng của mình vẫn chưa có giao dịch.",
-    "summary": "Khách nói đã trả rồi và đưa trang demo-receipt-0303",
-    "amount_vnd": 9000000,
+    "raw_text": "khach fb bao tra 482k roi, gui anh bien lai. toi xem tai khoan ngan hang chua co. Họ gửi “demo-receipt-0303.example” bảo vào xác minh nhận tiền, giục quá nên tôi nghi. Chưa giao món đồ, chưa vào trang.",
+    "summary": "Khách gửi ảnh trả 482.000đ nhưng chưa có tiền, thúc mở trang xác minh.",
+    "amount_vnd": 482000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "fake_receipt",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "khach fb"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "buyer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "khach fb bao tra 482k roi"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "verify_receipt",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "bảo vào xác minh nhận tiền"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -712,29 +1022,49 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "tai khoan ngan hang"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gửi ảnh biên nhận",
-          "dẫn sang trang xác minh"
+          "Gửi ảnh biên lai",
+          "Giục vào trang xác minh nhận tiền"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "gui anh bien lai"
+          },
+          {
+            "source": "text",
+            "excerpt": "bảo vào xác minh nhận tiền"
+          }
+        ]
       },
       "url_pattern": {
         "value": "demo-receipt-0303.example",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "demo-receipt-0303.example"
+          }
+        ]
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "fake_receipt"
     },
     "entities": [
       {
@@ -744,7 +1074,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000210",
@@ -752,42 +1085,61 @@
     "is_synthetic": true,
     "status": "ready",
     "outcome": null,
-    "created_at": "2026-11-05T09:00:00Z",
-    "urgency_score": 6,
+    "created_at": "2026-11-30T02:43:00Z",
+    "urgency_score": 5.7,
     "scenario_family": "police_impersonation",
-    "raw_text": "Người gọi nói hồ sơ cần kiểm tra gấp, bắt tôi giữ cuộc gọi và chuyển tiền sang tài khoản tạm giữ DEMO-ACC-0401.",
-    "summary": "Người gọi nói hồ sơ cần kiểm tra gấp, bắt tôi giữ cuộc gọi và chuyển tiền sang tài khoản tạm giữ DEMO-ACC-0401",
-    "amount_vnd": 3000000,
+    "raw_text": "9h17 sáng nay có người gọi xưng cán bộ Ban hồ sơ Mây Bắc, bảo tôi liên quan hồ sơ cần kiểm tra. Họ gọi đây là «đối chiếu 47», dặn giữ máy, không hỏi người nhà rồi chuyển 2.350.000đ vào tài khoản tạm giữ. Tôi chép số từ tin nhắn: DEMO-ACC-0401. Tôi chưa chuyển, bảo đợi tôi đến tận nơi thì họ tắt máy. Về sau mới thấy lạ là họ không biết địa chỉ của tôi.",
+    "summary": "Cuộc gọi viện “đối chiếu 47”, yêu cầu giữ máy và chuyển 2,35 triệu vào tài khoản tạm giữ.",
+    "amount_vnd": 2350000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "police_impersonation",
       "attack_vector": {
         "value": "call",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "có người gọi"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "review_officer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "xưng cán bộ Ban hồ sơ Mây Bắc"
+          }
+        ]
       },
       "impersonated_organization": {
-        "value": null,
+        "value": "Ban hồ sơ Mây Bắc",
         "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Ban hồ sơ Mây Bắc"
+          }
+        ]
       },
       "requested_action": {
         "value": "transfer_money",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chuyển 2.350.000đ vào tài khoản tạm giữ"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -795,29 +1147,61 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chuyển 2.350.000đ vào tài khoản tạm giữ"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gọi điện về hồ sơ",
-          "thúc giục chuyển tiền đối chiếu"
+          "Gọi về hồ sơ cần kiểm tra",
+          "Dặn giữ máy và không hỏi người nhà",
+          "Yêu cầu chuyển tiền vào tài khoản tạm giữ"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "bảo tôi liên quan hồ sơ cần kiểm tra"
+          },
+          {
+            "source": "text",
+            "excerpt": "dặn giữ máy, không hỏi người nhà"
+          },
+          {
+            "source": "text",
+            "excerpt": "chuyển 2.350.000đ vào tài khoản tạm giữ"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
+        "value": [
+          "đối chiếu 47",
+          "giữ máy, không hỏi người nhà"
+        ],
         "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
-      }
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "đối chiếu 47"
+          },
+          {
+            "source": "text",
+            "excerpt": "giữ máy, không hỏi người nhà"
+          }
+        ]
+      },
+      "scenario_family": "police_impersonation"
     },
     "entities": [
       {
@@ -827,7 +1211,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000211",
@@ -835,72 +1222,123 @@
     "is_synthetic": true,
     "status": "ready",
     "outcome": null,
-    "created_at": "2026-11-05T10:00:00Z",
-    "urgency_score": 7,
+    "created_at": "2026-12-01T05:26:00Z",
+    "urgency_score": 5.4,
     "scenario_family": "police_impersonation",
-    "raw_text": "Họ tự nhận thuộc tổ kiểm tra DEMO, yêu cầu không hỏi ai rồi nộp khoản bảo chứng qua DEMO-ACC-0402.",
-    "summary": "Họ tự nhận thuộc tổ kiểm tra DEMO, yêu cầu không hỏi ai rồi nộp khoản bảo chứng qua DEMO-ACC-0402",
-    "amount_vnd": 6000000,
+    "raw_text": "Tôi vừa bị gọi lúc đang ăn trưa, người gọi nói làm cán bộ ở Ban hồ sơ Mây Bắc. Tin nhắn Zalo ghi «đối chiếu 47»: giữ cuộc gọi, không trao đổi với người nhà, chuyển khoản tạm giữ để kiểm tra. Họ đòi 4.780.000đ, đưa tài khoản DEMO-ACC-0402. Tôi bảo để gọi hỏi người quen thì họ nói sẽ làm hồ sơ ngay. Tôi cúp, chưa trả đồng nào.",
+    "summary": "Cùng lời dẫn “đối chiếu 47” nhưng đòi 4,78 triệu vào tài khoản khác; người báo đã dừng.",
+    "amount_vnd": 4780000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "police_impersonation",
       "attack_vector": {
         "value": "call",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "người gọi nói"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "review_officer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "làm cán bộ ở Ban hồ sơ Mây Bắc"
+          }
+        ]
       },
       "impersonated_organization": {
-        "value": null,
+        "value": "Ban hồ sơ Mây Bắc",
         "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Ban hồ sơ Mây Bắc"
+          }
+        ]
       },
       "requested_action": {
         "value": "transfer_money",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chuyển khoản tạm giữ để kiểm tra"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "payment_channel": {
         "value": "bank_transfer",
-        "provenance": "reporter_statement",
-        "level": "medium",
-        "evidence": []
+        "provenance": "in_material",
+        "level": "high",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chuyển khoản tạm giữ"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gọi điện về hồ sơ",
-          "thúc giục chuyển tiền đối chiếu"
+          "Gọi về hồ sơ cần kiểm tra",
+          "Dặn giữ cuộc gọi và không hỏi người nhà",
+          "Yêu cầu chuyển tiền vào tài khoản tạm giữ"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "người gọi nói làm cán bộ ở Ban hồ sơ Mây Bắc"
+          },
+          {
+            "source": "text",
+            "excerpt": "giữ cuộc gọi, không trao đổi với người nhà"
+          },
+          {
+            "source": "text",
+            "excerpt": "chuyển khoản tạm giữ để kiểm tra"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
-      }
+        "value": [
+          "đối chiếu 47",
+          "giữ cuộc gọi, không trao đổi với người nhà"
+        ],
+        "provenance": "in_material",
+        "level": "high",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "đối chiếu 47"
+          },
+          {
+            "source": "text",
+            "excerpt": "giữ cuộc gọi, không trao đổi với người nhà"
+          }
+        ]
+      },
+      "scenario_family": "police_impersonation"
     },
     "entities": [
       {
@@ -910,7 +1348,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000212",
@@ -918,42 +1359,61 @@
     "is_synthetic": true,
     "status": "in_progress",
     "outcome": null,
-    "created_at": "2026-11-05T11:00:00Z",
-    "urgency_score": 8,
+    "created_at": "2026-12-01T01:53:00Z",
+    "urgency_score": 6.9,
     "scenario_family": "police_impersonation",
-    "raw_text": "Cuộc gọi lạ bảo tôi liên quan hồ sơ đang xử lý, phải chuyển ngay tiền vào DEMO-ACC-0403 để xác nhận.",
-    "summary": "Cuộc gọi lạ bảo tôi liên quan hồ sơ đang xử lý, phải chuyển ngay tiền vào DEMO-ACC-0403 để xác nhận",
-    "amount_vnd": 9000000,
-    "transaction_time": null,
+    "raw_text": "7h50 số lạ gọi liên tục. Tôi nghe lần thứ 3, họ xưng cán bộ Ban hồ sơ Mây Bắc, nói phải “đối chiếu 47”. Họ bắt giữ máy, không báo người nhà rồi yêu cầu chuyển khoản tạm giữ 1.925.000đ. Tôi lỡ chuyển theo số DEMO-ACC-0403, 20 phút sau họ đòi thêm thì tôi mới dừng. Tôi đang gom ảnh giao dịch, nhờ hỗ trợ xem trước đoạn kể này.",
+    "summary": "Đã chuyển 1,925 triệu theo lời “đối chiếu 47”; người gọi tiếp tục đòi thêm.",
+    "amount_vnd": 1925000,
+    "transaction_time": "2026-12-01T01:06:00Z",
     "tactic_profile": {
-      "scenario_family": "police_impersonation",
       "attack_vector": {
         "value": "call",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "số lạ gọi liên tục"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "review_officer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "xưng cán bộ Ban hồ sơ Mây Bắc"
+          }
+        ]
       },
       "impersonated_organization": {
-        "value": null,
+        "value": "Ban hồ sơ Mây Bắc",
         "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Ban hồ sơ Mây Bắc"
+          }
+        ]
       },
       "requested_action": {
         "value": "transfer_money",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "yêu cầu chuyển khoản tạm giữ 1.925.000đ"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -961,29 +1421,61 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chuyển khoản tạm giữ"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gọi điện về hồ sơ",
-          "thúc giục chuyển tiền đối chiếu"
+          "Gọi liên tục về đối chiếu hồ sơ",
+          "Bắt giữ máy, không báo người nhà",
+          "Đòi chuyển khoản tạm giữ rồi yêu cầu thêm"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "số lạ gọi liên tục"
+          },
+          {
+            "source": "text",
+            "excerpt": "Họ bắt giữ máy, không báo người nhà"
+          },
+          {
+            "source": "text",
+            "excerpt": "20 phút sau họ đòi thêm"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
+        "value": [
+          "đối chiếu 47",
+          "giữ máy, không báo người nhà"
+        ],
         "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
-      }
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "đối chiếu 47"
+          },
+          {
+            "source": "text",
+            "excerpt": "giữ máy, không báo người nhà"
+          }
+        ]
+      },
+      "scenario_family": "police_impersonation"
     },
     "entities": [
       {
@@ -993,7 +1485,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000213",
@@ -1001,42 +1496,61 @@
     "is_synthetic": true,
     "status": "ready",
     "outcome": null,
-    "created_at": "2026-11-06T12:00:00Z",
-    "urgency_score": 5,
+    "created_at": "2026-11-29T02:17:00Z",
+    "urgency_score": 5.0,
     "scenario_family": "investment_or_job",
-    "raw_text": "Có nhóm giao việc đánh dấu đơn ảo. Sau hai lượt họ kêu nạp trước vào DEMO-ACC-0501 mới rút được tiền công.",
-    "summary": "Có nhóm giao việc đánh dấu đơn ảo",
-    "amount_vnd": 3000000,
-    "transaction_time": null,
+    "raw_text": "Tối qua em vào nhóm việc Zalo tên Tổ đơn Hạt Sương. Người điều phối cho đánh dấu hai đơn, trả 32k. Sau đó nhắn “mở cấp tím, ứng tiền đơn liên hoàn rồi mới rút tiền công”. Em chuyển khoản 865.000đ, số nhận DEMO-ACC-0501. Họ bắt làm tiếp đơn cao hơn, em xin nghỉ thì không hoàn số đã nạp. Có ai gặp vậy chưa ạ?",
+    "summary": "Nhóm Tổ đơn Hạt Sương trả tiền nhỏ rồi giữ 865.000đ ở bước mở cấp tím.",
+    "amount_vnd": 865000,
+    "transaction_time": "2026-11-28T14:36:00Z",
     "tactic_profile": {
-      "scenario_family": "investment_or_job",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nhóm việc Zalo"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "task_coordinator",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Người điều phối"
+          }
+        ]
       },
       "impersonated_organization": {
-        "value": null,
+        "value": "Tổ đơn Hạt Sương",
         "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Tổ đơn Hạt Sương"
+          }
+        ]
       },
       "requested_action": {
         "value": "transfer_money",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "ứng tiền đơn liên hoàn rồi mới rút tiền công"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -1044,29 +1558,61 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Em chuyển khoản 865.000đ"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "giao nhiệm vụ thử",
-          "yêu cầu nạp tiền để tiếp tục"
+          "Trả công cho hai đơn thử",
+          "Yêu cầu mở cấp tím và ứng tiền đơn liên hoàn",
+          "Giữ tiền nếu không làm tiếp"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "cho đánh dấu hai đơn, trả 32k"
+          },
+          {
+            "source": "text",
+            "excerpt": "mở cấp tím, ứng tiền đơn liên hoàn rồi mới rút tiền công"
+          },
+          {
+            "source": "text",
+            "excerpt": "em xin nghỉ thì không hoàn số đã nạp"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
-      }
+        "value": [
+          "mở cấp tím",
+          "đơn liên hoàn"
+        ],
+        "provenance": "in_material",
+        "level": "high",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "mở cấp tím"
+          },
+          {
+            "source": "text",
+            "excerpt": "đơn liên hoàn"
+          }
+        ]
+      },
+      "scenario_family": "investment_or_job"
     },
     "entities": [
       {
@@ -1076,7 +1622,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000214",
@@ -1084,42 +1633,61 @@
     "is_synthetic": true,
     "status": "in_progress",
     "outcome": null,
-    "created_at": "2026-11-06T13:00:00Z",
-    "urgency_score": 6,
+    "created_at": "2026-11-30T00:49:00Z",
+    "urgency_score": 5.5,
     "scenario_family": "investment_or_job",
-    "raw_text": "Người tuyển việc online cho tôi một nhiệm vụ thử rồi bảo ứng phí qua DEMO-ACC-0502 để được nhận hoa hồng.",
-    "summary": "Người tuyển việc online cho tôi một nhiệm vụ thử rồi bảo ứng phí qua DEMO-ACC-0502 để được nhận hoa hồng",
-    "amount_vnd": 6000000,
-    "transaction_time": null,
+    "raw_text": "Người điều phối việc bên Tổ đơn Hạt Sương nhắn Facebook, cho tôi thử một đơn được 18.000đ. Rồi kéo vào Zalo bảo phải mở cấp tím mới rút được, ứng tiền cho “đơn liên hoàn”. Tôi đã ck 1.375.000đ vào DEMO-ACC-0502 lúc 22h14. Sáng hỏi thì nói phải đợi đủ nhóm, chưa rút được. Tôi cần lấy lại đoạn chat để gửi, nhiều tin họ đã xóa mất.",
+    "summary": "Ứng 1,375 triệu cho đơn liên hoàn, sau đó bị trì hoãn rút tiền với lý do chờ đủ nhóm.",
+    "amount_vnd": 1375000,
+    "transaction_time": "2026-11-29T15:14:00Z",
     "tactic_profile": {
-      "scenario_family": "investment_or_job",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nhắn Facebook"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "task_coordinator",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Người điều phối việc"
+          }
+        ]
       },
       "impersonated_organization": {
-        "value": null,
+        "value": "Tổ đơn Hạt Sương",
         "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Tổ đơn Hạt Sương"
+          }
+        ]
       },
       "requested_action": {
         "value": "transfer_money",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "ứng tiền cho “đơn liên hoàn”"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -1127,29 +1695,61 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Tôi đã ck 1.375.000đ"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "giao nhiệm vụ thử",
-          "yêu cầu nạp tiền để tiếp tục"
+          "Trả tiền đơn thử",
+          "Mời mở cấp tím và ứng tiền",
+          "Trì hoãn rút với lý do chờ nhóm"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "cho tôi thử một đơn được 18.000đ"
+          },
+          {
+            "source": "text",
+            "excerpt": "phải mở cấp tím mới rút được"
+          },
+          {
+            "source": "text",
+            "excerpt": "nói phải đợi đủ nhóm, chưa rút được"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
+        "value": [
+          "mở cấp tím",
+          "đơn liên hoàn"
+        ],
         "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
-      }
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "mở cấp tím"
+          },
+          {
+            "source": "text",
+            "excerpt": "đơn liên hoàn"
+          }
+        ]
+      },
+      "scenario_family": "investment_or_job"
     },
     "entities": [
       {
@@ -1159,7 +1759,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000215",
@@ -1167,42 +1770,61 @@
     "is_synthetic": true,
     "status": "ready",
     "outcome": null,
-    "created_at": "2026-11-06T14:00:00Z",
-    "urgency_score": 7,
+    "created_at": "2026-12-01T12:08:00Z",
+    "urgency_score": 3.4,
     "scenario_family": "investment_or_job",
-    "raw_text": "Tôi làm lượt việc đầu, sau đó họ nói phải mở cấp mới bằng cách nộp tiền vào DEMO-ACC-0503. Tôi chưa nộp.",
-    "summary": "Tôi làm lượt việc đầu, sau đó họ nói phải mở cấp mới bằng cách nộp tiền vào DEMO-ACC-0503",
-    "amount_vnd": 9000000,
+    "raw_text": "nhom Zalo To don Hat Suong cho lam thu, tra 21k. Người điều phối gửi “mở cấp tím / đơn liên hoàn” rồi bảo nộp 748.000đ bằng chuyển khoản để mở rút tiền. TK DEMO-ACC-0503. Tôi hỏi vì sao phải nộp trước thì họ chỉ trả lời theo mẫu, nên tôi không làm nữa.",
+    "summary": "Người điều phối yêu cầu nộp 748.000đ để mở rút tiền sau một lượt việc thử.",
+    "amount_vnd": 748000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "investment_or_job",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nhom Zalo"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "task_coordinator",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Người điều phối"
+          }
+        ]
       },
       "impersonated_organization": {
-        "value": null,
+        "value": "Tổ đơn Hạt Sương",
         "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "To don Hat Suong"
+          }
+        ]
       },
       "requested_action": {
         "value": "transfer_money",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nộp 748.000đ bằng chuyển khoản để mở rút tiền"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -1210,29 +1832,60 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "bằng chuyển khoản"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "giao nhiệm vụ thử",
-          "yêu cầu nạp tiền để tiếp tục"
+          "Trả tiền lượt thử",
+          "Yêu cầu mở cấp tím và ứng tiền để rút"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "cho lam thu, tra 21k"
+          },
+          {
+            "source": "text",
+            "excerpt": "mở cấp tím / đơn liên hoàn"
+          },
+          {
+            "source": "text",
+            "excerpt": "nộp 748.000đ bằng chuyển khoản để mở rút tiền"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
-      }
+        "value": [
+          "mở cấp tím",
+          "đơn liên hoàn"
+        ],
+        "provenance": "in_material",
+        "level": "high",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "mở cấp tím"
+          },
+          {
+            "source": "text",
+            "excerpt": "đơn liên hoàn"
+          }
+        ]
+      },
+      "scenario_family": "investment_or_job"
     },
     "entities": [
       {
@@ -1242,80 +1895,97 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000216",
     "source": "seed",
     "is_synthetic": true,
-    "status": "ready",
-    "outcome": null,
-    "created_at": "2026-11-07T15:00:00Z",
-    "urgency_score": 3,
+    "status": "closed",
+    "outcome": "not_scam",
+    "created_at": "2026-11-21T06:21:00Z",
+    "urgency_score": 0.8,
     "scenario_family": "other",
-    "raw_text": "Tôi nhận tin về việc giao đồ ở điểm nhận DEMO, nhưng nội dung chỉ yêu cầu xác nhận thời gian qua DEMO-PHONE-0304, không nhắc tiền.",
-    "summary": "Tôi nhận tin về việc giao đồ ở điểm nhận DEMO, nhưng nội dung chỉ yêu cầu xác nhận thời gian qua DEMO-PHONE-0304, không nhắc tiền",
+    "raw_text": "SMS từ DEMO-PHONE-0304 hẹn tôi ra quầy nhận đồ lúc 16h, có đúng tên món tôi gửi sửa. Tôi báo nhầm vì cứ thấy số lạ là lo. Trong tin chỉ hỏi giờ đến lấy, không có link, không đòi chuyển tiền. Tôi đã tự gọi số trên phiếu cũ thì cửa hàng xác nhận là tin của họ.",
+    "summary": "Tin hẹn nhận đồ được đối chiếu với cửa hàng; không có yêu cầu tiền hay thông tin nhạy cảm.",
     "amount_vnd": null,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "other",
       "attack_vector": {
         "value": "sms",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "SMS từ DEMO-PHONE-0304"
+          }
+        ]
       },
       "impersonated_role": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "payment_channel": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "scenario_steps": {
         "value": [
-          "thông báo thông tin",
-          "không có yêu cầu thanh toán"
+          "Nhắn hẹn đến nhận đồ",
+          "Người báo tự gọi cửa hàng để đối chiếu"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "hẹn tôi ra quầy nhận đồ lúc 16h"
+          },
+          {
+            "source": "text",
+            "excerpt": "Tôi đã tự gọi số trên phiếu cũ thì cửa hàng xác nhận là tin của họ"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "other"
     },
     "entities": [
       {
@@ -1325,80 +1995,97 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": "2026-11-22T02:08:00Z",
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000217",
     "source": "seed",
     "is_synthetic": true,
-    "status": "ready",
+    "status": "needs_confirmation",
     "outcome": null,
-    "created_at": "2026-11-07T08:00:00Z",
-    "urgency_score": 3,
+    "created_at": "2026-11-24T07:56:00Z",
+    "urgency_score": 1.5,
     "scenario_family": "other",
-    "raw_text": "Ảnh phiếu hẹn sửa đồ ghi mã DEMO-ACC-0302 ở góc giấy. Đây là mã nội bộ của phiếu, không có lời đề nghị chuyển khoản.",
-    "summary": "Ảnh phiếu hẹn sửa đồ ghi mã DEMO-ACC-0302 ở góc giấy",
+    "raw_text": "Tôi gửi sửa cái quạt, bên cửa hàng SMS ảnh phiếu hẹn. Góc phiếu có DEMO-ACC-0302 nên tôi tưởng là số tài khoản lạ. Hỏi lại họ nói mã phiếu nội bộ, chỉ hẹn thứ sáu lấy đồ. Chưa có đề nghị trả tiền, cũng không có đường dẫn. Nhờ xem giúp có cần làm gì thêm không.",
+    "summary": "Mã phiếu sửa quạt bị hiểu nhầm là tài khoản; chưa thấy yêu cầu thanh toán.",
     "amount_vnd": null,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "other",
       "attack_vector": {
         "value": "sms",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "SMS ảnh phiếu hẹn"
+          }
+        ]
       },
       "impersonated_role": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "payment_channel": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "scenario_steps": {
         "value": [
-          "thông báo thông tin",
-          "không có yêu cầu thanh toán"
+          "Gửi phiếu hẹn sửa đồ",
+          "Giải thích mã phiếu và lịch nhận"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "bên cửa hàng SMS ảnh phiếu hẹn"
+          },
+          {
+            "source": "text",
+            "excerpt": "Hỏi lại họ nói mã phiếu nội bộ, chỉ hẹn thứ sáu lấy đồ"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "other"
     },
     "entities": [
       {
@@ -1408,80 +2095,102 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000218",
     "source": "seed",
     "is_synthetic": true,
-    "status": "ready",
+    "status": "needs_confirmation",
     "outcome": null,
-    "created_at": "2026-11-07T09:00:00Z",
-    "urgency_score": 3,
+    "created_at": "2026-11-26T14:46:00Z",
+    "urgency_score": 1.8,
     "scenario_family": "other",
-    "raw_text": "Trang demo-receipt-0304.example là nơi xem phiếu trả hàng mẫu, không có ảnh biên lai thanh toán hay yêu cầu đăng nhập.",
-    "summary": "Trang demo-receipt-0304",
+    "raw_text": "Tối 26/11 mình nhận SMS có demo-receipt-0304.example, tưởng biên lai chuyển tiền nên báo. Xem lại là phiếu đổi trả cái nồi, chỉ có ngày hẹn, không ghi đã thanh toán. Trang không yêu cầu đăng nhập hay nộp phí. Mình chưa xác minh được ai gửi nên vẫn để đây nhờ kiểm tra.",
+    "summary": "Đường dẫn phiếu đổi trả bị nhầm với biên lai; người báo chưa xác minh được nguồn gửi.",
     "amount_vnd": null,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "other",
       "attack_vector": {
         "value": "sms",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nhận SMS"
+          }
+        ]
       },
       "impersonated_role": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "payment_channel": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "scenario_steps": {
         "value": [
-          "thông báo thông tin",
-          "không có yêu cầu thanh toán"
+          "Gửi phiếu đổi trả qua SMS",
+          "Không có yêu cầu đăng nhập hoặc phí"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "phiếu đổi trả cái nồi, chỉ có ngày hẹn"
+          },
+          {
+            "source": "text",
+            "excerpt": "Trang không yêu cầu đăng nhập hay nộp phí"
+          }
+        ]
       },
       "url_pattern": {
         "value": "demo-receipt-0304.example",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "demo-receipt-0304.example"
+          }
+        ]
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "other"
     },
     "entities": [
       {
@@ -1491,80 +2200,102 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000219",
     "source": "seed",
     "is_synthetic": true,
-    "status": "ready",
-    "outcome": null,
-    "created_at": "2026-11-08T10:00:00Z",
-    "urgency_score": 3,
+    "status": "closed",
+    "outcome": "not_scam",
+    "created_at": "2026-11-23T09:18:00Z",
+    "urgency_score": 1.0,
     "scenario_family": "other",
-    "raw_text": "Người gửi đưa ảnh xác nhận thanh toán cho đơn giả lập, nhưng chủ đề là khoản đặt cọc thiết bị; không có trang xác minh hay lời nhắc nộp phí.",
-    "summary": "Người gửi đưa ảnh xác nhận thanh toán cho đơn giả lập, nhưng chủ đề là khoản đặt cọc thiết bị; không có trang xác minh hay lời nhắc nộp phí",
-    "amount_vnd": null,
-    "transaction_time": null,
+    "raw_text": "Bên cho thuê máy gửi SMS ảnh xác nhận đặt cọc 620.000đ. Số nhận trong ảnh DEMO-ACC-0304 khớp phiếu thuê tôi đang giữ, không phải người lạ nhắn đòi thêm. Không có trang xác minh nào. Tôi báo do thấy chữ chuyển khoản, giờ bổ sung để khỏi nhầm với vụ khác.",
+    "summary": "Ảnh đặt cọc 620.000đ khớp phiếu thuê, không có yêu cầu thêm tiền hoặc trang xác minh.",
+    "amount_vnd": 620000,
+    "transaction_time": "2026-11-23T08:37:00Z",
     "tactic_profile": {
-      "scenario_family": "other",
       "attack_vector": {
         "value": "sms",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "gửi SMS ảnh xác nhận đặt cọc"
+          }
+        ]
       },
       "impersonated_role": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "payment_channel": {
-        "value": null,
+        "value": "bank_transfer",
         "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chữ chuyển khoản"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "thông báo thông tin",
-          "không có yêu cầu thanh toán"
+          "Gửi ảnh đặt cọc",
+          "Người báo đối chiếu với phiếu thuê"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "ảnh xác nhận đặt cọc 620.000đ"
+          },
+          {
+            "source": "text",
+            "excerpt": "khớp phiếu thuê tôi đang giữ"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "other"
     },
     "entities": [
       {
@@ -1574,80 +2305,97 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": "2026-11-24T01:46:00Z",
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000220",
     "source": "seed",
     "is_synthetic": true,
-    "status": "ready",
-    "outcome": null,
-    "created_at": "2026-11-08T11:00:00Z",
-    "urgency_score": 2,
+    "status": "closed",
+    "outcome": "not_scam",
+    "created_at": "2026-11-19T02:13:00Z",
+    "urgency_score": 0.5,
     "scenario_family": "other",
-    "raw_text": "Tôi hỏi lịch hẹn lấy lại vật dụng ở kho DEMO, chỉ được trả lời giờ mở cửa. Không có khoản chuyển tiền nào.",
-    "summary": "Tôi hỏi lịch hẹn lấy lại vật dụng ở kho DEMO, chỉ được trả lời giờ mở cửa",
+    "raw_text": "Tôi nhắn SMS hỏi giờ lấy lại cái ô để quên. Số trả lời DEMO-PHONE-0601 chỉ báo quầy mở 8h đến 17h. Không gửi link hay đòi tiền. Tôi bấm nhầm báo cáo, xin ghi nhận lại giúp.",
+    "summary": "Tin trả lời giờ nhận đồ để quên bị báo nhầm, không có yêu cầu tiền.",
     "amount_vnd": null,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "other",
       "attack_vector": {
         "value": "sms",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Tôi nhắn SMS"
+          }
+        ]
       },
       "impersonated_role": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "payment_channel": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "scenario_steps": {
         "value": [
-          "thông báo thông tin",
-          "không có yêu cầu thanh toán"
+          "Hỏi giờ nhận đồ",
+          "Nhận thông tin giờ mở cửa"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "hỏi giờ lấy lại cái ô để quên"
+          },
+          {
+            "source": "text",
+            "excerpt": "chỉ báo quầy mở 8h đến 17h"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "other"
     },
     "entities": [
       {
@@ -1657,7 +2405,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": "2026-11-19T06:42:00Z",
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000221",
@@ -1665,72 +2416,86 @@
     "is_synthetic": true,
     "status": "in_progress",
     "outcome": null,
-    "created_at": "2026-11-08T12:00:00Z",
-    "urgency_score": 2,
+    "created_at": "2026-11-27T09:58:00Z",
+    "urgency_score": 1.2,
     "scenario_family": "other",
-    "raw_text": "Một tin nhắn về thay đổi địa điểm buổi tập nội bộ, không kèm đường dẫn hoặc yêu cầu cung cấp mã.",
-    "summary": "Một tin nhắn về thay đổi địa điểm buổi tập nội bộ, không kèm đường dẫn hoặc yêu cầu cung cấp mã",
+    "raw_text": "Tin SMS từ DEMO-PHONE-0602 báo buổi tập chuyển sang phòng phía sau lúc 19h30. Tôi chưa lưu số nên không biết ai, cũng không có link hoặc xin mã gì. Đang hỏi người phụ trách nhóm để xác nhận, chưa trả lời tin.",
+    "summary": "Tin đổi phòng sinh hoạt từ số chưa lưu; người báo đang xác nhận với nhóm.",
     "amount_vnd": null,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "other",
       "attack_vector": {
         "value": "sms",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Tin SMS từ DEMO-PHONE-0602"
+          }
+        ]
       },
       "impersonated_role": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "payment_channel": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "scenario_steps": {
         "value": [
-          "thông báo thông tin",
-          "không có yêu cầu thanh toán"
+          "Thông báo đổi địa điểm buổi tập",
+          "Người báo hỏi người phụ trách để xác nhận"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "buổi tập chuyển sang phòng phía sau lúc 19h30"
+          },
+          {
+            "source": "text",
+            "excerpt": "Đang hỏi người phụ trách nhóm để xác nhận"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "other"
     },
     "entities": [
       {
@@ -1740,80 +2505,92 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000222",
     "source": "seed",
     "is_synthetic": true,
-    "status": "ready",
-    "outcome": null,
-    "created_at": "2026-11-09T13:00:00Z",
-    "urgency_score": 2,
+    "status": "closed",
+    "outcome": "unknown",
+    "created_at": "2026-11-22T04:33:00Z",
+    "urgency_score": 0.7,
     "scenario_family": "other",
-    "raw_text": "Tôi ghi chú lại thời điểm trả một món đồ mượn, số DEMO-PHONE-0603 chỉ để hẹn gặp ở quầy.",
-    "summary": "Tôi ghi chú lại thời điểm trả một món đồ mượn, số DEMO-PHONE-0603 chỉ để hẹn gặp ở quầy",
+    "raw_text": "Em chỉ hẹn trả đồ mượn qua SMS số DEMO-PHONE-0603. Nhắn “chiều 4 rưỡi gặp ở quầy” thôi, không có khoản nào phải chuyển. Hôm trước em lỡ đưa chung vào báo cáo, giờ tách ra cho rõ.",
+    "summary": "Cuộc hẹn trả đồ mượn bị gộp nhầm vào báo cáo, không có giao dịch tiền.",
     "amount_vnd": null,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "other",
       "attack_vector": {
         "value": "sms",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "qua SMS"
+          }
+        ]
       },
       "impersonated_role": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "payment_channel": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "scenario_steps": {
         "value": [
-          "thông báo thông tin",
-          "không có yêu cầu thanh toán"
+          "Nhắn hẹn trả đồ"
         ],
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chiều 4 rưỡi gặp ở quầy"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "other"
     },
     "entities": [
       {
@@ -1823,7 +2600,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": "2026-11-23T02:06:00Z",
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000223",
@@ -1831,43 +2611,57 @@
     "is_synthetic": true,
     "status": "closed",
     "outcome": "confirmed_scam",
-    "created_at": "2026-11-09T14:00:00Z",
-    "closed_at": "2026-11-10T10:00:00Z",
-    "urgency_score": 8,
+    "created_at": "2026-11-18T02:19:00Z",
+    "closed_at": "2026-11-20T07:32:00Z",
+    "urgency_score": 6.2,
     "scenario_family": "police_impersonation",
-    "raw_text": "Trong hồ sơ mô phỏng đã duyệt, cuộc gọi thúc giục chuyển khoản vào DEMO-ACC-0701 để đối chiếu giấy tờ. Ca này đã được chuyên viên đóng.",
-    "summary": "Trong hồ sơ mô phỏng đã duyệt, cuộc gọi thúc giục chuyển khoản vào DEMO-ACC-0701 để đối chiếu giấy tờ",
-    "amount_vnd": 6000000,
-    "transaction_time": null,
+    "raw_text": "Tôi nhận cuộc gọi lúc 8h25, người gọi xưng cán bộ rà soát. Họ bảo giấy tờ của tôi bị dùng sai, yêu cầu chuyển 6.450.000đ qua ngân hàng để đối chiếu. Tin họ gửi ghi “tài khoản rà soát DEMO-ACC-0701, nộp trong buổi sáng”. Tôi làm theo rồi họ chặn liên lạc. Có ảnh giao dịch lúc 8h49.",
+    "summary": "Chuyển 6,45 triệu vì cuộc gọi đòi đối chiếu giấy tờ, sau đó bị chặn liên lạc.",
+    "amount_vnd": 6450000,
+    "transaction_time": "2026-11-18T01:49:00Z",
     "tactic_profile": {
-      "scenario_family": "police_impersonation",
       "attack_vector": {
         "value": "call",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Tôi nhận cuộc gọi"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "review_officer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "người gọi xưng cán bộ rà soát"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "transfer_money",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "yêu cầu chuyển 6.450.000đ qua ngân hàng để đối chiếu"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -1875,29 +2669,56 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "qua ngân hàng"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gọi điện về hồ sơ",
-          "thúc giục chuyển tiền đối chiếu"
+          "Gọi nói giấy tờ bị dùng sai",
+          "Đòi chuyển tiền đối chiếu",
+          "Chặn liên lạc sau khi nhận"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "giấy tờ của tôi bị dùng sai"
+          },
+          {
+            "source": "text",
+            "excerpt": "yêu cầu chuyển 6.450.000đ"
+          },
+          {
+            "source": "text",
+            "excerpt": "họ chặn liên lạc"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
-      }
+        "value": [
+          "nộp trong buổi sáng"
+        ],
+        "provenance": "in_material",
+        "level": "high",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nộp trong buổi sáng"
+          }
+        ]
+      },
+      "scenario_family": "police_impersonation"
     },
     "entities": [
       {
@@ -1907,7 +2728,9 @@
         "needs_confirmation": false,
         "lookup_eligible": true
       }
-    ]
+    ],
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000224",
@@ -1915,43 +2738,57 @@
     "is_synthetic": true,
     "status": "closed",
     "outcome": "confirmed_scam",
-    "created_at": "2026-11-09T15:00:00Z",
-    "closed_at": "2026-11-10T10:00:00Z",
-    "urgency_score": 8,
+    "created_at": "2026-11-19T10:02:00Z",
+    "closed_at": "2026-11-22T03:17:00Z",
+    "urgency_score": 5.9,
     "scenario_family": "police_impersonation",
-    "raw_text": "Bản ghi huấn luyện thứ hai cùng DEMO-ACC-0701: đối tượng tự nhận tổ rà soát và đòi nộp tiền trước khi xác minh hồ sơ.",
-    "summary": "Bản ghi huấn luyện thứ hai cùng DEMO-ACC-0701: đối tượng tự nhận tổ rà soát và đòi nộp tiền trước khi xác minh hồ sơ",
-    "amount_vnd": 9000000,
-    "transaction_time": null,
+    "raw_text": "Chiều 19/11 có người gọi tự xưng cán bộ tổ rà soát, nói giấy tờ cần xác minh gấp. Tôi đang bận nên nghe vội, họ bảo chuyển khoản 3.625.000đ trước mới đối chiếu được. Tôi chép lại từ app: DEMO-ACC-0701. Chuyển xong họ lại đòi thêm, tôi dừng và nhờ con kiểm tra. Tôi chỉ có cuộc gọi, không có giấy tờ họ gửi.",
+    "summary": "Yêu cầu chuyển trước 3,625 triệu để xác minh giấy tờ, rồi tiếp tục đòi thêm tiền.",
+    "amount_vnd": 3625000,
+    "transaction_time": "2026-11-19T08:53:00Z",
     "tactic_profile": {
-      "scenario_family": "police_impersonation",
       "attack_vector": {
         "value": "call",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "có người gọi"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "review_officer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "tự xưng cán bộ tổ rà soát"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "transfer_money",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chuyển khoản 3.625.000đ trước mới đối chiếu được"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -1959,29 +2796,49 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "chuyển khoản 3.625.000đ"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gọi điện về hồ sơ",
-          "thúc giục chuyển tiền đối chiếu"
+          "Gọi nói giấy tờ cần xác minh",
+          "Đòi chuyển trước để đối chiếu",
+          "Yêu cầu thêm tiền"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nói giấy tờ cần xác minh gấp"
+          },
+          {
+            "source": "text",
+            "excerpt": "trước mới đối chiếu được"
+          },
+          {
+            "source": "text",
+            "excerpt": "Chuyển xong họ lại đòi thêm"
+          }
+        ]
       },
       "url_pattern": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "police_impersonation"
     },
     "entities": [
       {
@@ -1991,7 +2848,9 @@
         "needs_confirmation": false,
         "lookup_eligible": true
       }
-    ]
+    ],
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000225",
@@ -1999,43 +2858,57 @@
     "is_synthetic": true,
     "status": "closed",
     "outcome": "confirmed_scam",
-    "created_at": "2026-11-10T08:00:00Z",
-    "closed_at": "2026-11-11T10:00:00Z",
-    "urgency_score": 8,
+    "created_at": "2026-11-20T14:03:00Z",
+    "closed_at": "2026-11-23T06:47:00Z",
+    "urgency_score": 4.5,
     "scenario_family": "fake_receipt",
-    "raw_text": "Ảnh biên nhận mẫu dẫn sang demo-check-0702.example để xác minh nhận tiền dù số dư chưa tăng. Chuyên viên đã kết luận ca mô phỏng.",
-    "summary": "Ảnh biên nhận mẫu dẫn sang demo-check-0702",
-    "amount_vnd": 3000000,
+    "raw_text": "Khách mua bộ chăn nhắn Zalo, gửi ảnh biên nhận 895.000đ lúc 20h09. Tôi xem số dư ngân hàng chưa tăng, họ nói “mở demo-check-0702.example để xác minh nhận tiền” rồi giục đưa hàng ngay. Tôi chưa giao. Sáng hôm sau tài khoản vẫn không có khoản này, khách cũng xóa hết tin.",
+    "summary": "Ảnh biên nhận 895.000đ không có giao dịch tương ứng, người mua giục mở trang xác minh.",
+    "amount_vnd": 895000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "fake_receipt",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nhắn Zalo"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "buyer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Khách mua bộ chăn"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "verify_receipt",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "mở demo-check-0702.example để xác minh nhận tiền"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -2043,29 +2916,54 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "số dư ngân hàng chưa tăng"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gửi ảnh biên nhận",
-          "dẫn sang trang xác minh"
+          "Gửi ảnh biên nhận",
+          "Giục xác minh trên trang ngoài và giao hàng",
+          "Không có tiền về, tin nhắn bị xóa"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "gửi ảnh biên nhận 895.000đ"
+          },
+          {
+            "source": "text",
+            "excerpt": "rồi giục đưa hàng ngay"
+          },
+          {
+            "source": "text",
+            "excerpt": "khách cũng xóa hết tin"
+          }
+        ]
       },
       "url_pattern": {
         "value": "demo-check-0702.example",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "demo-check-0702.example"
+          }
+        ]
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "fake_receipt"
     },
     "entities": [
       {
@@ -2075,7 +2973,9 @@
         "needs_confirmation": false,
         "lookup_eligible": true
       }
-    ]
+    ],
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000226",
@@ -2083,43 +2983,57 @@
     "is_synthetic": true,
     "status": "closed",
     "outcome": "confirmed_scam",
-    "created_at": "2026-11-10T09:00:00Z",
-    "closed_at": "2026-11-11T10:00:00Z",
-    "urgency_score": 8,
+    "created_at": "2026-11-22T11:29:00Z",
+    "closed_at": "2026-11-24T08:11:00Z",
+    "urgency_score": 4.4,
     "scenario_family": "fake_receipt",
-    "raw_text": "Người mua gửi phiếu chuyển tiền giả và chỉ đường vào demo-check-0702.example. Kiểm tra nội bộ không thấy tiền về.",
-    "summary": "Người mua gửi phiếu chuyển tiền giả và chỉ đường vào demo-check-0702",
-    "amount_vnd": 6000000,
+    "raw_text": "Ban đầu tôi tưởng mạng ngân hàng chậm. Người mua nhắn Facebook là đã chuyển 1.215.000đ, có phiếu chụp màn hình, rồi gửi demo-check-0702.example bắt xác minh. Tôi mở app riêng kiểm tra nhiều lần không thấy giao dịch. Hỏi lại thì họ chỉ gửi lại ảnh cũ, không có mã giao dịch khác. Hàng vẫn ở nhà tôi.",
+    "summary": "Người mua lặp lại ảnh chuyển 1,215 triệu và đòi xác minh qua trang ngoài; hàng chưa giao.",
+    "amount_vnd": 1215000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "fake_receipt",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nhắn Facebook"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "buyer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "Người mua"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "verify_receipt",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "gửi demo-check-0702.example bắt xác minh"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -2127,29 +3041,54 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "mạng ngân hàng"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "gửi ảnh biên nhận",
-          "dẫn sang trang xác minh"
+          "Gửi ảnh chuyển khoản",
+          "Yêu cầu xác minh ở trang ngoài",
+          "Lặp lại ảnh khi người bán chưa nhận tiền"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "có phiếu chụp màn hình"
+          },
+          {
+            "source": "text",
+            "excerpt": "bắt xác minh"
+          },
+          {
+            "source": "text",
+            "excerpt": "họ chỉ gửi lại ảnh cũ"
+          }
+        ]
       },
       "url_pattern": {
         "value": "demo-check-0702.example",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "demo-check-0702.example"
+          }
+        ]
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
+        "value": null,
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
-      }
+      },
+      "scenario_family": "fake_receipt"
     },
     "entities": [
       {
@@ -2159,7 +3098,9 @@
         "needs_confirmation": false,
         "lookup_eligible": true
       }
-    ]
+    ],
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000227",
@@ -2167,42 +3108,56 @@
     "is_synthetic": true,
     "status": "ready",
     "outcome": null,
-    "created_at": "2026-11-10T10:00:00Z",
-    "urgency_score": 7,
+    "created_at": "2026-12-01T14:18:00Z",
+    "urgency_score": 6.7,
     "scenario_family": "investment_or_job",
-    "raw_text": "Tôi được mời làm lượt nhiệm vụ thử rồi bị yêu cầu nạp vào DEMO-ACC-0801. Tin nhắn còn dẫn đến demo-task-0801.example để xem số dư.",
-    "summary": "Tôi được mời làm lượt nhiệm vụ thử rồi bị yêu cầu nạp vào DEMO-ACC-0801",
-    "amount_vnd": 9000000,
-    "transaction_time": null,
+    "raw_text": "Em làm việc lẻ trên nhóm Zalo, người điều phối giao lượt thử xong trả 24k. Lúc 20h36 họ nói muốn rút tiếp thì “nạp bảo chứng đơn gộp” 2.350.000đ qua ngân hàng. Số họ gửi: DEMO-ACC-0801, bảng số dư ở demo-task-0801.example. Em đã chuyển, giờ trang có số tiền mà bấm rút cứ lỗi. Họ đòi thêm 3 triệu em không gửi nữa.",
+    "summary": "Đã nạp 2,35 triệu bảo chứng đơn gộp, số dư hiện trên trang nhưng không rút được.",
+    "amount_vnd": 2350000,
+    "transaction_time": "2026-12-01T13:42:00Z",
     "tactic_profile": {
-      "scenario_family": "investment_or_job",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "trên nhóm Zalo"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "task_coordinator",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "người điều phối"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "transfer_money",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nạp bảo chứng đơn gộp"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -2210,29 +3165,65 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "2.350.000đ qua ngân hàng"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "giao nhiệm vụ thử",
-          "yêu cầu nạp tiền để tiếp tục"
+          "Trả tiền lượt thử",
+          "Đòi bảo chứng đơn gộp",
+          "Hiện số dư nhưng không cho rút, yêu cầu nạp thêm"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "giao lượt thử xong trả 24k"
+          },
+          {
+            "source": "text",
+            "excerpt": "nạp bảo chứng đơn gộp"
+          },
+          {
+            "source": "text",
+            "excerpt": "bấm rút cứ lỗi"
+          },
+          {
+            "source": "text",
+            "excerpt": "Họ đòi thêm 3 triệu"
+          }
+        ]
       },
       "url_pattern": {
         "value": "demo-task-0801.example",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "demo-task-0801.example"
+          }
+        ]
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
-      }
+        "value": [
+          "nạp bảo chứng đơn gộp"
+        ],
+        "provenance": "in_material",
+        "level": "high",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "nạp bảo chứng đơn gộp"
+          }
+        ]
+      },
+      "scenario_family": "investment_or_job"
     },
     "entities": [
       {
@@ -2249,7 +3240,10 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   },
   {
     "id": "c0000000-0000-0000-0000-000000000228",
@@ -2257,42 +3251,56 @@
     "is_synthetic": true,
     "status": "ready",
     "outcome": null,
-    "created_at": "2026-11-11T11:00:00Z",
-    "urgency_score": 8,
+    "created_at": "2026-12-02T05:41:00Z",
+    "urgency_score": 4.8,
     "scenario_family": "investment_or_job",
-    "raw_text": "Một nhóm giao việc nói tôi phải ứng khoản nhỏ vào DEMO-ACC-0801 mới mở rút tiền; họ gửi demo-task-0801.example, tôi chưa bấm.",
-    "summary": "Một nhóm giao việc nói tôi phải ứng khoản nhỏ vào DEMO-ACC-0801 mới mở rút tiền; họ gửi demo-task-0801",
-    "amount_vnd": 3000000,
+    "raw_text": "Tôi thấy bài tuyển việc Facebook rồi vào nhóm chat, có người điều phối cho làm 1 lượt miễn phí. Trưa nay họ nhắn “bảo chứng đơn gộp mới mở rút”, yêu cầu ck 1.680.000đ vào DEMO-ACC-0801. Còn gửi demo-task-0801.example để xem tiền công. Tôi chưa chuyển vì thấy người trong nhóm hỏi rút tiền đều bị xóa tin. Gửi bên mình kiểm tra giúp.",
+    "summary": "Cùng tài khoản và trang nhiệm vụ đòi 1,68 triệu để mở rút; người báo chưa chuyển.",
+    "amount_vnd": 1680000,
     "transaction_time": null,
     "tactic_profile": {
-      "scenario_family": "investment_or_job",
       "attack_vector": {
         "value": "social_chat",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "bài tuyển việc Facebook rồi vào nhóm chat"
+          }
+        ]
       },
       "impersonated_role": {
         "value": "task_coordinator",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "người điều phối"
+          }
+        ]
       },
       "impersonated_organization": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
       "requested_action": {
         "value": "transfer_money",
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "yêu cầu ck 1.680.000đ"
+          }
+        ]
       },
       "requested_tool": {
         "value": null,
-        "provenance": "reporter_statement",
+        "provenance": "inferred",
         "level": "low",
         "evidence": []
       },
@@ -2300,29 +3308,61 @@
         "value": "bank_transfer",
         "provenance": "reporter_statement",
         "level": "medium",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "ck 1.680.000đ vào DEMO-ACC-0801"
+          }
+        ]
       },
       "scenario_steps": {
         "value": [
-          "giao nhiệm vụ thử",
-          "yêu cầu nạp tiền để tiếp tục"
+          "Giao lượt miễn phí",
+          "Đòi bảo chứng để mở rút",
+          "Xóa câu hỏi về rút tiền"
         ],
         "provenance": "reporter_statement",
-        "level": "high",
-        "evidence": []
+        "level": "medium",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "cho làm 1 lượt miễn phí"
+          },
+          {
+            "source": "text",
+            "excerpt": "bảo chứng đơn gộp mới mở rút"
+          },
+          {
+            "source": "text",
+            "excerpt": "người trong nhóm hỏi rút tiền đều bị xóa tin"
+          }
+        ]
       },
       "url_pattern": {
         "value": "demo-task-0801.example",
-        "provenance": "reporter_statement",
+        "provenance": "in_material",
         "level": "high",
-        "evidence": []
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "demo-task-0801.example"
+          }
+        ]
       },
       "distinctive_markers": {
-        "value": [],
-        "provenance": "reporter_statement",
-        "level": "low",
-        "evidence": []
-      }
+        "value": [
+          "bảo chứng đơn gộp"
+        ],
+        "provenance": "in_material",
+        "level": "high",
+        "evidence": [
+          {
+            "source": "text",
+            "excerpt": "bảo chứng đơn gộp"
+          }
+        ]
+      },
+      "scenario_family": "investment_or_job"
     },
     "entities": [
       {
@@ -2339,6 +3379,9 @@
         "needs_confirmation": false,
         "lookup_eligible": false
       }
-    ]
+    ],
+    "closed_at": null,
+    "prompt_version": "seed-polish.v1",
+    "model_name": "manual-seed"
   }
 ]

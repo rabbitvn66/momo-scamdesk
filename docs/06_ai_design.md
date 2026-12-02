@@ -17,6 +17,7 @@ Nếu bỏ AI: khó đọc ảnh/chat tự do, so sánh các cách diễn đạt
 ## 2. Mô hình và hạ tầng AI
 
 - Nhà cung cấp mặc định: **Gemini API (free tier)**, có vision; tên model đặt qua `GEMINI_MODEL`, không hardcode.
+- Cấu hình Preview `final/polish` ngày 02/12/2026 dùng `gemini-3.5-flash-lite` sau khi model cũ trả HTTP 404. [Tài liệu model](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) xác nhận bản ổn định, nhận ảnh/văn bản, hỗ trợ JSON và có tầng miễn phí. Không bật thanh toán hoặc đổi nhà cung cấp; phải kiểm tra bằng lời gọi mới vì cache thành công không chứng minh model hiện tại còn hoạt động.
 - Toàn bộ lời gọi qua `src/lib/ai/adapter.ts`: `generateStructured({ schema, system, input, images?, cacheKey })`.
 - Không huấn luyện model riêng. Không embedding riêng trong MVP.
 - Bản miễn phí có giới hạn tốc độ và có thể dùng dữ liệu để cải thiện sản phẩm của nhà cung cấp → **chỉ gửi dữ liệu synthetic**.
@@ -147,7 +148,7 @@ type LinkCandidate = {
 - Mỗi **campaign gốc** gồm: persona (vai, tổ chức hư cấu), `scenario_steps`, `distinctive_markers`, `requested_tool` (nếu có), kênh thanh toán, mẫu URL (đuôi `.example`), tập định danh giả (`DEMO-...`).
 - Thương hiệu, tổ chức, số điện thoại, tài khoản, link: **hư cấu**, không trùng thực thể thật.
 
-### 6.2 Trình sinh biến thể (`pnpm sim:variants`)
+### 6.2 Trình sinh biến thể (`npm run sim:variants`)
 Từ một campaign gốc sinh các ca văn bản (và tùy chọn ảnh chat dựng bằng HTML/ảnh chụp) thuộc ba loại, **mỗi ca gắn nhãn nguồn**:
 
 | Loại | Định nghĩa | Mục đích |
@@ -158,13 +159,17 @@ Từ một campaign gốc sinh các ca văn bản (và tùy chọn ảnh chat d�
 
 Mỗi biến thể có metadata: `campaign_id`, `variant_type`, `generator_version`, `seed`, `is_synthetic = true`.
 
-### 6.3 Staff Security Training — Controlled Blind Simulation (P1)
+### 6.3 Staff Security Training — Controlled Blind Simulation (P1, chốt 02/12/2026)
 
+- **Kích hoạt và phân quyền:** chỉ admin tạo hoặc hủy đợt pending ở `/admin`; staff không tự mở đợt. Một cổng `/login` cấp vai trò phía server; admin và analyst không có quyền vào không gian của nhau. Analyst nhận mục thông báo công việc khi tải trang và poll khoảng 15 giây; `/practice` và `/api/practice` chỉ nhận analyst có assignment hợp lệ. Không có link luyện tập trên menu, không checkbox thông báo từng lượt.
+- **Lưu trạng thái:** `drill_assignments` lưu người tạo, phiên bản kịch bản, trạng thái, mốc thời gian và JSON kết quả. JWT buộc `assignmentId` + analyst; DB đối chiếu các lựa chọn đã lưu để ngăn phát lại hoặc ghi đè khi hai tab gửi đồng thời. Hoàn tất hoặc chủ động kết thúc đều reveal và lưu điểm/tiêu chí/nguồn phản hồi.
+- **Ngoại lệ định danh được duyệt:** riêng kịch bản nội bộ `staff_helpdesk.v1`, tên gửi “Bộ phận Hỗ trợ CNTT” và mã “YC-20418” là hư cấu, không tiền tố DEMO trước reveal. Không thương hiệu thật, liên kết, mật khẩu, OTP hay thanh toán. Mọi bản ghi vẫn `is_synthetic = true`; ngoại lệ không áp dụng seed/report/simulator khác.
+- **Audit riêng:** sự kiện `drill_*` và log training cũ bị lọc ở truy vấn audit analyst, kể cả tìm kiếm trực tiếp. Admin đọc nhật ký diễn tập ở `/admin`; cache/usage feedback không xuất hiện trên trang analyst.
 - Đây là luồng P1 dành cho **nhân viên nội bộ (Staff)**; không phải chiến dịch User Awareness Training cho khách hàng. User Awareness tiếp tục là P2 và có hành trình riêng.
 - **Thông báo ở cấp chương trình:** tổ chức phải thông báo trước rằng nhân viên có thể tham gia hoạt động diễn tập an ninh định kỳ, nêu mục đích đào tạo, phạm vi dữ liệu, cách sử dụng kết quả và đầu mối liên hệ. Không thông báo trước thời điểm, nội dung hoặc dấu hiệu cụ thể của từng tình huống.
 - **Blind Simulation có kiểm soát:** nhân viên tương tác với tình huống synthetic trong ứng dụng. Không hiển thị nhãn/banner tiết lộ đó là mô phỏng trước khi nhân viên hoàn tất lựa chọn hoặc chủ động kết thúc lượt. Sau đó, hệ thống reveal rõ đây là bài diễn tập và chuyển sang phần giải thích. Không giả mạo thương hiệu, tổ chức, người thật hoặc dịch vụ bên ngoài; không gửi email/SMS giả, không tạo link có thể truy cập, không yêu cầu mật khẩu hay thông tin thanh toán.
 - **AI Dual-Agent là hai vai trò trong một pipeline, không bắt buộc là hai model/agent độc lập:**
-  1. `Scenario Generator`: chọn và tạo biến thể từ thư viện campaign/template synthetic đã được duyệt; chỉ điền các trường an toàn theo schema, định danh `DEMO-...` và domain `.example`. Không tạo nội dung hướng dẫn chiếm đoạt, né phát hiện hoặc thông điệp có thể tái sử dụng để tấn công ngoài đời.
+  1. `Scenario Generator`: chọn và tạo biến thể từ thư viện campaign/template synthetic đã được duyệt; chỉ điền các trường an toàn theo schema. Simulator ngoài diễn tập vẫn dùng `DEMO-...`/`.example`; diễn tập nội bộ áp dụng ngoại lệ tên gửi/mã yêu cầu nêu trên. Kịch bản đang triển khai dùng ba lượt dựng sẵn được duyệt, không tuyên bố sinh hội thoại động bằng AI. Không tạo nội dung hướng dẫn chiếm đoạt, né phát hiện hoặc thông điệp có thể tái sử dụng để tấn công ngoài đời.
   2. `Behavior Evaluator`: diễn giải phản ứng theo rubric phiên bản hóa. Điểm cuối do code xác định đối chiếu với rubric; LLM chỉ hỗ trợ phân loại/diễn đạt feedback trong giới hạn đã định, không tự đặt ground truth hoặc tự quyết định đạt/không đạt.
 - Học viên cần nhận diện dấu hiệu, viện dẫn bằng chứng, chọn cách xác minh qua kênh chính thức và quyết định báo cáo/escalate. Giới hạn số lượt và chỉ ghi nhận hành vi cần thiết cho mục tiêu đào tạo.
 - Mỗi kịch bản có rubric xác định trước: dấu hiệu cần nhận ra, bằng chứng liên quan, hành động an toàn được chấp nhận và lỗi nghiêm trọng cần tránh. Trọng số/ngưỡng đạt phải được chốt trước khi chạy thử, không điều chỉnh tùy theo câu trả lời của từng học viên.
@@ -173,7 +178,7 @@ Mỗi biến thể có metadata: `campaign_id`, `variant_type`, `generator_versi
 - Nếu LLM từ chối/lọc nội dung hoặc gặp lỗi → dùng kịch bản mẫu dựng sẵn; không làm gián đoạn bài thực hành.
 - Kết quả chỉ phục vụ đào tạo và cải thiện chương trình; không dùng để bêu tên, kỷ luật hoặc xếp hạng công khai cá nhân.
 
-### 6.4 Gap report (`pnpm gap:report`)
+### 6.4 Gap report (`npm run gap:report`)
 Chạy các biến thể qua pipeline và liệt kê:
 - `hard_positive` bị **bỏ sót** (điểm < `t_suspect`) và nguyên nhân thường gặp theo trường.
 - `hard_negative` bị **gộp nhầm** (điểm ≥ `t_suspect`) và trường nào gây ra.

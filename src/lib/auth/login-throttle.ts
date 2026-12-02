@@ -16,7 +16,7 @@ export interface LoginThrottleCheckResult {
  */
 export async function checkLoginThrottle(
   ipHash: string,
-  roleScope: "staff" | "user" = "staff"
+  roleScope: "staff" | "user" | "login" = "login"
 ): Promise<LoginThrottleCheckResult> {
   const now = new Date();
   const { windowStart, resetAt } = calculateWindow(now);
@@ -40,8 +40,8 @@ export async function checkLoginThrottle(
       retryAfterSeconds,
       dbError: false,
     };
-  } catch (error) {
-    console.error("[Login Throttle Check Error]:", error);
+  } catch {
+    console.error("[Login Throttle Check Error]");
     return {
       allowed: false,
       retryAfterSeconds: 60,
@@ -55,7 +55,7 @@ export async function checkLoginThrottle(
  */
 export async function recordLoginFailure(
   ipHash: string,
-  roleScope: "staff" | "user" = "staff"
+  roleScope: "staff" | "user" | "login" = "login"
 ): Promise<void> {
   const now = new Date();
   const { windowStart } = calculateWindow(now);
@@ -68,7 +68,7 @@ export async function recordLoginFailure(
       ON CONFLICT ("key", "window_start")
       DO UPDATE SET "count" = rate_limits."count" + 1;
     `);
-  } catch (error) {
-    console.error("[Login Throttle Record Error]:", error);
+  } catch {
+    console.error("[Login Throttle Record Error]");
   }
 }

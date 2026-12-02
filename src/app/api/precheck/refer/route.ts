@@ -176,8 +176,8 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (error) {
-    console.error("[Precheck Refer Error]:", error);
+  } catch {
+    console.error("[Precheck Refer Error]");
     return createErrorResponse(
       "db_unavailable",
       "Không thể gửi chuyên viên xem xét lúc này. Vui lòng thử lại sau."

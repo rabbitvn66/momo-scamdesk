@@ -36,6 +36,10 @@ describe("audit paginated reader", () => {
     const dialect = new PgDialect();
     const where = dialect.sqlToQuery(query.where.mock.calls[0][0]);
     expect(where.params).toEqual(["analyst", "create_package"]);
+    expect(where.sql).toContain("'drill_'");
+    expect(where.sql).toContain("'drill_assignment'");
+    expect(where.sql).toContain("'training_feedback'");
+    expect(where.sql).toContain("'practice'");
     expect(query.orderBy.mock.calls[0].map((value) => dialect.sqlToQuery(value).sql)).toEqual([
       '"audit_events"."created_at" desc',
       '"audit_events"."id" desc',
@@ -51,5 +55,12 @@ describe("audit paginated reader", () => {
   it("rejects invalid pagination before accessing the database", async () => {
     await expect(getAuditEventsPage({ page: -1 })).rejects.toThrow();
     expect(query.select).not.toHaveBeenCalled();
+  });
+  it("cannot reveal drill events through an explicit action filter", async () => {
+    await getAuditEventsPage({ page: 1, action: "drill_created" });
+    const predicate = new PgDialect().sqlToQuery(query.where.mock.calls[0][0]);
+    expect(predicate.params).toEqual(["drill_created"]);
+    expect(predicate.sql).toContain("left(\"audit_events\".\"action\", 6) <> 'drill_'");
+    expect(predicate.sql).toContain(" and ");
   });
 });

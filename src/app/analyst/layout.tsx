@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { roleHome } from "@/lib/auth/access";
 import { Menu } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
 import { countOpenSecurityAlerts } from "@/lib/db/queries/securityAlerts";
@@ -6,6 +8,8 @@ import { countNewSecurityReports } from "@/lib/db/queries/securityReports";
 import { countPendingAdvisories } from "@/lib/db/queries/advisories";
 import { SyntheticBanner } from "@/components/common/SyntheticBanner";
 import { LogoutButton } from "@/components/common/LogoutButton";
+import { getWorkNotice } from "@/lib/db/queries/drills";
+import { WorkNotice } from "@/components/analyst/WorkNotice";
 
 export default async function AnalystLayout({
   children,
@@ -14,13 +18,14 @@ export default async function AnalystLayout({
 }) {
   const session = await getSession();
   if (session.role !== "analyst") {
-    return <main id="main-content" className="flex-1">{children}</main>;
+    redirect(roleHome(session.role));
   }
 
-  const [alertsRes, reportsRes, advisoriesRes] = await Promise.all([
+  const [alertsRes, reportsRes, advisoriesRes, notice] = await Promise.all([
     countOpenSecurityAlerts(),
     countNewSecurityReports(),
     countPendingAdvisories(),
+    session.userId ? getWorkNotice(session.userId).catch(() => ({ assignment: null })) : Promise.resolve({ assignment: null }),
   ]);
 
   const navItems = [
@@ -40,9 +45,8 @@ export default async function AnalystLayout({
       label: "Báo cáo sự cố",
       badge: reportsRes.ok && reportsRes.count > 0 ? reportsRes.count : undefined,
     },
-    { href: "/analyst/audit", label: "Nhật ký audit" },
+    { href: "/analyst/audit", label: "Nhật ký" },
     { href: "/analyst/system", label: "Hệ thống" },
-    { href: "/practice", label: "Luyện tập" },
   ];
 
   return (
@@ -52,7 +56,7 @@ export default async function AnalystLayout({
         <aside className="border-b border-line bg-surface md:w-64 md:shrink-0 md:border-b-0 md:border-r">
           <div className="flex items-center justify-between px-4 py-3 md:border-b md:border-line">
             <Link href="/analyst" className="text-base font-bold text-primary">
-              ScamDesk Staff
+              ScamDesk
             </Link>
             <details className="relative md:hidden">
               <summary
@@ -79,7 +83,7 @@ export default async function AnalystLayout({
                     )}
                   </Link>
                 ))}
-                <LogoutButton redirectTo="/analyst/login" />
+                <LogoutButton redirectTo="/login" />
               </nav>
             </details>
           </div>
@@ -103,12 +107,13 @@ export default async function AnalystLayout({
               </Link>
             ))}
             <div className="mt-4 border-t border-line pt-3">
-              <LogoutButton redirectTo="/analyst/login" className="w-full text-left rounded-lg px-3 py-2 text-sm font-medium text-ink-600 hover:bg-primary-50 hover:text-primary" />
+              <LogoutButton redirectTo="/login" className="w-full text-left rounded-lg px-3 py-2 text-sm font-medium text-ink-600 hover:bg-primary-50 hover:text-primary" />
             </div>
           </nav>
         </aside>
 
         <main id="main-content" className="flex-1">
+          <WorkNotice initial={notice} />
           {children}
         </main>
       </div>

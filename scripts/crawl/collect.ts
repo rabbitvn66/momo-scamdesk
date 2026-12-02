@@ -23,17 +23,6 @@ async function loadRobots(origin: string) {
     return robotsParser(`${origin}/robots.txt`, text);
 }
 
-function decodeEntities(s: string): string {
-    return s
-        .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-        .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(parseInt(n, 10)))
-        .replace(/&quot;/g, '"')
-        .replace(/&amp;/g, "&")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&#39;/g, "'");
-}
-
 function extractMeta(html: string) {
     const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim() ?? null;
     const published =

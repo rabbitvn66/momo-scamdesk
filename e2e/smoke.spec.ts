@@ -1,13 +1,15 @@
 import { test, expect } from "@playwright/test";
 
-const hasLiveConfig = [
+const hasAnalystCredentials = ["ANALYST_DEMO_EMAIL", "ANALYST_DEMO_PASSWORD"].every(
+  (name) => Boolean(process.env[name])
+);
+// Preview already owns DB/model/signing configuration; HTTP tests only need login.
+const hasLiveConfig = hasAnalystCredentials && (Boolean(process.env.BASE_URL) || [
   "DATABASE_URL",
   "GEMINI_API_KEY",
   "GEMINI_MODEL",
   "SESSION_SECRET",
-  "ANALYST_DEMO_EMAIL",
-  "ANALYST_DEMO_PASSWORD",
-].every((name) => Boolean(process.env[name]));
+].every((name) => Boolean(process.env[name])));
 
 test("P0 backend thật: gửi ca → xác nhận → analyst → liên kết → gói đề nghị", async ({
   page,
@@ -15,7 +17,7 @@ test("P0 backend thật: gửi ca → xác nhận → analyst → liên kết �
 }, testInfo) => {
   test.skip(
     !hasLiveConfig,
-    "Thiếu cấu hình DB/Gemini/auth; không thay thế smoke thật bằng fixture."
+    "Cần tài khoản analyst cho Preview hoặc đủ cấu hình DB/Gemini/auth khi chạy local; không thay smoke thật bằng fixture."
   );
   test.setTimeout(240000);
   expect((await request.get("/api/health")).status()).toBe(200);
@@ -49,14 +51,14 @@ test("P0 backend thật: gửi ca → xác nhận → analyst → liên kết �
   await page.getByRole("button", { name: "Xác nhận thông tin & Gửi phân tích" }).click();
   expect((await confirmation).status()).toBe(200);
 
-  await page.goto("/analyst/login");
-  await page.getByLabel("Email công vụ (Demo)").fill(process.env.ANALYST_DEMO_EMAIL!);
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(process.env.ANALYST_DEMO_EMAIL!);
   await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.ANALYST_DEMO_PASSWORD!);
   const loginResponse = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/auth/login") && response.request().method() === "POST"
   );
-  await page.getByRole("button", { name: "Đăng nhập vào Workspace" }).click();
+  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   expect((await loginResponse).status()).toBe(200);
   await expect(page).toHaveURL(/\/analyst$/);
   await expect(page.getByRole("heading", { name: "Hàng đợi ca", exact: true })).toBeVisible();
@@ -85,60 +87,13 @@ test("P0 backend thật: gửi ca → xác nhận → analyst → liên kết �
   await advance.click();
   await expect(page.getByTestId(`package-copy-${packageData.id}`)).toBeVisible();
   await page.goto("/analyst/audit?actor=analyst&action=export_package");
-  await expect(page.getByTestId("audit-table")).toContainText(packageData.id.slice(0, 8));
+  await expect(page.getByTestId("audit-table")).toContainText(`HS-${packageData.id.replace(/-/g, "").slice(-8).toUpperCase()}`);
   await page.screenshot({ path: testInfo.outputPath("p0-audit.png"), fullPage: true });
 });
 
-test("W14 backend thật: giới hạn lượt, không lộ nhãn trước lựa chọn, reveal và rubric", async ({
-  page,
-}, testInfo) => {
-  test.skip(
-    Boolean(process.env.BASE_URL) && !process.env.SESSION_SECRET,
-    "Môi trường ngoài chưa có cấu hình ký phiên."
-  );
-  test.setTimeout(90000);
-  await page.goto("/practice");
-  await expect(page.getByText(/mô phỏng|synthetic|giả lập/i)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Mở phiên", exact: true })).toBeDisabled();
-  await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Mở phiên", exact: true }).click();
-  await expect(page.getByTestId("practice-turn")).toBeVisible();
-  await page.screenshot({
-    path: testInfo.outputPath("practice-before-reveal.png"),
-    fullPage: true,
-  });
-  for (const choice of ["verify_channel", "pause", "report"]) {
-    await expect(page.getByTestId("practice-turn")).toBeVisible();
-    await expect(page.getByText(/mô phỏng|synthetic|giả lập/i)).toHaveCount(0);
-    await page.getByTestId(`practice-choice-${choice}`).click();
-  }
-  await expect(page.getByTestId("practice-reveal")).toBeVisible({ timeout: 60000 });
-  await expect(page.getByTestId("practice-score")).toHaveText("Điểm theo rubric: 100/100");
-  await expect(page.getByTestId("practice-turn")).toHaveCount(0);
-  await expect(page.locator("input[type=password], input[type=email], textarea")).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath("practice-reveal.png"), fullPage: true });
-});
-
-test("W14 từ chối phiên giả và dữ liệu ngoài lựa chọn", async ({ request }) => {
-  expect(
-    (
-      await request.post("/api/practice", {
-        data: { action: "start", program_notice_acknowledged: false },
-      })
-    ).status()
-  ).toBe(400);
-  expect(
-    (
-      await request.post("/api/practice", { data: { message: "DEMO không phải lựa chọn hợp lệ" } })
-    ).status()
-  ).toBe(400);
-  expect(
-    (
-      await request.post("/api/practice", {
-        data: { action: "choose", token: "DEMO-forged-token", choice: "verify_channel" },
-      })
-    ).status()
-  ).toBe(400);
+test("W14 rejects anonymous work access before input validation", async ({ request }) => {
+  expect((await request.get("/api/practice")).status()).toBe(401);
+  expect((await request.post("/api/practice", { data: { action: "start" } })).status()).toBe(401);
 });
 
 test("W15 backend thật: lookup chính xác, có cảnh báo và không lộ dữ liệu ca", async ({
@@ -146,8 +101,8 @@ test("W15 backend thật: lookup chính xác, có cảnh báo và không lộ d�
   request,
 }, testInfo) => {
   test.skip(
-    !process.env.DATABASE_URL || !process.env.SESSION_SECRET,
-    "Thiếu DB hoặc cấu hình rate limit."
+    !process.env.BASE_URL && (!process.env.DATABASE_URL || !process.env.SESSION_SECRET),
+    "Cần URL Preview hoặc DB và cấu hình ký phiên cho server local."
   );
   test.setTimeout(90000);
   await page.goto("/lookup");

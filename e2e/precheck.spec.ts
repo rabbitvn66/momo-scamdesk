@@ -30,7 +30,7 @@ test("@mock precheck handles 429", async ({ page }) => {
 });
 
 test("@db precheck confirmed seed is high", async ({ page }) => {
-  test.skip(process.env.E2E_WITH_DB !== "1", "Requires seeded local DB and explicit E2E_WITH_DB=1");
+  test.skip(!process.env.BASE_URL && process.env.E2E_WITH_DB !== "1", "Requires a seeded Preview or explicit local E2E_WITH_DB=1");
   await page.goto("/precheck");
   await page.locator("#recipient").fill("DEMO-ACC-0701");
   await page.locator("#amount_vnd").fill("1000000");

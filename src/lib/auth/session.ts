@@ -1,88 +1,16 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { SignJWT, jwtVerify } from "jose";
+import { SESSION_COOKIE_NAME, createSessionToken, verifySessionToken, type SessionData } from "./token";
 import { getSessionSecret } from "../config/env";
 import { createErrorResponse } from "../http/errors";
 
 /**
  * @file session.ts
- * @description Quản lý phiên làm việc Analyst demo bằng JWT HS256 ký qua thư viện jose.
- * Tương thích ở cả Node.js runtime và Edge/Middleware runtime.
+ * @description Quản lý phiên làm việc bằng JWT HS256 ký qua thư viện jose.
+ * Cookie và guard dùng phía server; Middleware nhập JWT primitives từ token.ts.
  */
 
-export const SESSION_COOKIE_NAME = "scamdesk_analyst_session";
-const SESSION_EXPIRATION_TIME = "8h";
-
-export interface SessionData {
-  role: "analyst" | "user" | "anonymous";
-  userId?: string;
-}
-
-interface JWTPayloadData {
-  role: "analyst" | "user";
-  userId: string;
-}
-
-/**
- * Lấy Secret Key dưới dạng Uint8Array cho jose
- */
-function getSecretKey(secret?: string): Uint8Array {
-  const secretString = secret || (typeof process !== "undefined" ? process.env.SESSION_SECRET : "") || "";
-  if (!secretString) {
-    throw new Error("SESSION_SECRET chưa được cấu hình");
-  }
-  return new TextEncoder().encode(secretString);
-}
-
-/**
- * Tạo token JWT HS256 có thời hạn 8 giờ
- */
-export async function createSessionToken(
-  payload: JWTPayloadData,
-  secret?: string
-): Promise<string> {
-  const key = getSecretKey(secret);
-  return await new SignJWT({ ...payload })
-    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
-    .setIssuedAt()
-    .setExpirationTime(SESSION_EXPIRATION_TIME)
-    .sign(key);
-}
-
-/**
- * Xác thực chuỗi token thuần túy (dùng chung cho cả getSession và middleware)
- */
-export async function verifySessionToken(
-  token: string | undefined | null,
-  secret?: string
-): Promise<SessionData> {
-  if (!token || typeof token !== "string") {
-    return { role: "anonymous" };
-  }
-
-  try {
-    const key = getSecretKey(secret);
-    const { payload } = await jwtVerify(token, key, {
-      algorithms: ["HS256"], // Ngăn chặn tấn công alg: "none" hoặc thuật toán khác
-    });
-
-    if (payload.role === "analyst" || payload.role === "user") {
-      return {
-        role: payload.role,
-        userId:
-          typeof payload.userId === "string"
-            ? payload.userId
-            : payload.role === "analyst"
-              ? "demo-analyst-01"
-              : "demo-user-01",
-      };
-    }
-    return { role: "anonymous" };
-  } catch {
-    // Bất kỳ lỗi xác thực nào (hết hạn, sai secret, sai alg, token rác) -> anonymous
-    return { role: "anonymous" };
-  }
-}
+export { SESSION_COOKIE_NAME, createSessionToken, verifySessionToken, type SessionData } from "./token";
 
 /**
  * Lấy thông tin phiên hiện tại từ cookie store
@@ -98,27 +26,12 @@ export async function getSession(): Promise<SessionData> {
   }
 }
 
-/**
- * Đặt cookie phiên Analyst có chữ ký bảo mật
- */
-export async function setAnalystSession(userId = "demo-analyst-01"): Promise<void> {
-  const secret = getSessionSecret();
-  const token = await createSessionToken({ role: "analyst", userId }, secret);
-
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 60 * 60 * 8, // 8 tiếng tính bằng giây
-    path: "/",
-  });
-}
-
-export async function setUserSession(userId = "demo-user-01"): Promise<void> {
-  const secret = getSessionSecret();
-  const token = await createSessionToken({ role: "user", userId }, secret);
-
+/** Đặt cookie dùng chung; vai trò chỉ do server lựa chọn sau xác thực. */
+export async function setSession(
+  role: Exclude<SessionData["role"], "anonymous">,
+  userId = `demo-${role}-01`
+): Promise<void> {
+  const token = await createSessionToken({ role, userId }, getSessionSecret());
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
@@ -127,6 +40,16 @@ export async function setUserSession(userId = "demo-user-01"): Promise<void> {
     maxAge: 60 * 60 * 8,
     path: "/",
   });
+  // Xóa cookie cũ khi nâng cấp, không chấp nhận nó để xác thực nữa.
+  cookieStore.delete("scamdesk_analyst_session");
+}
+
+export async function setAnalystSession(userId = "demo-analyst-01"): Promise<void> {
+  return setSession("analyst", userId);
+}
+
+export async function setUserSession(userId = "demo-user-01"): Promise<void> {
+  return setSession("user", userId);
 }
 
 /**
@@ -135,6 +58,7 @@ export async function setUserSession(userId = "demo-user-01"): Promise<void> {
 export async function clearSession(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE_NAME);
+  cookieStore.delete("scamdesk_analyst_session");
 }
 
 /**
@@ -160,7 +84,7 @@ export async function requireAnalyst(): Promise<SessionData | NextResponse> {
     } catch {
       // Không làm hỏng phản hồi 401 nếu ngoài ngữ cảnh request hoặc thiếu config
     }
-    return createErrorResponse("unauthorized", "Yêu cầu đăng nhập tài khoản Analyst");
+    return createErrorResponse("unauthorized", "Bạn không có quyền truy cập nội dung này.");
   }
   return session;
 }
@@ -168,7 +92,16 @@ export async function requireAnalyst(): Promise<SessionData | NextResponse> {
 export async function requireUser(): Promise<SessionData | NextResponse> {
   const session = await getSession();
   if (session.role !== "user") {
-    return createErrorResponse("unauthorized", "Yêu cầu đăng nhập tài khoản người dùng");
+    return createErrorResponse("unauthorized", "Bạn không có quyền truy cập nội dung này.");
+  }
+  return session;
+}
+
+/** Admin không kế thừa quyền analyst và ngược lại. */
+export async function requireAdmin(): Promise<SessionData | NextResponse> {
+  const session = await getSession();
+  if (session.role !== "admin") {
+    return createErrorResponse("unauthorized", "Bạn không có quyền truy cập nội dung này.");
   }
   return session;
 }

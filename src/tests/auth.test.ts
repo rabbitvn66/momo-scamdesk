@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { SignJWT } from "jose";
-import { createSessionToken, verifySessionToken } from "../lib/auth/session";
+import { createSessionToken, verifySessionToken } from "../lib/auth/token";
 
-describe("Auth & Session Management (session.ts)", () => {
+describe("Edge-safe JWT verification (token.ts)", () => {
   const testSecret = "super-secret-random-key-at-least-32-chars-long";
   const wrongSecret = "another-wrong-secret-key-at-least-32-chars-long";
 

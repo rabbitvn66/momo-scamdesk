@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AdvisoryRow } from "@/lib/db/queries/advisories";
 import type { AdvisoryContent } from "@/lib/advisories/content";
+import { displayLabel } from "@/lib/analyst/labels";
 import { lintAdvisoryContent } from "@/lib/advisories/lint";
 import { AdvisoryCard } from "@/components/alerts/AdvisoryCard";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
@@ -96,7 +97,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
       <div className="space-y-4 rounded-2xl border border-line bg-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold uppercase text-ink-600">
-            Trạng thái: {item.status}
+            Trạng thái: {displayLabel(item.status)}
           </span>
           <button
             type="button"
@@ -119,7 +120,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
         </label>
 
         <label className="block text-sm font-medium">
-          Câu mở (hook)
+          Câu mở
           <input
             type="text"
             value={content.hook}
@@ -129,7 +130,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
         </label>
 
         <label className="block text-sm font-medium">
-          Câu chuyện tổng hợp (story)
+          Câu chuyện tổng hợp
           <textarea
             rows={3}
             value={content.story}
@@ -139,7 +140,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
         </label>
 
         <label className="block text-sm font-medium">
-          Khoảnh khắc dừng lại (stop_moment)
+          Khoảnh khắc dừng lại
           <input
             type="text"
             value={content.stop_moment}
@@ -154,7 +155,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
             <ul className="mt-1 list-disc pl-4">
               {lintIssues.map((iss, i) => (
                 <li key={i}>
-                  {iss.field}: {iss.message_vi}
+                  {displayLabel(iss.field.replace(/\[\d+\]$/, ""))}: {iss.message_vi}
                 </li>
               ))}
             </ul>

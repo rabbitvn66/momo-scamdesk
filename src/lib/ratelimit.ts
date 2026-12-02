@@ -87,8 +87,8 @@ export async function checkRateLimit(
       remaining,
       resetAt,
     };
-  } catch (error) {
-    console.error("[RateLimit DB Error]:", error);
+  } catch {
+    console.error("[RateLimit DB Error]");
     // Khi DB lỗi tạm thời, degraded an toàn để không chặn hoàn toàn người dùng
     return {
       allowed: true,
