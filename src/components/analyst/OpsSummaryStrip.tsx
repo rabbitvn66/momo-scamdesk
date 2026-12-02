@@ -144,11 +144,11 @@ export function OpsSummaryStrip({ summary }: { summary: OpsSummary }) {
                   <div
                     key={pt.date}
                     title={`${pt.date}: ${pt.count} ca`}
-                    className="flex flex-1 flex-col items-center justify-end gap-1"
+                    className="flex h-full flex-1 flex-col items-center justify-end gap-1"
                   >
                     <div
                       className="w-full rounded-t bg-primary/80"
-                      style={{ height: `${Math.max(4, heightPct)}%` }}
+                      style={{ height: `${pt.count === 0 ? 0 : Math.max(4, heightPct)}%` }}
                     />
                   </div>
                 );
@@ -162,10 +162,13 @@ export function OpsSummaryStrip({ summary }: { summary: OpsSummary }) {
             <span className="font-semibold text-plum-900">Cụm hồ sơ đã xác nhận (30 ngày)</span>
             <span>Cập nhật lúc {updatedTime}</span>
           </div>
+          <p className="mt-1 text-[11px] text-ink-600">
+            Hiển thị tối đa 5 cụm từ tối đa 500 liên kết đã xác nhận gần nhất; cùng họ thủ đoạn không đồng nghĩa cùng chiến dịch.
+          </p>
           {!summary.clusters.ok || !summary.clusters.value ? (
             <p className="mt-3 text-xs text-ink-600">Không khả dụng</p>
           ) : summary.clusters.value.length === 0 ? (
-            <p className="mt-3 text-xs text-ink-600">Chưa có cụm chiến dịch nào được xác nhận.</p>
+            <p className="mt-3 text-xs text-ink-600">Chưa có cụm hồ sơ nào được xác nhận.</p>
           ) : (
             <ul className="mt-2 divide-y divide-line text-xs">
               {summary.clusters.value.map((cl) => (
@@ -199,9 +202,9 @@ export function OpsSummaryStrip({ summary }: { summary: OpsSummary }) {
                     <div className="w-full text-xs">
                       <p className="mb-1 text-ink-600">Hồ sơ trong cụm có liên kết đã xác nhận:</p>
                       <div className="flex flex-wrap gap-x-4 gap-y-2">
-                        {cl.case_ids.map((id, index) => (
+                        {cl.case_ids.map((id) => (
                           <Link key={id} href={`/analyst/cases/${id}`} className="text-primary underline underline-offset-2">
-                            Hồ sơ {index + 1} · {id.slice(-8)}
+                            HS-{id.slice(-8)}
                           </Link>
                         ))}
                       </div>
