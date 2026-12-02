@@ -5,8 +5,9 @@ import { useResultFocus } from "@/lib/client/use-result-focus";
 import { z } from "zod";
 import { fetchClient, readClientJson } from "@/lib/client/json";
 import { PrecheckResponseSchema } from "@/lib/client/response-schemas";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
+import { caseReference } from "@/lib/analyst/labels";
 import { PRECHECK_SAMPLES } from "@/lib/precheck/samples";
 import { URL_SIGNAL_REASONS } from "@/lib/precheck/score";
 import type { PrecheckInput, PrecheckResult } from "@/lib/precheck/types";
@@ -60,6 +61,8 @@ export function PrecheckClient() {
   const [secondConfirmOpen, setSecondConfirmOpen] = useState(false);
   const [simActionNote, setSimActionNote] = useState<string | null>(null);
   const [referLoading, setReferLoading] = useState(false);
+  const referLock = useRef(false);
+  const [referredCaseId, setReferredCaseId] = useState<string | null>(null);
   const focusResult = useResultFocus(result || errorMsg || simActionNote);
 
   useEffect(() => {
@@ -82,6 +85,7 @@ export function PrecheckClient() {
     setErrorMsg(null);
     setResult(null);
     setSimActionNote(null);
+    setReferredCaseId(null);
     setSecondConfirmOpen(false);
   }
 
@@ -90,6 +94,7 @@ export function PrecheckClient() {
     if (loading) return;
     setErrorMsg(null);
     setSimActionNote(null);
+    setReferredCaseId(null);
     setSecondConfirmOpen(false);
 
     const amount = Number(amountStr.replace(/[^\d]/g, ""));
@@ -131,6 +136,8 @@ export function PrecheckClient() {
   }
 
   async function handleRefer() {
+    if (referLock.current || referredCaseId || !result || result.level === "low") return;
+    referLock.current = true;
     const amount = Number(amountStr.replace(/[^\d]/g, ""));
     const typical = typicalAmountStr.trim()
       ? Number(typicalAmountStr.replace(/[^\d]/g, ""))
@@ -154,14 +161,16 @@ export function PrecheckClient() {
           },
         }),
       });
-      const data = await readClientJson(res, z.object({ message: z.string() }));
+      const data = await readClientJson(res, z.object({ message: z.string(), case_id: z.string().min(1) }));
+      setReferredCaseId(data.case_id);
       setSimActionNote(
-        data?.message ?? "Đã gửi chuyên viên xem xét (mô phỏng). Hệ thống không tự chặn hay hoàn tiền."
+        `${data.message} Mã hồ sơ: ${caseReference(data.case_id)}. Yêu cầu đang chờ chuyên viên tiếp nhận, chưa được đánh giá và không cam kết phản hồi tức thì.`
       );
     } catch (error) {
       setSimActionNote(error instanceof Error ? error.message : "Lỗi kết nối khi gửi chuyên viên xem xét.");
     } finally {
       setReferLoading(false);
+      referLock.current = false;
     }
   }
 
@@ -469,9 +478,9 @@ export function PrecheckClient() {
                 </button>
               )}
 
-              {result.level === "high" && (
+              {(result.level === "high" || result.level === "medium") && (
                 <>
-                  <button
+                  {result.level === "high" && <button
                     type="button"
                     onClick={() =>
                       setSimActionNote(
@@ -481,22 +490,22 @@ export function PrecheckClient() {
                     className={primaryButton}
                   >
                     Tạm dừng
-                  </button>
+                  </button>}
                   <button
                     type="button"
-                    disabled={referLoading}
+                    disabled={referLoading || referredCaseId !== null}
                     onClick={handleRefer}
                     className={secondaryButton}
                   >
-                    {referLoading ? "Đang gửi..." : "Gửi chuyên viên xem xét"}
+                    {referLoading ? "Đang gửi..." : referredCaseId ? "Đã gửi yêu cầu" : "Gửi chuyên viên xem xét"}
                   </button>
-                  <button
+                  {result.level === "high" && <button
                     type="button"
                     onClick={() => setSecondConfirmOpen(true)}
                     className={secondaryButton}
                   >
                     Tôi hiểu rủi ro, vẫn tiếp tục (mô phỏng)
-                  </button>
+                  </button>}
                 </>
               )}
             </div>
