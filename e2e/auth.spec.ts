@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-for (const path of ["/admin", "/analyst", "/analyst/audit", "/me", "/practice", "/analyst/login"]) {
+for (const path of ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/admin/results/11111111-1111-4111-8111-111111111111", "/analyst", "/analyst/audit", "/me", "/practice", "/analyst/login"]) {
   test("unauthenticated " + path + " returns to the shared login", async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login(?:\?|$)/);
@@ -10,9 +10,9 @@ for (const path of ["/admin", "/analyst", "/analyst/audit", "/me", "/practice", 
 }
 
 for (const account of [
-  { role: "user", prefix: "USER", home: "/me", label: "Người dùng", otherLabel: "Quản trị viên", menu: ["/me", "/report", "/precheck", "/lookup", "/alerts"], denied: ["/admin", "/analyst"], deniedApis: ["/api/admin/drills", "/api/cases", "/api/health/details"] },
-  { role: "analyst", prefix: "ANALYST", home: "/analyst", label: "Nhân viên", otherLabel: "Người dùng", menu: ["/analyst", "/analyst/intel", "/analyst/security", "/analyst/security/reports", "/analyst/audit", "/analyst/system"], denied: ["/admin", "/me"], deniedApis: ["/api/admin/drills", "/api/me"] },
-  { role: "admin", prefix: "ADMIN", home: "/admin", label: "Quản trị viên", otherLabel: "Nhân viên", menu: ["/admin", "/admin#kich-hoat", "/admin#ket-qua"], denied: ["/analyst", "/me"], deniedApis: ["/api/cases", "/api/health/details", "/api/me"] },
+  { role: "user", prefix: "USER", home: "/me", label: "Người dùng", otherLabel: "Quản trị viên", menu: ["/me", "/report", "/precheck", "/lookup", "/alerts"], denied: ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/analyst"], deniedApis: ["/api/admin/drills", "/api/admin/drills/audit", "/api/admin/drills/11111111-1111-4111-8111-111111111111", "/api/cases", "/api/health/details"] },
+  { role: "analyst", prefix: "ANALYST", home: "/analyst", label: "Nhân viên", otherLabel: "Người dùng", menu: ["/analyst", "/analyst/intel", "/analyst/security", "/analyst/audit"], denied: ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/me"], deniedApis: ["/api/admin/drills", "/api/me"] },
+  { role: "admin", prefix: "ADMIN", home: "/admin", label: "Quản trị viên", otherLabel: "Nhân viên", menu: ["/admin", "/admin/drills", "/admin/results", "/admin/audit"], denied: ["/analyst", "/me"], deniedApis: ["/api/cases", "/api/health/details", "/api/me"] },
 ] as const) {
   test("@db unified login and isolated " + account.role + " permissions", async ({ page }, testInfo) => {
     test.setTimeout(120000);
