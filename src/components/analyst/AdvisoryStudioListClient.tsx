@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AdvisoryRow } from "@/lib/db/queries/advisories";
+import { AdvisoryCover } from "@/components/alerts/AdvisoryCover";
+import { AdvisoryContentSchema } from "@/lib/advisories/content";
 import { displayLabel } from "@/lib/analyst/labels";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 
@@ -94,6 +96,7 @@ export function AdvisoryStudioListClient({
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line bg-bg text-xs uppercase text-ink-600">
               <tr>
+                <th className="px-3 py-2.5">Ảnh</th>
                 <th className="px-3 py-2.5">Tiêu đề</th>
                 <th className="px-3 py-2.5">Nhóm</th>
                 <th className="px-3 py-2.5">Nguồn</th>
@@ -104,9 +107,16 @@ export function AdvisoryStudioListClient({
             <tbody className="divide-y divide-line">
               {filtered.map((item) => (
                 <tr key={item.id} className="hover:bg-primary-50">
+                  <td className="w-28 px-3 py-2.5">
+                    <AdvisoryCover compact image={AdvisoryContentSchema.safeParse(item.content).success
+                      ? AdvisoryContentSchema.parse(item.content).image
+                      : undefined} />
+                  </td>
                   <td className="px-3 py-2.5 font-medium text-ink-900">{item.title}</td>
                   <td className="px-3 py-2.5 text-xs">{displayLabel(item.category)}</td>
-                  <td className="px-3 py-2.5 text-xs text-ink-600">{displayLabel(item.origin)}</td>
+                  <td className="px-3 py-2.5 text-xs text-ink-600">{item.origin === "news" && Array.isArray(item.sources)
+                      ? (item.sources[0] as { name?: string } | undefined)?.name ?? "Báo chí"
+                      : displayLabel(item.origin)}</td>
                   <td className="px-3 py-2.5 text-xs">{displayLabel(item.status)}</td>
                   <td className="px-3 py-2.5">
                     <Link
