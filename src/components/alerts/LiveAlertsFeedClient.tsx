@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import { AdvisoryCard, type AdvisoryCardItem } from "./AdvisoryCard";
 import { primaryButton } from "@/components/ui/button-styles";
 
+function feedFingerprint(list: AdvisoryCardItem[]): string {
+  return JSON.stringify(list);
+}
+
 export function LiveAlertsFeedClient({
   initialItems,
 }: {
@@ -19,17 +23,17 @@ export function LiveAlertsFeedClient({
         return;
       }
       try {
-        const res = await fetch("/api/alerts/feed");
+        const res = await fetch("/api/alerts/feed", { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
         const nextItems = Array.isArray(data?.items) ? (data.items as AdvisoryCardItem[]) : [];
-        if (
-          nextItems.length > 0 &&
-          (nextItems.length !== items.length ||
-            nextItems[0]?.published_at !== items[0]?.published_at ||
-            nextItems[0]?.title !== items[0]?.title)
-        ) {
-          setPendingItems(nextItems);
+        if (feedFingerprint(nextItems) !== feedFingerprint(items)) {
+          if (nextItems.length === 0) {
+            setItems([]);
+            setPendingItems(null);
+          } else {
+            setPendingItems(nextItems);
+          }
         }
       } catch {
         // Bỏ qua lỗi poll nền
