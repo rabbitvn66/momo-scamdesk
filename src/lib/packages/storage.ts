@@ -20,7 +20,7 @@ export function packageRevision(row: RevisionFields): string {
     redactions: row.redactions ?? null, reviewed_by: row.reviewed_by ?? null,
   }))).digest("hex");
 }
-export function serializePackage<T extends RevisionFields>(row: T, identifiers: IdentifierToMask[] = []) {
+export function serializePackage<T extends RevisionFields>(row: T, identifiers: IdentifierToMask[] = [], currentOutcome?: string | null) {
   const parsed = StoredPackageContentSchema.parse(row.content);
   const content = redactStoredContent(parsed, identifiers);
   const redactList = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").map(item => redactPackageText(item, identifiers)) : null;
@@ -28,9 +28,12 @@ export function serializePackage<T extends RevisionFields>(row: T, identifiers: 
   const redactions = redactList(row.redactions);
   const privacy_review_required = JSON.stringify(content) !== JSON.stringify(parsed)
     || JSON.stringify(missing_fields) !== JSON.stringify(row.missing_fields ?? null)
-    || JSON.stringify(redactions) !== JSON.stringify(row.redactions ?? null);
+    || JSON.stringify(redactions) !== JSON.stringify(row.redactions ?? null)
+    || (missing_fields !== null && JSON.stringify(missing_fields) !== JSON.stringify(content.missing_fields))
+    || (redactions !== null && JSON.stringify(redactions) !== JSON.stringify(content.redacted_fields));
   // Never silently export a modified version of a previously approved historical document.
-  return { ...row, content, missing_fields, redactions, privacy_review_required, revision: packageRevision(row) };
+  const outcome_review_required = currentOutcome !== undefined && (row.status === "draft" ? content.case_outcome_at_draft : content.case_outcome_at_review) !== currentOutcome;
+  return { ...row, content, missing_fields, redactions, privacy_review_required, outcome_review_required, revision: packageRevision(row) };
 }
 export const PACKAGE_DISCLAIMER = "Tài liệu minh họa (illustrative), chưa được tổ chức nào xác minh. Không có giá trị pháp lý tự động. Chuyên viên phải đối chiếu hồ sơ và tự chuyển qua kênh chính thức; Mori không tự gửi hay thực thi.";
 export const recipientLabel = (recipient: ActionPackageRecipient) => recipient === "legal" ? "Bộ phận pháp chế và tuân thủ" : "Bộ phận quản lý rủi ro";

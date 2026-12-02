@@ -3,7 +3,7 @@ import { ownerActionPackages, cases, entities, auditEvents } from "../schema";
 import type { PackageRecipient } from "../schema";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { canCreatePackage, MAX_PACKAGES_PER_RECIPIENT, nextPackageStatus, StoredPackageContentSchema, type PackageMutation } from "@/lib/packages/workflow";
-import { PackageWorkflowError, packageRevision, prepareStoredPackageContent, redactStoredContent } from "@/lib/packages/storage";
+import { PackageWorkflowError, packageRevision, prepareStoredPackageContent, serializePackage } from "@/lib/packages/storage";
 
 export interface InsertPackageParams {
   case_id: string;
@@ -79,8 +79,8 @@ export async function mutatePackage(caseId: string, packageId: string, mutation:
       if (mutation.status === "reviewed" && parsed.data.case_outcome_at_draft !== parent.outcome) {
         throw new PackageWorkflowError("invalid_input", "Kết luận hồ sơ đã thay đổi hoặc bản nháp cũ chưa ghi nhận kết luận. Kiểm tra hồ sơ, chỉnh sửa và lưu lại bản nháp trước khi duyệt.");
       }
-      const redacted = redactStoredContent(parsed.data, identifiers);
-      if (JSON.stringify(redacted) !== JSON.stringify(parsed.data)) {
+      // Validate the entire saved version, including historical auxiliary JSON columns.
+      if (serializePackage(row, identifiers).privacy_review_required) {
         throw new PackageWorkflowError("invalid_input", row.status === "draft" ? "Nội dung cần che định danh. Hãy mở chỉnh sửa, lưu lại rồi duyệt." : "Nội dung đã duyệt cần rà soát lại định danh. Hãy soạn đề nghị mới.");
       }
       if (mutation.status === "exported" && parsed.data.case_outcome_at_review !== parent.outcome) {

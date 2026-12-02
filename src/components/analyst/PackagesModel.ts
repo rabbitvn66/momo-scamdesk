@@ -15,6 +15,7 @@ export const PackageSchema = z.object({
   content: StoredPackageContentSchema,
   revision: z.string().regex(/^[a-f0-9]{64}$/),
   privacy_review_required: z.boolean().optional(),
+  outcome_review_required: z.boolean().optional(),
   missing_fields: z.array(z.string()).nullish(),
   redactions: z.array(z.string()).nullish(),
 });

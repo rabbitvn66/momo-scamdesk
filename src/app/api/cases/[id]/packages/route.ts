@@ -25,9 +25,10 @@ export async function GET(_req: NextRequest, { params }: Context) {
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) return createErrorResponse("not_found", "Không tìm thấy hồ sơ.");
   try {
-    if (!await getCaseById(id)) return createErrorResponse("not_found", "Không tìm thấy hồ sơ.");
+    const parent = await getCaseById(id);
+    if (!parent) return createErrorResponse("not_found", "Không tìm thấy hồ sơ.");
     const [packages, identifiers] = await Promise.all([getPackagesByCaseId(id), getEntitiesByCaseId(id)]);
-    return NextResponse.json({ packages: packages.map(row => serializePackage(row, identifiers)) }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ packages: packages.map(row => serializePackage(row, identifiers, parent.outcome)) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch { return createErrorResponse("db_unavailable", "Không thể tải danh sách đề nghị."); }
 }
 

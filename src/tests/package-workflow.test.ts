@@ -40,6 +40,9 @@ describe("package workflow D3/D4", () => {
     expect(visible.privacy_review_required).toBe(true);
     expect(visible.content.executive_summary).not.toContain("DEMO-ACC-0012");
     expect(visible.revision).toBe(packageRevision(raw));
+    expect(serializePackage({ ...revisionRow, content: { ...base, case_outcome_at_draft: null } }, [], "not_scam").outcome_review_required).toBe(true);
+    expect(serializePackage({ ...revisionRow, content: { ...base, case_outcome_at_draft: null } }, [], null).outcome_review_required).toBe(false);
+    expect(serializePackage({ ...revisionRow, missing_fields: ["DEMO-ACC-0012"] }).privacy_review_required).toBe(true);
     expect(redactPackageText("Số tiền 1.000.000.000 VND", [])).toBe("Số tiền 1.000.000.000 VND");
   });
   it("edits content while preserving source, recipient and disclaimer, remasking raw identifiers", () => {

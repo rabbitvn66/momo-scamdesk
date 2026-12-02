@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth/session";
 import { getPackageById, mutatePackage } from "@/lib/db/queries/packages";
+import { getCaseById } from "@/lib/db/queries/cases";
 import { getEntitiesByCaseId } from "@/lib/db/queries/entities";
 import { createErrorResponse } from "@/lib/http/errors";
 import { PackageMutationSchema } from "@/lib/packages/workflow";
@@ -20,8 +21,9 @@ export async function GET(_req: NextRequest, { params }: Context) {
   try {
     const pkg = await getPackageById(pid);
     if (!pkg || pkg.case_id !== id) return createErrorResponse("not_found", "Không tìm thấy đề nghị trong hồ sơ này.");
-    const identifiers = await getEntitiesByCaseId(id);
-    return NextResponse.json({ package: serializePackage(pkg, identifiers) }, { headers: { "Cache-Control": "private, no-store" } });
+    const [identifiers, parent] = await Promise.all([getEntitiesByCaseId(id), getCaseById(id)]);
+    if (!parent) return createErrorResponse("not_found", "Không tìm thấy hồ sơ.");
+    return NextResponse.json({ package: serializePackage(pkg, identifiers, parent.outcome) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch { return createErrorResponse("db_unavailable", "Không thể tải đề nghị."); }
 }
 

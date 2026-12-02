@@ -198,7 +198,8 @@ export function buildPackageInput(params: {
   const parsedProfile = TacticProfileSchema.safeParse(caseRow.tactic_profile);
   // The profile carries hypotheses, not verified excerpts. Keep provenance but remove
   // embedded excerpts; verified text is supplied separately from evidence_refs.
-  const rawTacticProfile = parsedProfile.success ? Object.fromEntries(Object.entries(parsedProfile.data).map(([key, value]) => [key, typeof value === "object" && value !== null && "evidence" in value ? { ...value, evidence: [] } : value])) as TacticProfile : null;
+  const strippedProfile = parsedProfile.success ? TacticProfileSchema.safeParse(Object.fromEntries(Object.entries(parsedProfile.data).map(([key, value]) => [key, typeof value === "object" && value !== null && "evidence" in value ? { ...value, evidence: [] } : value]))) : null;
+  const rawTacticProfile = strippedProfile?.success ? strippedProfile.data : null;
   const maskedTacticProfile = maskTacticProfile(rawTacticProfile, identifiersToMask);
 
   // 6. Danh sách redacted_fields suy ra từ entities THỰC SỰ có trong ca (theo type)

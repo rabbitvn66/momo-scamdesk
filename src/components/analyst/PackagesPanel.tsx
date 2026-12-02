@@ -15,6 +15,7 @@ import {
 } from "./PackagesModel";
 
 const ListSchema = z.object({ packages: z.array(PackageSchema) });
+const DetailSchema = z.object({ package: PackageSchema });
 const UpdatedSchema = z.object({
   success: z.literal(true),
   package_id: z.string(),
@@ -102,7 +103,7 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
 
   function advance(pkg: PackageView) {
     const status = nextPackageStatus(pkg.status);
-    if (!status || pkg.privacy_review_required) return;
+    if (!status || pkg.privacy_review_required || pkg.outcome_review_required) return;
     void runOperation(pkg.id, async () => {
       const result = await packagesRequest(`${url}/${encodeURIComponent(pkg.id)}`, UpdatedSchema, {
         method: "PATCH",
@@ -137,11 +138,27 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
   }
 
   function copy(pkg: PackageView) {
-    if (pkg.status !== "exported" || pkg.privacy_review_required) return;
+    if (pkg.status !== "exported" || pkg.privacy_review_required || pkg.outcome_review_required) return;
     void runOperation(pkg.id, async () => {
+      // Recheck the server before releasing previously exported content. On browsers
+      // that require user activation, pass a promised Blob to clipboard.write immediately.
+      const content = (async () => {
+        const { package: fresh } = await packagesRequest(`${url}/${encodeURIComponent(pkg.id)}`, DetailSchema);
+        if (fresh.id !== pkg.id || fresh.status !== "exported" || fresh.revision !== pkg.revision || fresh.privacy_review_required || fresh.outcome_review_required) {
+          throw new Error("Đề nghị không còn phù hợp để sao chép. Vui lòng tải lại danh sách.");
+        }
+        return packageCopyText(fresh);
+      })();
+      // Await the same validation promise even if clipboard permission is rejected.
       try {
-        await navigator.clipboard.writeText(packageCopyText(pkg));
+        if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+          await navigator.clipboard.write([new ClipboardItem({ "text/plain": content.then(text => new Blob([text], { type: "text/plain" })) })]);
+          await content;
+        } else {
+          await navigator.clipboard.writeText(await content);
+        }
       } catch {
+        await content;
         throw new Error(
           "Không thể sao chép. Hãy kiểm tra quyền truy cập bộ nhớ tạm của trình duyệt."
         );

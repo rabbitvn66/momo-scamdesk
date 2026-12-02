@@ -15,3 +15,5 @@ npm run typecheck; npm run lint; npm test; npm run build; npm run e2e:new. Kiể
 
 ### Bổ sung review
 Chỉ đưa trích đoạn text có verified_verbatim=true, không inferred, vào evidence_excerpts; loại trích đoạn chưa xác minh khỏi tactic_profile gửi AI. Ảnh và trích đoạn chưa kiểm chứng cần chuyên viên đối chiếu riêng. Khi không có trích đoạn đủ điều kiện, không để AI tạo tóm tắt bằng chứng giả. Ghi kết luận tại lúc lưu và duyệt; nếu kết luận đổi, không duyệt/xuất phiên bản cũ. Bản nháp cũ chưa có snapshot cần lưu lại; bản đã duyệt thiếu snapshot không được xuất tiếp. Dữ liệu lịch sử cần che thêm được hiển thị bản đã che với cảnh báo, không cho xuất/sao chép bản đã duyệt bị thay đổi. Không sửa lịch sử trong DB. Giới hạn redaction không thay thế việc rà soát thủ công.
+
+Nếu kết luận thay đổi, bản đã duyệt/xuất cũ chỉ để tham khảo, không cho sao chép từ giao diện. Khi sao chép phải kiểm tra lại phiên bản và kết luận qua API. Mã phiên bản và kết luận không thay thế việc chuyên viên kiểm tra nội dung.
