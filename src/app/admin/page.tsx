@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
 import { LogoutButton } from "@/components/common/LogoutButton";
 import { SyntheticBanner } from "@/components/common/SyntheticBanner";
@@ -15,9 +16,12 @@ export default async function AdminPage() {
   return <>
     <SyntheticBanner />
     <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
-        <Link href="/" className="text-lg font-bold text-primary">ScamDesk</Link>
-        <LogoutButton redirectTo="/login" />
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
+        <Link href="/admin" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-lg font-bold text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><ShieldCheck aria-hidden="true" className="size-5" />ScamDesk</Link>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-primary-50 px-3 py-2 text-xs font-bold text-plum-900">Quản trị viên</span>
+          <LogoutButton redirectTo="/login" className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-sm font-semibold text-ink-600 hover:border-primary hover:text-primary" />
+        </div>
       </div>
     </header>
     <main id="main-content" className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 md:px-6">
