@@ -22,25 +22,25 @@
     "if_happened": "Dừng liên lạc, lưu bằng chứng không nhạy cảm và chủ động hỏi nơi cung cấp dịch vụ qua kênh chính thức."
   },
   {
-    "source_name": "Kenh14 (đăng cảnh báo Công an tỉnh Vĩnh Long)",
-    "source_url": "https://kenh14.vn/vua-chuyen-khoan-tra-tien-hang-shipper-bao-chuyen-nham-cong-an-canh-bao-cuoc-goi-tiep-theo-215261110103612162.chn",
-    "source_published_at": "2026-11-06",
+    "source_name": "Kiến thức",
+    "source_url": "https://kienthuc.net.vn/tin-nhan-evn-cskh-chua-ma-otp-gia-canh-bao-thu-doan-lua-dao-moi-post1623413.html",
+    "source_published_at": "2026-07-10",
     "category": "fraud",
     "scenario_family": "other",
-    "title_vi": "Chiêu gọi lại sau khi báo chuyển nhầm tiền giao hàng",
-    "summary_vi": "Tin tham khảo mô tả chuỗi liên lạc sau khi người mua trả tiền hàng: một người tự xưng bên giao hàng thông báo giao dịch nhầm, sau đó có người khác gọi để thúc giục xác minh. Điểm cần chú ý là yêu cầu làm theo các bước không được kiểm chứng qua kênh độc lập.",
+    "title_vi": "Cảnh giác tin nhắn chăm sóc khách hàng điện lực kèm liên kết lạ",
+    "summary_vi": "Bài báo cảnh báo về tin nhắn giả mạo đơn vị điện lực: người nhận được thông báo mã xác thực và đường dẫn yêu cầu nhập thông tin tài khoản. Tên người gửi quen thuộc có thể khiến người dùng tin tưởng mà quên kiểm tra độc lập.",
     "levers": [
-      "urgency",
-      "trust_affection"
+      "trust_affection",
+      "urgency"
     ],
     "warning_signs": [
-      "Có nhiều người nối tiếp nhau liên hệ để tạo cảm giác đáng tin.",
-      "Người gọi yêu cầu xác minh ngay trong cuộc trò chuyện không rõ nguồn."
+      "Tin nhắn mã xác thực đi kèm đường dẫn yêu cầu đăng nhập.",
+      "Trang được mở từ tin nhắn yêu cầu thêm mật khẩu hoặc mã xác thực."
     ],
-    "stop_moment": "Khi cuộc gọi chuyển từ thông báo nhầm tiền sang yêu cầu xác thực.",
+    "stop_moment": "Trước khi mở đường dẫn hoặc nhập mã xác thực từ một tin nhắn bất ngờ.",
     "safe_script": [
-      "Tôi sẽ kiểm tra thông tin thanh toán qua ứng dụng và kênh chính thức."
+      "Tôi sẽ tự mở ứng dụng hoặc website chính thức để xác minh."
     ],
-    "if_happened": "Tạm dừng giao dịch và thay đổi thông tin truy cập nếu đã lỡ cung cấp bí mật; liên hệ đơn vị cung cấp dịch vụ theo kênh chính thức."
+    "if_happened": "Ngừng cung cấp thông tin, bảo vệ quyền truy cập và liên hệ nhà cung cấp qua kênh chính thức."
   }
 ]
