@@ -15,6 +15,7 @@ vi.mock("@/lib/ratelimit", () => ({
 
 vi.mock("@/lib/audit", () => ({
   audit: vi.fn().mockResolvedValue(undefined),
+  auditStrict: vi.fn().mockResolvedValue(true),
 }));
 
 vi.mock("@/lib/cases/process", () => ({

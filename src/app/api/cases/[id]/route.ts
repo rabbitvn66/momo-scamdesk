@@ -21,7 +21,9 @@ import { runMatchingAfterConfirm } from "@/lib/cases/matching-hook";
 import { normalizeEntityValue, maskIdentifier } from "@/lib/matching/normalize";
 import { calculateUrgencyScore } from "@/lib/triage/urgency";
 import { createErrorResponse } from "@/lib/http/errors";
-import { audit } from "@/lib/audit";
+import { audit, auditStrict } from "@/lib/audit";
+import { AnalystConfirmSchema, ConfirmationError } from "@/lib/cases/analyst-confirm";
+import { confirmCaseAsAnalyst } from "@/lib/db/queries/analystConfirmation";
 import { revokeAllCaseIndicators } from "@/lib/db/queries/indicators";
 import { CASE_STATUSES, CASE_OUTCOMES, ENTITY_TYPES } from "@/lib/db/schema";
 import type { CaseStatus } from "@/lib/db/schema";
@@ -178,21 +180,6 @@ const ReporterConfirmSchema = z.object({
   transaction_time: TimestampSchema.nullable().optional(),
 });
 
-const AnalystConfirmSchema = z.object({
-  action: z.literal("analyst_confirm"),
-  amount_vnd: z.number().int().nonnegative().nullable().optional(),
-  confirm_entity_ids: z.array(z.string().uuid()).max(MAX_CONFIRM_ENTITIES).optional(),
-  manual_entities: z
-    .array(
-      z.object({
-        type: z.enum(ENTITY_TYPES),
-        value: z.string().trim().min(2).max(255),
-      }),
-    )
-    .max(5)
-    .optional(),
-});
-
 const AnalystUpdateSchema = z.object({
   action: z.literal("analyst_update"),
   status: z.enum(CASE_STATUSES).optional(),
@@ -233,76 +220,15 @@ export async function PATCH(
       return createErrorResponse("invalid_input", parsed.error.errors[0]?.message || "Dữ liệu xác nhận không hợp lệ");
     }
 
-    const caseRow = await getCaseById(id);
-    if (!caseRow) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
-    if (caseRow.status !== "needs_confirmation" && caseRow.status !== "degraded") {
-      return createErrorResponse("invalid_input", "Chỉ xác nhận/nhập tay khi hồ sơ ở trạng thái Chờ xác nhận hoặc Cần nhập tay");
+    try {
+      const status = await confirmCaseAsAnalyst(id, parsed.data);
+      if (status === "not_found") return createErrorResponse("not_found", "Không tìm thấy hồ sơ.");
+    } catch (error) {
+      if (error instanceof ConfirmationError) return createErrorResponse("invalid_input", error.message);
+      return createErrorResponse("db_unavailable", "Không thể lưu xác nhận và nhật ký.");
     }
-
-    const existingEntities = await getEntitiesByCaseId(id);
-    const confirmIds = parsed.data.confirm_entity_ids ?? existingEntities.filter((e) => e.needs_confirmation).map((e) => e.id);
-    for (const eid of confirmIds) {
-      const ent = existingEntities.find((e) => e.id === eid);
-      if (ent) {
-        await updateEntityConfirmed(eid, {
-          value_normalized: ent.value_normalized,
-          value_masked: ent.value_masked,
-          needs_confirmation: false,
-          confirmed_by: "analyst",
-        });
-      }
-    }
-
-    if (parsed.data.manual_entities?.length) {
-      const toInsert = parsed.data.manual_entities.map((me) => {
-        const norm = normalizeEntityValue(me.type, me.value);
-        return {
-          case_id: id,
-          type: me.type,
-          value_normalized: norm.normalized,
-          value_masked: maskIdentifier(norm.normalized),
-          needs_confirmation: false,
-          confirmed_by: "analyst" as const,
-        };
-      });
-      await insertEntities(toInsert);
-    }
-
-    const nextAmount = parsed.data.amount_vnd !== undefined ? parsed.data.amount_vnd : caseRow.amount_vnd;
-    const linkedCount = await getLinkedCount(id);
-    const nextUrgency = calculateUrgencyScore({
-      amountVnd: nextAmount,
-      transactionTime: caseRow.transaction_time,
-      linkedCasesCount: linkedCount,
-    });
-
-    await updateCaseAfterConfirm(id, {
-      status: "ready",
-      urgency_score: nextUrgency,
-      field_state: {
-        ...((caseRow.field_state as Record<string, string> | null) ?? {}),
-        analyst_confirmed: "confirmed",
-      },
-      amount_vnd: nextAmount,
-    });
-
-    await runMatchingAfterConfirm(id).catch(() => {});
-
-    await audit({
-      actor: "analyst",
-      action: "analyst_confirm_case",
-      targetType: "case",
-      targetId: id,
-      detail: {
-        previous_status: caseRow.status,
-        new_status: "ready",
-        confirmed_entities: confirmIds.length,
-        added_entities: parsed.data.manual_entities?.length ?? 0,
-      },
-    });
-
-    const refreshed = await getCaseById(id);
-    return NextResponse.json({ case: refreshed });
+    const matching = await runMatchingAfterConfirm(id);
+    return NextResponse.json({ success: true, status: "ready", matching, audit_saved: true });
   }
 
   // Xác thực trước khi Zod duyệt các trường và mảng do client cung cấp.
@@ -507,8 +433,8 @@ export async function PATCH(
 
     const allowedTransitions: Record<CaseStatus, CaseStatus[]> = {
       processing: ["degraded"],
-      degraded: ["ready"],
-      needs_confirmation: ["ready"],
+      degraded: [],
+      needs_confirmation: [],
       ready: ["in_progress"],
       in_progress: ["closed"],
       closed: [],
@@ -553,7 +479,7 @@ export async function PATCH(
   if (body.due_at !== undefined) changedFields.push("due_at");
   if (body.outcome !== undefined) changedFields.push("outcome");
 
-  await audit({
+  let auditSaved = await auditStrict({
     actor: "analyst",
     action: "analyst_update_case",
     targetType: "case",
@@ -569,8 +495,8 @@ export async function PATCH(
     body.outcome !== undefined &&
     body.outcome !== "confirmed_scam"
   ) {
-    await revokeAllCaseIndicators(id);
-    await audit({
+    const revoked = await revokeAllCaseIndicators(id);
+    const revokeAudit = await auditStrict({
       actor: "analyst",
       action: "indicators_revoked_auto",
       targetType: "case",
@@ -581,11 +507,14 @@ export async function PATCH(
         reason: body.reason,
       },
     });
+    auditSaved = auditSaved && revokeAudit;
+    if (!revoked.ok) return createErrorResponse("db_unavailable", "Đã lưu kết luận nhưng chưa thu hồi được chỉ báo. Vui lòng kiểm tra lại.");
   }
 
   const updatedCase = await getCaseById(id);
   return NextResponse.json({
     success: true,
     case: updatedCase,
+    audit_saved: auditSaved,
   });
 }

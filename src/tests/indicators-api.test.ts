@@ -38,6 +38,7 @@ vi.mock("@/lib/db/queries/audit", () => ({
 
 vi.mock("@/lib/audit", () => ({
   audit: (...args: unknown[]) => mockAudit(...args),
+  auditStrict: async (...args: unknown[]) => { await mockAudit(...args); return true; },
 }));
 
 import { POST as indicatorsPost } from "@/app/api/cases/[id]/indicators/route";

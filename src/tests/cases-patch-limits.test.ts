@@ -22,7 +22,7 @@ vi.mock("@/lib/db/queries/evidence", () => ({ getEvidenceByCaseId: vi.fn() }));
 vi.mock("@/lib/db/queries/indicators", () => ({ revokeAllCaseIndicators: mocks.revoke }));
 vi.mock("@/lib/cases/review", () => ({ buildReporterReview: mocks.review }));
 vi.mock("@/lib/cases/matching-hook", () => ({ runMatchingAfterConfirm: mocks.matching }));
-vi.mock("@/lib/audit", () => ({ audit: mocks.audit }));
+vi.mock("@/lib/audit", () => ({ audit: mocks.audit, auditStrict: async (...args: unknown[]) => { await mocks.audit(...args); return true; } }));
 
 import { PATCH } from "@/app/api/cases/[id]/route";
 

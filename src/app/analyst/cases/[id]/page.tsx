@@ -13,8 +13,8 @@ import { MaskedValue } from "@/components/common/MaskedValue";
 import { colorTransition, controlFocus, primaryButton, secondaryButton } from "@/components/ui/button-styles";
 
 type Evidence = { id: string; field_path: string; excerpt: string | null; provenance: string; level: string; source: string; verified_verbatim: boolean | null };
-type Entity = { id: string; type: string; value_masked: string; confirmed_by: string | null; needs_confirmation: boolean | null };
-type CaseFileMeta = { id: string; mime_type: string; size_bytes: number; delete_after: string; deleted_at: string | null; created_at: string; has_data: boolean };
+type Entity = { id: string; type: string; value_masked: string; value_normalized?: string; confirmed_by: string | null; needs_confirmation: boolean | null };
+type CaseFileMeta = { id: string; mime_type: string; size_bytes: number; delete_after: string | null; deleted_at: string | null; has_data: boolean };
 type Case = {
   id: string; status: string; summary: string | null; raw_text: string | null;
   tactic_profile: unknown; scenario_family: string | null; amount_vnd: number | null;
@@ -68,6 +68,8 @@ export default function CaseDetailPage() {
   const [manualAmount, setManualAmount] = useState("");
   const [manualEntityType, setManualEntityType] = useState<"account" | "phone" | "domain" | "url">("account");
   const [manualEntityValue, setManualEntityValue] = useState("");
+  const [entityValues, setEntityValues] = useState<Record<string, string>>({});
+  const [selectedEntities, setSelectedEntities] = useState<Record<string, boolean>>({});
   const [reason, setReason] = useState<Record<string, string>>({});
   const load = useCallback(async () => {
     const [caseRes, linkRes] = await Promise.allSettled([
@@ -79,6 +81,8 @@ export default function CaseDetailPage() {
     }
     const caseData = caseRes.value;
     setItem(caseData.case);
+    setEntityValues(Object.fromEntries(caseData.case.entities.map(entity => [entity.id, ""])));
+    setSelectedEntities({});
     setOwner(caseData.case.owner || "");
     setDueAt(caseData.case.due_at ? caseData.case.due_at.slice(0, 10) : "");
     setOutcome(caseData.case.outcome || "");
@@ -108,24 +112,25 @@ export default function CaseDetailPage() {
     setNotice(null);
     try {
       const parsedAmount = manualAmount.trim() ? Number(manualAmount.trim()) : null;
-      if (parsedAmount !== null && (!Number.isFinite(parsedAmount) || parsedAmount < 0)) {
-        throw new Error("Số tiền phải là số không âm.");
+      if (parsedAmount !== null && (!Number.isSafeInteger(parsedAmount) || parsedAmount < 0 || parsedAmount > 10_000_000_000)) {
+        throw new Error("Số tiền phải là số nguyên từ 0 đến 10 tỷ đồng.");
       }
       const manualEntities = manualEntityValue.trim()
         ? [{ type: manualEntityType, value: manualEntityValue.trim() }]
         : undefined;
-      await api(`/api/cases/${id}`, {
+      const result = await api<{ matching?: string }>(`/api/cases/${id}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           action: "analyst_confirm",
-          amount_vnd: parsedAmount !== null ? Math.round(parsedAmount) : null,
+          amount_vnd: parsedAmount,
+          entities: item.entities.filter(entity => selectedEntities[entity.id]).map(entity => ({ id: entity.id, value: entityValues[entity.id] || entity.value_normalized || "" })),
           ...(manualEntities ? { manual_entities: manualEntities } : {}),
         }),
       });
       setManualEntityValue("");
       await load();
-      setNotice("Đã xác nhận dữ liệu, tính lại độ ưu tiên/liên kết và chuyển sang Sẵn sàng.");
+      setNotice(result.matching === "completed" ? "Đã xác nhận, ghi nhật ký và chạy đối chiếu." : "Đã xác nhận và ghi nhật ký. " + (result.matching === "no_profile" ? "Chưa có hồ sơ thủ đoạn để đối chiếu." : "Đối chiếu chưa hoàn tất; cần kiểm tra lại."));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không xác nhận được dữ liệu.");
     } finally {
@@ -136,9 +141,9 @@ export default function CaseDetailPage() {
     if (!item) return;
     setBusy(true); setError(null); setNotice(null);
     try {
-      await api(`/api/cases/${id}`, { method: "PATCH", headers: { "content-type": "application/json" },
+      const result = await api<{ audit_saved?: boolean }>(`/api/cases/${id}`, { method: "PATCH", headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "analyst_update", owner: owner.trim(), due_at: dueAt || null, ...(status ? { status } : {}), ...(outcome ? { outcome } : {}) }) });
-      await load(); setNotice("Đã lưu thay đổi và ghi nhật ký kiểm toán.");
+      await load(); setNotice(result.audit_saved ? "Đã lưu thay đổi và ghi nhật ký kiểm toán." : "Đã lưu thay đổi nhưng chưa ghi được nhật ký. Vui lòng báo người phụ trách.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Không lưu được thay đổi."); }
     finally { setBusy(false); }
   }
@@ -189,11 +194,21 @@ export default function CaseDetailPage() {
           {(item.status === "degraded" || item.status === "needs_confirmation") && (
             <section className="rounded-2xl border border-warning bg-warning-bg p-5 shadow-sm">
               <h2 className={titleClass}>
-                {item.status === "degraded" ? "Xử lý thủ công (AI lỗi / degraded)" : "Xác nhận dữ liệu trích xuất"}
+                {item.status === "degraded" ? "Xử lý thủ công (AI chưa trích xuất được)" : "Xác nhận dữ liệu trích xuất"}
               </h2>
               <p className="mt-1 text-sm text-ink-700">
                 Kiểm tra, bổ sung số tiền hoặc định danh nếu cần, sau đó xác nhận để tính lại độ ưu tiên, chạy đối chiếu và chuyển hồ sơ sang trạng thái Sẵn sàng.
               </p>
+              {item.entities.length > 0 && <fieldset className="mt-4 space-y-2">
+                <legend className="text-sm font-semibold">Kiểm tra định danh hiện có</legend>
+                {item.entities.map(entity => <div key={entity.id} className="rounded-xl border border-line bg-surface p-3">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={!!selectedEntities[entity.id]} onChange={e => setSelectedEntities(prev => ({ ...prev, [entity.id]: e.target.checked }))} />
+                    {displayLabel(entity.type)}: {entity.value_masked} · {entity.needs_confirmation || !entity.confirmed_by ? "Cần xác nhận" : "Đã xác nhận"}
+                  </label>
+                  {selectedEntities[entity.id] && <input aria-label={`Giá trị ${displayLabel(entity.type)}`} className={inputClass} value={entityValues[entity.id] || ""} placeholder="Nhập lại giá trị đã kiểm tra; bỏ trống để giữ giá trị hiện có" onChange={e => setEntityValues(prev => ({ ...prev, [entity.id]: e.target.value }))} />}
+                </div>)}
+              </fieldset>}
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
                 <label className="text-xs font-semibold text-ink-700">
                   Số tiền (VND)
