@@ -9,6 +9,7 @@ describe("Page return navigation", () => {
   it("returns guests to the homepage and reports to their parent", () => {
     expect(getPageTrail("/login", "anonymous")?.parent?.href).toBe("/");
     expect(getPageTrail("/lookup", "anonymous")?.parent?.href).toBe("/");
+    expect(getPageTrail("/lookup", "anonymous")?.current).toBe("Tra cứu dấu hiệu lừa đảo");
     expect(getPageTrail("/report/DEMO-mobile", "anonymous")?.parent?.href).toBe("/report");
   });
   it("returns signed-in users to their own workspace", () => {
