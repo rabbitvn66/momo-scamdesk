@@ -57,7 +57,8 @@ function LoginForm() {
 
   return (
     <div className="mori-light-card w-full max-w-[400px] rounded-2xl border border-line bg-surface p-6 text-ink-900 sm:p-8">
-      <h1 className="mb-7 text-[28px] font-bold leading-9 tracking-tight text-plum-900">Đăng nhập</h1>
+      <h1 className="text-[28px] font-bold leading-9 tracking-tight text-plum-900">Đăng nhập</h1>
+      <p className="mb-7 mt-2 text-sm leading-6 text-ink-600">Sử dụng tài khoản đã được cấp để tiếp tục.</p>
       <form onSubmit={handleSubmit} className="space-y-5" aria-busy={loading}>
         <div>
           <label htmlFor="login-email" className="mb-2 block text-[13px] font-semibold">Email</label>
@@ -88,15 +89,28 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <section className="mori-login mori-dark">
-      <NightScene />
+    <section className="mori-login">
       <div className="mori-login-grid">
-        <div className="mori-login-intro min-w-0 text-white">
-          <Link href="/" className="w-fit rounded-lg text-[38px] leading-none text-primary-50"><MoriLogo /></Link>
-          <p className="mt-5 max-w-xl text-[23px] font-medium leading-[1.35] tracking-tight text-primary-50 md:mt-12 md:text-[clamp(2.6rem,4vw,4.5rem)] md:leading-[1.15]">Lần theo dấu vết, nối các ca lẻ thành một chiến dịch.</p>
-          <div className="mt-8 hidden max-w-md border-t border-primary-100/30 pt-6 md:block"><p className="text-sm leading-7 text-primary-50">Đọc từng manh mối, đối chiếu dấu hiệu và đưa bằng chứng về cùng một nơi.</p><p className="mt-5 inline-flex rounded-full border border-primary-100/40 px-3 py-1 text-xs font-medium text-primary-50">MoMo Hackathon</p></div>
+        <div className="mori-login-intro mori-dark relative isolate min-w-0 overflow-hidden text-white">
+          <NightScene/>
+          <div className="mori-login-copy relative z-10 mx-auto w-full max-w-[580px]">
+            <Link href="/" className="inline-flex w-fit rounded-lg text-[38px] leading-none text-primary-50"><MoriLogo /></Link>
+            <div className="mt-9 hidden md:block"><span className="rounded-full border border-primary-100/40 px-3 py-1.5 text-xs font-medium text-primary-50">MoMo Hackathon</span></div>
+            <p className="mt-4 max-w-xl text-[22px] font-medium leading-[1.35] tracking-tight text-primary-50 md:mt-7 md:text-[clamp(2rem,3.3vw,3.8rem)] md:leading-[1.18]">Lần theo dấu vết, nối các ca lẻ thành một chiến dịch.</p>
+            <p className="mt-5 hidden max-w-md text-sm leading-7 text-primary-50 md:block">Khi những lời kể riêng lẻ được đặt cạnh nhau, dấu hiệu lặp lại dần trở nên rõ hơn.</p>
+            <ol className="mt-8 hidden max-w-md divide-y divide-primary-100/20 md:block">
+              {[
+                ["01", "Một manh mối", "Giữ lại lời kể và những chi tiết quan trọng."],
+                ["02", "Những dấu vết gặp nhau", "Nhìn ra điểm chung giữa các câu chuyện."],
+                ["03", "Cân nhắc bằng chứng", "Đề xuất cần được kiểm tra trước khi xác nhận."],
+              ].map(([number,title,description]) => <li key={number} className="flex gap-4 py-4">
+                <span className="shrink-0 text-sm font-bold tabular-nums text-primary-100">{number}</span>
+                <div><p className="text-sm font-semibold text-white">{title}</p><p className="mt-1 text-xs leading-6 text-primary-50">{description}</p></div>
+              </li>)}
+            </ol>
+          </div>
         </div>
-        <div className="mori-login-card flex min-w-0 justify-center md:justify-end">
+        <div className="mori-login-card flex min-w-0 items-center justify-center bg-primary-50">
           <Suspense fallback={<div className="mori-light-card rounded-2xl bg-surface p-6 text-ink-600">Đang tải…</div>}><LoginForm /></Suspense>
         </div>
       </div>

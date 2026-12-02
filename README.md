@@ -66,9 +66,9 @@ Các giá trị dưới đây là **mẫu công khai trong `.env.example` dành 
 
 | Vai trò | Email mẫu | Mật khẩu mẫu | Đích sau đăng nhập |
 |---|---|---|---|
-| User | `user@demo.example` | `DemoUserPassword123!` | `/me` |
-| Analyst | `analyst@mori.example` | `demo_analyst_password_2026` | `/analyst` |
-| Admin | `admin@mori.example` | `DemoAdminPassword123!` | `/admin` |
+| Người dùng | `user@demo.example` | `DemoUserPassword123!` | `/me` |
+| Nhân viên (Staff) | `analyst@mori.example` | `demo_analyst_password_2026` | `/analyst` |
+| Quản trị viên (Admin) | `admin@mori.example` | `DemoAdminPassword123!` | `/admin` |
 
 Cả ba dùng **`/login` và `POST /api/auth/login`**. Vai trò nằm trong JWT do server ký; cookie `scamdesk_session` có `HttpOnly`, `SameSite=Lax` và `Secure` trong production. Cookie cũ không được chấp nhận. `/analyst/login` chuyển về `/login`; endpoint user cũ chỉ redirect về verifier chung. Admin không vào `/analyst` hoặc API analyst; analyst không vào `/admin` hoặc API admin; user chỉ có không gian riêng `/me`. Người gửi báo cáo không cần đăng nhập.
 

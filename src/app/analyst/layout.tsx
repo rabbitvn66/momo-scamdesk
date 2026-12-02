@@ -26,24 +26,27 @@ export default async function AnalystLayout({
   ]);
 
   const navItems = [
-    { href: "/analyst", label: "Bàn điều tra" },
+    { href: "/analyst", label: "Bàn điều tra", group: "Hồ sơ" },
     {
       href: "/analyst/intel",
       label: "Bản tin và cảnh báo",
+      group: "Cảnh báo và bảo mật",
       badge: advisoriesRes.ok && advisoriesRes.count > 0 ? advisoriesRes.count : undefined,
     },
     {
       href: "/analyst/security",
       label: "Bảo mật hệ thống",
+      group: "Cảnh báo và bảo mật",
       badge: alertsRes.ok && alertsRes.count > 0 ? alertsRes.count : undefined,
     },
     {
       href: "/analyst/security/reports",
       label: "Báo cáo sự cố",
+      group: "Cảnh báo và bảo mật",
       badge: reportsRes.ok && reportsRes.count > 0 ? reportsRes.count : undefined,
     },
-    { href: "/analyst/audit", label: "Nhật ký" },
-    { href: "/analyst/system", label: "Hệ thống" },
+    { href: "/analyst/audit", label: "Nhật ký", group: "Vận hành" },
+    { href: "/analyst/system", label: "Hệ thống", group: "Vận hành" },
   ];
 
   return <WorkspaceShell role="analyst" items={navItems}><WorkNotice initial={notice} />{children}</WorkspaceShell>;

@@ -1,6 +1,6 @@
 # Mori — UI/UX Design (phong cách lấy cảm hứng từ MoMo)
 
-Tên hiển thị: Mori; logo kính lúp và bố cục theo yêu cầu đổi nhận diện mới của owner thay thế hướng dẫn header/trang vào cũ; giữ toàn bộ token màu.
+Tên hiển thị: Mori; logo kính lúp và bố cục theo yêu cầu đổi nhận diện mới của owner thay thế hướng dẫn header/trang vào cũ; giữ toàn bộ token màu. Theo yêu cầu owner cập nhật, trang chủ chỉ kể chuyện và dẫn đến đăng nhập, không bày module; sau xác thực hiển thị sidebar riêng Người dùng / Nhân viên (Staff, role kỹ thuật analyst) / Quản trị viên (Admin). Cổng đăng nhập không yêu cầu chọn vai trò; giữ lối báo cáo ẩn danh ở đó.
 
 > Tài liệu cho coder restyle giao diện. **Chỉ đổi giao diện** (Tailwind, CSS, markup). Không đổi logic, API, schema, tên `data-testid`.
 > Cập nhật: 29/11/2026. Hạn đóng băng tính năng: 01/12.
