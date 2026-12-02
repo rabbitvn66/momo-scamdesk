@@ -34,6 +34,9 @@ describe("live feed reconciliation", () => {
     expect(failed).toEqual({items:[a],pending:null,unavailable:true});
     expect(acceptFeedUpdate(failed)).toEqual(failed);
   });
+  it("removes a withdrawal even if another stored article was withheld", () => {
+    expect(reconcileFeed(state([a,b]),[b],true)).toEqual({items:[b],pending:null,unavailable:false,incomplete:true});
+  });
   it("rejects malformed content and strips internal properties", () => {
     expect(PublicFeedResponseSchema.safeParse({items:[{...a,content:{hook:"missing"}}]}).success).toBe(false);
     const parsed = toPublicFeedItem({...a,published_at:new Date(a.published_at),content:{...content,internal_id:"secret"},evidence:{total:3,window_days:7,case_ids:["secret"]}});

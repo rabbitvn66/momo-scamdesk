@@ -21,7 +21,7 @@ export const PublicFeedItemSchema = z.object({
   published_at: z.string().datetime({ offset: true }),
 });
 export type PublicFeedItem = z.infer<typeof PublicFeedItemSchema>;
-export const PublicFeedResponseSchema = z.object({ items: z.array(PublicFeedItemSchema).max(50) });
+export const PublicFeedResponseSchema = z.object({ items: z.array(PublicFeedItemSchema).max(50), incomplete: z.boolean().default(false) });
 
 type StoredFeedRow = {
   title: string; category: string; scenario_family: string | null; origin: string;
@@ -36,14 +36,14 @@ export function toPublicFeedItem(row: StoredFeedRow): PublicFeedItem | null {
   return parsed.success ? parsed.data : null;
 }
 
-export type FeedState = { items: PublicFeedItem[]; pending: PublicFeedItem[] | null; unavailable: boolean };
+export type FeedState = { items: PublicFeedItem[]; pending: PublicFeedItem[] | null; unavailable: boolean; incomplete?: boolean };
 function fingerprint(item: PublicFeedItem): string { return JSON.stringify(item); }
 
 /** A successful poll is authoritative for removals, including expiry and edits.
  * New/revised articles wait for user acknowledgement. Pending is always derived
  * from the latest successful response, never from a previous pending snapshot.
  */
-export function reconcileFeed(state: FeedState, latest: PublicFeedItem[]): FeedState {
+export function reconcileFeed(state: FeedState, latest: PublicFeedItem[], incomplete = false): FeedState {
   const remaining = new Map<string, number>();
   for (const item of state.items) {
     const key = fingerprint(item);
@@ -56,7 +56,7 @@ export function reconcileFeed(state: FeedState, latest: PublicFeedItem[]): FeedS
     remaining.set(key, count - 1);
     return true;
   });
-  return { items, pending: latest.length > items.length ? latest : null, unavailable: false };
+  return { items, pending: latest.length > items.length ? latest : null, unavailable: false, ...(incomplete ? {incomplete: true} : {}) };
 }
 export function markFeedUnavailable(state: FeedState): FeedState {
   return { ...state, pending: null, unavailable: true };

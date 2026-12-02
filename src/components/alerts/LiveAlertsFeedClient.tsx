@@ -27,7 +27,7 @@ export function LiveAlertsFeedClient({
         if (!res.ok) throw new Error("Feed unavailable");
         const parsed = PublicFeedResponseSchema.safeParse(await res.json());
         if (!parsed.success) throw new Error("Invalid feed response");
-        if (active && !controller.signal.aborted) setFeed(state => reconcileFeed(state, parsed.data.items));
+        if (active && !controller.signal.aborted) setFeed(state => reconcileFeed(state, parsed.data.items, parsed.data.incomplete));
       } catch {
         // A failed request is not a withdrawal. Keep the last visible articles,
         // label them stale and disable the old pending update.
@@ -90,10 +90,11 @@ export function LiveAlertsFeedClient({
         )}
       </div>
 
+      {feed.incomplete && !feed.unavailable && <p role="status" className="rounded-xl border border-line bg-bg p-3 text-sm text-ink-600">Một số bản tin đang cần rà soát nội dung và không được hiển thị.</p>}
       {feed.unavailable && <p role="status" className="rounded-xl border border-line bg-bg p-3 text-sm text-ink-600">Tạm thời chưa cập nhật được bảng tin. Nội dung đã tải trước đó (nếu có) có thể không còn hiệu lực.</p>}
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-ink-600">
-          {feed.unavailable ? "Chưa thể xác minh danh sách cảnh báo hiện tại." : "Chưa có cảnh báo nào được xuất bản trong mục này."} Chưa thấy cảnh báo không đồng nghĩa an toàn.
+          {feed.unavailable || feed.incomplete ? "Chưa có cảnh báo hợp lệ để hiển thị trong mục này." : "Chưa có cảnh báo nào được xuất bản trong mục này."} Chưa thấy cảnh báo không đồng nghĩa an toàn.
         </div>
       ) : (
         <div className="grid gap-5">

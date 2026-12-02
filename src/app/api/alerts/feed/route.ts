@@ -58,14 +58,10 @@ export async function GET(req: NextRequest) {
   }
 
   const items = res.items.map(toPublicFeedItem).filter((item): item is PublicFeedItem => item !== null);
-  if (items.length !== res.items.length) {
-    // A malformed published row is not an empty feed. Do not mislead the client
-    // into treating an invalid payload as withdrawals.
-    return createErrorResponse("db_unavailable", "Một số nội dung bảng tin cần được kiểm tra lại.");
-  }
-
+  // Invalid stored content is withheld, but must not prevent a withdrawal of
+  // another valid item. Distinguish a partial feed from a real empty feed.
   return NextResponse.json(
-    { items },
+    { items, incomplete: items.length !== res.items.length },
     {
       status: 200,
       headers: {

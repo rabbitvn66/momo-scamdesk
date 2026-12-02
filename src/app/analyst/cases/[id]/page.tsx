@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { displayLabel, displayProfileValue, displayReason, caseReference } from "@/lib/analyst/labels";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { queueReturnHref } from "@/lib/analyst/queue-navigation";
 import { mapApiErrorToMessage } from "@/lib/client/api";
 import { TacticProfileSchema, type TacticProfile } from "@/lib/ai/schemas/tactic-profile";
 import { PackagesPanel } from "@/components/analyst/PackagesPanel";
@@ -54,6 +55,8 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 export default function CaseDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
+  const queue = useSearchParams().get("queue");
+  const backHref = queueReturnHref(queue);
   const [item, setItem] = useState<Case | null>(null);
   const [links, setLinks] = useState<CaseLink[]>([]);
   const [linksError, setLinksError] = useState<string | null>(null);
@@ -163,7 +166,7 @@ export default function CaseDetailPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:px-6 md:py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/analyst" className={`inline-flex min-h-11 items-center text-sm ${linkClass}`}>← Hàng đợi ca</Link>
+        <Link href={backHref} className={`inline-flex min-h-11 items-center text-sm ${linkClass}`}>← Hàng đợi ca</Link>
         <Link href={`/analyst/audit?target_id=${id}`} className={`inline-flex min-h-11 items-center text-sm ${linkClass}`}>Xem nhật ký kiểm toán →</Link>
       </div>
       {loading ? (
@@ -388,7 +391,7 @@ export default function CaseDetailPage() {
                               <path d="M6 9C19 0 43 18 56 9" stroke="var(--brand-500)" strokeWidth="2" fill="none" strokeDasharray={link.status === "confirmed_link" ? undefined : "3 3"}/>
                               <circle cx="6" cy="9" r="4" fill="var(--surface)" stroke="var(--brand-600)" strokeWidth="2"/><circle cx="56" cy="9" r="4" fill="var(--surface)" stroke="var(--brand-600)" strokeWidth="2"/>
                             </svg>
-                            <Link href={`/analyst/cases/${link.other_case_id}`} className={linkClass}>{caseReference(link.other_case_id)}</Link>
+                            <Link href={`/analyst/cases/${link.other_case_id}${queue ? "?" + new URLSearchParams({queue}).toString() : ""}`} className={linkClass}>{caseReference(link.other_case_id)}</Link>
                           </div>
                           <p className="rounded-full bg-primary-100 px-2 py-1 text-xs font-semibold text-plum-900">{linkLabels[link.status] || displayLabel(link.status)}</p>
                         </div>

@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { displayLabel, caseReference } from "@/lib/analyst/labels";
+import { queueCaseHref } from "@/lib/analyst/queue-navigation";
 import { mapApiErrorToMessage } from "@/lib/client/api";
 import { colorTransition, controlFocus } from "@/components/ui/button-styles";
 
@@ -28,6 +29,7 @@ type QueueResponse = {
   page: number;
   pageSize: number;
   totalPages: number;
+  ownerOptions?: string[];
 };
 
 const statusLabels: Record<string, string> = {
@@ -57,27 +59,28 @@ const sourceLabels: Record<string, string> = {
 const filterBase = `mt-1 block h-11 w-full border px-3 text-sm ${colorTransition} ${controlFocus}`;
 const filterClass = `${filterBase} rounded-xl border-line bg-surface text-ink-900`;
 
-const queueColumns = [
+function getQueueColumns(query: string, page: number) {
+return [
   {
     label: "Ca và tóm tắt",
     render: (item: QueueCase) => (
       <>
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={`/analyst/cases/${item.id}`}
+            href={queueCaseHref(item.id, query, page)}
             className={`rounded-sm font-mono font-semibold text-primary underline underline-offset-2 hover:text-primary-700 ${controlFocus}`}
           >
             {caseReference(item.id)}
           </Link>
           <Link
-            href={`/analyst/cases/${item.id}`}
+            href={queueCaseHref(item.id, query, page)}
             className={`text-xs font-semibold text-primary hover:underline ${controlFocus}`}
           >
             Xem hồ sơ →
           </Link>
         </div>
         <Link
-          href={`/analyst/cases/${item.id}`}
+          href={queueCaseHref(item.id, query, page)}
           className={`mt-1 block line-clamp-2 break-words text-ink-900 hover:text-primary ${controlFocus}`}
         >
           {item.summary || "Chưa có tóm tắt"}
@@ -135,6 +138,7 @@ const queueColumns = [
     render: (item: QueueCase) => new Date(item.created_at).toLocaleString("vi-VN"),
   },
 ];
+}
 
 function AnalystQueueInner() {
   const router = useRouter();
@@ -217,6 +221,8 @@ function AnalystQueueInner() {
     };
   }, [q, status, family, source, owner, sort, page, reloadNonce]);
 
+  const queueColumns = getQueueColumns(searchParams.toString(), data.page);
+  const ownerOptions = Array.from(new Set([...(data.ownerOptions ?? []), ...(owner !== "all" && owner !== "unassigned" ? [owner] : [])]));
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     updateParams({ q: searchInput.trim(), page: 1 });
@@ -322,7 +328,7 @@ function AnalystQueueInner() {
           >
             <option value="all">Tất cả</option>
             <option value="unassigned">Chưa phân công</option>
-            <option value="analyst">analyst</option>
+            {ownerOptions.map(name => <option key={name} value={name}>{displayLabel(name, name)}</option>)}
           </select>
         </label>
         <label className="min-w-0 text-xs font-semibold text-ink-600">

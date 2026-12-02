@@ -2,7 +2,7 @@ import { db } from "../client";
 import { parseShortReference } from "@/lib/analyst/references";
 import { cases, caseLinks, entities, auditEvents, LINK_STATUSES } from "../schema";
 import type { CaseStatus, CaseOutcome } from "../schema";
-import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 
 /** Roll back only the new, unprocessed case when saving its attachment failed. */
 export async function discardUnprocessedCase(id: string): Promise<void> {
@@ -67,6 +67,7 @@ export interface CasesQueueResult {
   page: number;
   pageSize: number;
   totalPages: number;
+  ownerOptions?: string[];
 }
 
 /** Danh sách ca phân trang, tìm kiếm, lọc và sắp xếp phía server cho hàng đợi analyst */
@@ -85,6 +86,7 @@ export async function getCasesQueue(params: CasesQueueParams = {}): Promise<Case
     conditions.push(eq(cases.source, sourceFilter));
   }
 
+  const ownerSourceConditions = [...conditions];
   if (params.status && params.status !== "all") {
     conditions.push(eq(cases.status, params.status as CaseStatus));
   }
@@ -173,8 +175,13 @@ export async function getCasesQueue(params: CasesQueueParams = {}): Promise<Case
     .limit(pageSize)
     .offset(offset);
 
+  const ownerRows = await db.selectDistinct({ owner: cases.owner }).from(cases)
+    .where(and(...ownerSourceConditions, isNotNull(cases.owner), ne(cases.owner, "")))
+    .orderBy(asc(cases.owner));
+  const ownerOptions = ownerRows.map(row => row.owner).filter((owner): owner is string => Boolean(owner && owner !== "all" && owner !== "unassigned"));
   return {
     cases: rows,
+    ownerOptions,
     total: totalCount,
     page: currentPage,
     pageSize,

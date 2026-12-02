@@ -89,7 +89,9 @@ describe("draftAdvisoryWithAI & /api/alerts/feed", () => {
   it("rejects invalid pagination and malformed published records", async () => {
     expect((await feedGet(new NextRequest("http://localhost:3000/api/alerts/feed?limit=NaN"))).status).toBe(400);
     mockListPublicFeed.mockResolvedValueOnce({ok:true,items:[{title:"Bản tin lỗi",category:"fraud",origin:"news",content:{},published_at:new Date()}]});
-    expect((await feedGet(new NextRequest("http://localhost:3000/api/alerts/feed"))).status).toBe(503);
+    const malformed = await feedGet(new NextRequest("http://localhost:3000/api/alerts/feed"));
+    expect(malformed.status).toBe(200);
+    expect(await malformed.json()).toEqual({items:[],incomplete:true});
   });
 
   it("GET /api/alerts/feed không lộ trường nội bộ và trả 429 khi vượt rate limit", async () => {
