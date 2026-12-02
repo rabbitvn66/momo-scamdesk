@@ -7,6 +7,8 @@ export const AdvisoryImageSchema = z.object({
   caption: z.string().trim().min(5).max(200),
   source_url: z.string().url().refine((url) => url.startsWith("https://")),
   license: z.enum(["CC0", "CC-BY-4.0", "CC-BY-SA-4.0", "public-domain"]),
+  author: z.string().trim().min(1).max(160),
+  changes: z.string().trim().min(1).max(160),
 });
 
 export const AdvisoryContentSchema = z.object({

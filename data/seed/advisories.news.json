@@ -1,28 +1,5 @@
 [
   {
-    "source_name": "Báo Nhadautu (đăng cảnh báo Công an Hà Nội)",
-    "source_url": "https://nhadautu.vn/cong-an-ha-noi-canh-bao-khan-ve-gia-danh-cong-an-video-call-lua-dao-d97661.html",
-    "source_published_at": "2025-07-14",
-    "category": "fraud",
-    "scenario_family": "police_impersonation",
-    "title_vi": "Cảnh giác cuộc gọi video tự xưng người có thẩm quyền",
-    "summary_vi": "Bài tham khảo cảnh báo về việc kẻ xấu tự xưng người có thẩm quyền qua cuộc gọi video, dùng sức ép và câu chuyện điều tra để khiến người nhận làm theo chỉ dẫn. Đây là bản tóm tắt phòng ngừa, không phải kết luận về một giao dịch hay cá nhân cụ thể.",
-    "levers": [
-      "fear_authority",
-      "urgency"
-    ],
-    "warning_signs": [
-      "Người gọi bất ngờ yêu cầu giữ bí mật và hành động gấp.",
-      "Người gọi viện dẫn hồ sơ điều tra nhưng không cho phép xác minh độc lập."
-    ],
-    "stop_moment": "Trước khi cung cấp thông tin hoặc làm theo yêu cầu của người gọi.",
-    "safe_script": [
-      "Tôi sẽ tự liên hệ cơ quan qua kênh chính thức để xác minh."
-    ],
-    "if_happened": "Dừng liên lạc, lưu bằng chứng không nhạy cảm và chủ động hỏi nơi cung cấp dịch vụ qua kênh chính thức.",
-    "how_they_manipulate": "Hình ảnh có vẻ đáng tin và sức ép từ người tự xưng có thẩm quyền khiến việc kiểm chứng bị bỏ qua."
-  },
-  {
     "source_name": "Kiến thức",
     "source_url": "https://kienthuc.net.vn/tin-nhan-evn-cskh-chua-ma-otp-gia-canh-bao-thu-doan-lua-dao-moi-post1623413.html",
     "source_published_at": "2026-07-10",
@@ -70,98 +47,6 @@
     "how_they_manipulate": "Cảm giác quen thuộc cùng áp lực thời gian khiến người nhận dễ tin rằng yêu cầu đã được xác thực."
   },
   {
-    "source_name": "Cổng thông tin Chính phủ",
-    "source_url": "https://baochinhphu.vn/canh-giac-thu-doan-gia-mao-buu-dien-viet-nam-yeu-cau-cap-nhat-dia-chi-giao-hang-de-lua-dao-102260814094341333.htm",
-    "source_published_at": "2026-08-14",
-    "category": "cyber",
-    "scenario_family": "other",
-    "title_vi": "Tin nhắn giao hàng yêu cầu cập nhật địa chỉ",
-    "summary_vi": "Cổng thông tin Chính phủ đăng cảnh báo về tin nhắn giả mạo đơn vị bưu chính: người nhận được thông báo địa chỉ giao chưa đầy đủ và bị dẫn tới một liên kết lạ. Việc kiểm tra bưu gửi qua kênh chính thức giúp tránh cung cấp thông tin cho trang giả mạo.",
-    "levers": [
-      "trust_affection",
-      "urgency"
-    ],
-    "warning_signs": [
-      "Thông báo thiếu địa chỉ dù bạn không thay đổi đơn hàng.",
-      "Liên kết trong tin nhắn yêu cầu nhập thông tin ngân hàng hoặc mã xác thực."
-    ],
-    "stop_moment": "Trước khi mở liên kết hoặc cung cấp thông tin trên trang lạ.",
-    "safe_script": [
-      "Tôi sẽ kiểm tra mã bưu gửi qua kênh chính thức."
-    ],
-    "if_happened": "Nếu đã cung cấp thông tin, liên hệ ngân hàng và bảo vệ tài khoản từ thiết bị đáng tin cậy.",
-    "how_they_manipulate": "Thông báo về bưu kiện sắp tới tạo cảm giác quen thuộc và khiến người nhận sợ bỏ lỡ việc giao hàng."
-  },
-  {
-    "source_name": "Cổng TTĐT Hà Tĩnh (đăng lại cảnh báo Công an TP Hà Nội)",
-    "source_url": "https://hatinh.gov.vn/vi/bai-viet/nhung-dau-hieu-canh-bao-lua-dao-viec-lam-nguoi-lao-dong-can-biet",
-    "source_published_at": "2025-02-01",
-    "category": "fraud",
-    "scenario_family": "investment_or_job",
-    "title_vi": "Nhà tuyển dụng yêu cầu ứng viên đóng phí",
-    "summary_vi": "Bài viết đăng trên cổng thông tin Hà Tĩnh nêu các trường hợp giả danh nhà tuyển dụng của doanh nghiệp quen thuộc, yêu cầu ứng viên đóng phí hồ sơ hoặc tham gia dự án trước khi nhận việc. Hãy kiểm tra vị trí tuyển dụng trên kênh chính thức của doanh nghiệp.",
-    "levers": [
-      "trust_affection",
-      "scarcity_fomo"
-    ],
-    "warning_signs": [
-      "Phí hồ sơ được yêu cầu trước khi nhận việc.",
-      "Người tuyển dụng thúc giục quyết định ngay để không mất cơ hội."
-    ],
-    "stop_moment": "Trước khi chuyển phí tuyển dụng hoặc tải phần mềm được gửi riêng.",
-    "safe_script": [
-      "Tôi sẽ kiểm tra tin tuyển dụng trực tiếp với doanh nghiệp."
-    ],
-    "if_happened": "Dừng chuyển tiền, lưu lại thông tin giao dịch và liên hệ ngân hàng hoặc cơ quan chức năng qua kênh chính thức.",
-    "how_they_manipulate": "Danh tiếng của doanh nghiệp và nỗi sợ mất cơ hội khiến ứng viên dễ bỏ qua bước đối chiếu."
-  },
-  {
-    "source_name": "Cổng TTĐT Hà Tĩnh (đăng lại cảnh báo Công an TP Hà Nội)",
-    "source_url": "https://hatinh.gov.vn/vi/bai-viet/ngam-trai-dang-khi-sap-bay-viec-nhe-luong-cao-tren-khong-gian-mang",
-    "source_published_at": "2023-12-21",
-    "category": "fraud",
-    "scenario_family": "investment_or_job",
-    "title_vi": "Đừng nạp thêm tiền để mở khóa khoản thu nhập",
-    "summary_vi": "Bài tham khảo về những lời mời làm nhiệm vụ trực tuyến có trả hoa hồng. Người tham gia có thể nhận được khoản nhỏ lúc đầu, nhưng sau đó gặp yêu cầu nạp tiếp khi hệ thống báo lỗi và không thể rút tiền. Đây là dấu hiệu cần dừng giao dịch.",
-    "levers": [
-      "greed_reward",
-      "urgency"
-    ],
-    "warning_signs": [
-      "Khoản tiền đã nạp không thể rút ra.",
-      "Người hướng dẫn yêu cầu thêm tiền để xử lý lỗi hệ thống."
-    ],
-    "stop_moment": "Ngay khi phát sinh yêu cầu nạp thêm để rút khoản tiền cũ.",
-    "safe_script": [
-      "Tôi không chuyển thêm tiền để mở khóa số dư."
-    ],
-    "if_happened": "Dừng chuyển tiền, lưu lại thông tin giao dịch và liên hệ ngân hàng hoặc cơ quan chức năng qua kênh chính thức.",
-    "how_they_manipulate": "Khoản trả ban đầu tạo lòng tin; tâm lý muốn lấy lại tiền khiến người tham gia khó dừng."
-  },
-  {
-    "source_name": "Cổng TTĐT Hà Tĩnh (đăng lại cảnh báo Cục ATTT)",
-    "source_url": "https://hatinh.gov.vn/vi/bai-viet/tai-dien-chieu-cong-tac-vien-online-lua-dao-tu-vai-trieu-dong-den-chuc-nghin-usd",
-    "source_published_at": "2024-02-28",
-    "category": "fraud",
-    "scenario_family": "investment_or_job",
-    "title_vi": "Nhóm chat khoe hoa hồng không phải bằng chứng thu nhập",
-    "summary_vi": "Bài viết ghi nhận lời mời làm cộng tác viên trực tuyến đi kèm nhóm chat có nhiều hình ảnh nhận tiền. Người tham gia được yêu cầu nộp phí và làm nhiệm vụ, sau đó phát sinh yêu cầu nộp thêm khi khoản thu nhập không thể rút. Cần kiểm chứng độc lập thay vì dựa vào ảnh trong nhóm.",
-    "levers": [
-      "social_proof",
-      "greed_reward"
-    ],
-    "warning_signs": [
-      "Nhóm chat liên tục đăng ảnh nhận tiền nhưng không thể kiểm chứng.",
-      "Phải nộp phí hoặc bổ sung tiền để hoàn tất nhiệm vụ."
-    ],
-    "stop_moment": "Trước khi nộp tiền dựa trên lời khoe thu nhập trong nhóm.",
-    "safe_script": [
-      "Tôi sẽ không chuyển tiền dựa vào ảnh chụp trong nhóm chat."
-    ],
-    "if_happened": "Dừng chuyển tiền, lưu lại thông tin giao dịch và liên hệ ngân hàng hoặc cơ quan chức năng qua kênh chính thức.",
-    "how_they_manipulate": "Những lời khoe thành công tạo cảm giác nhiều người đã kiểm chứng, dù thông tin có thể được dàn dựng."
-  },
-  {
     "source_name": "Báo Nhân Dân",
     "source_url": "https://nhandan.vn/tuyen-cong-tac-vien-online-de-lua-dao-co-the-bi-xu-ly-hinh-su-post947393.html",
     "source_published_at": "2026-03-10",
@@ -185,27 +70,50 @@
     "how_they_manipulate": "Khoản thưởng nhỏ ban đầu dễ khiến người nhận đánh giá quá cao độ tin cậy của lời mời."
   },
   {
-    "source_name": "Báo Pháp luật TP.HCM (PLO)",
-    "source_url": "https://plo.vn/canh-bao-hanh-vi-lua-dao-tuyen-dung-tren-mang-xa-hoi-post725493.html",
-    "source_published_at": "2023-04-09",
+    "source_name": "Báo Nhadautu (đăng cảnh báo Công an Hà Nội)",
+    "source_url": "https://nhadautu.vn/cong-an-ha-noi-canh-bao-khan-ve-gia-danh-cong-an-video-call-lua-dao-d97661.html",
+    "source_published_at": "2025-07-14",
     "category": "fraud",
-    "scenario_family": "investment_or_job",
-    "title_vi": "Cảnh giác khi công việc tuyển dụng thay đổi bất thường",
-    "summary_vi": "Báo Pháp luật TP.HCM mô tả trường hợp người tìm việc ứng tuyển một công việc đơn giản trên mạng xã hội nhưng sau đó bị chuyển sang nhiệm vụ cộng tác viên chốt đơn trên sàn ảo. Thay đổi công việc đột ngột là lý do để xác minh lại bên tuyển dụng.",
+    "scenario_family": "police_impersonation",
+    "title_vi": "Cảnh giác cuộc gọi video tự xưng người có thẩm quyền",
+    "summary_vi": "Bài tham khảo cảnh báo về việc kẻ xấu tự xưng người có thẩm quyền qua cuộc gọi video, dùng sức ép và câu chuyện điều tra để khiến người nhận làm theo chỉ dẫn. Đây là bản tóm tắt phòng ngừa, không phải kết luận về một giao dịch hay cá nhân cụ thể.",
     "levers": [
-      "trust_affection",
-      "greed_reward"
+      "fear_authority",
+      "urgency"
     ],
     "warning_signs": [
-      "Nội dung công việc thực tế khác với quảng cáo tuyển dụng.",
-      "Tên thương hiệu quen thuộc được dùng nhưng không có kênh tuyển dụng xác minh."
+      "Người gọi bất ngờ yêu cầu giữ bí mật và hành động gấp.",
+      "Người gọi viện dẫn hồ sơ điều tra nhưng không cho phép xác minh độc lập."
     ],
-    "stop_moment": "Khi bên tuyển dụng thay đổi công việc hoặc yêu cầu phát sinh tiền.",
+    "stop_moment": "Trước khi cung cấp thông tin hoặc làm theo yêu cầu của người gọi.",
     "safe_script": [
-      "Tôi cần xác minh lại công việc và bên tuyển dụng."
+      "Tôi sẽ tự liên hệ cơ quan qua kênh chính thức để xác minh."
+    ],
+    "if_happened": "Dừng liên lạc, lưu bằng chứng không nhạy cảm và chủ động hỏi nơi cung cấp dịch vụ qua kênh chính thức.",
+    "how_they_manipulate": "Hình ảnh có vẻ đáng tin và sức ép từ người tự xưng có thẩm quyền khiến việc kiểm chứng bị bỏ qua."
+  },
+  {
+    "source_name": "Báo Đại Đoàn Kết",
+    "source_url": "https://daidoanket.vn/canh-bao-gia-tang-tinh-trang-lua-dao-gia-danh-cong-an-10307410.html",
+    "source_published_at": "2025-06-05",
+    "category": "fraud",
+    "scenario_family": "police_impersonation",
+    "title_vi": "Không chuyển tiền để chứng minh mình vô can",
+    "summary_vi": "Báo Đại Đoàn Kết đăng cảnh báo về các cuộc gọi tự xưng cán bộ điều tra, gây lo sợ bằng thông báo liên quan vụ án rồi yêu cầu chuyển tiền. Cần xác minh trực tiếp với cơ quan có thẩm quyền và không coi yêu cầu chuyển tiền qua cuộc gọi là thủ tục chính thức.",
+    "levers": [
+      "fear_authority",
+      "urgency"
+    ],
+    "warning_signs": [
+      "Cuộc gọi bất ngờ thông báo bạn liên quan vụ án.",
+      "Người gọi yêu cầu chuyển tiền để chứng minh mình không liên quan."
+    ],
+    "stop_moment": "Trước khi thực hiện yêu cầu chuyển tiền để phục vụ việc xác minh.",
+    "safe_script": [
+      "Tôi sẽ xác minh trực tiếp qua cơ quan có thẩm quyền."
     ],
     "if_happened": "Dừng chuyển tiền, lưu lại thông tin giao dịch và liên hệ ngân hàng hoặc cơ quan chức năng qua kênh chính thức.",
-    "how_they_manipulate": "Tên thương hiệu quen thuộc và lời hứa thu nhập làm yêu cầu phát sinh có vẻ hợp lý."
+    "how_they_manipulate": "Nỗi lo bị xử lý khiến yêu cầu chuyển tiền có vẻ như một cách giải quyết nhanh."
   },
   {
     "source_name": "VietTimes",
@@ -231,26 +139,95 @@
     "how_they_manipulate": "Số dư trên màn hình tạo cảm giác đã có thu nhập, làm người tham gia khó đánh giá khoản tiền đang gặp rủi ro."
   },
   {
-    "source_name": "Báo Đại Đoàn Kết",
-    "source_url": "https://daidoanket.vn/canh-bao-gia-tang-tinh-trang-lua-dao-gia-danh-cong-an-10307410.html",
-    "source_published_at": "2025-06-05",
+    "source_name": "Thời báo Tài chính Việt Nam",
+    "source_url": "https://thoibaotaichinhvietnam.vn/bung-phat-chieu-tro-lua-dao-lam-viec-online-viec-nhe-luong-cao-146010.html",
+    "source_published_at": "2024-03-03",
     "category": "fraud",
-    "scenario_family": "police_impersonation",
-    "title_vi": "Không chuyển tiền để chứng minh mình vô can",
-    "summary_vi": "Báo Đại Đoàn Kết đăng cảnh báo về các cuộc gọi tự xưng cán bộ điều tra, gây lo sợ bằng thông báo liên quan vụ án rồi yêu cầu chuyển tiền. Cần xác minh trực tiếp với cơ quan có thẩm quyền và không coi yêu cầu chuyển tiền qua cuộc gọi là thủ tục chính thức.",
+    "scenario_family": "investment_or_job",
+    "title_vi": "Kiểm chứng doanh nghiệp trước khi nhận việc trực tuyến",
+    "summary_vi": "Thời báo Tài chính Việt Nam tổng hợp cảnh báo về việc tuyển cộng tác viên thanh toán đơn hàng. Bài viết nhấn mạnh cần đối chiếu thông tin doanh nghiệp và hàng hóa qua nhiều nguồn, đồng thời bảo vệ dữ liệu xác thực trước các lời mời làm việc trên mạng.",
     "levers": [
-      "fear_authority",
+      "trust_affection",
+      "greed_reward"
+    ],
+    "warning_signs": [
+      "Không thể xác minh đơn vị tuyển dụng qua kênh độc lập.",
+      "Công việc yêu cầu ứng tiền hoặc cung cấp thông tin xác thực cho người lạ."
+    ],
+    "stop_moment": "Trước khi ứng tiền hoặc cung cấp thông tin cá nhân cho bên tuyển dụng.",
+    "safe_script": [
+      "Tôi cần kiểm tra đơn vị tuyển dụng trước khi nhận việc."
+    ],
+    "if_happened": "Dừng giao dịch, lưu thông tin liên quan và trao đổi với ngân hàng hoặc cơ quan có thẩm quyền.",
+    "how_they_manipulate": "Lời mời có thu nhập hấp dẫn khiến người tìm việc dễ tin vào thông tin chưa được kiểm chứng."
+  },
+  {
+    "source_name": "Cổng TTĐT Hà Tĩnh (đăng lại cảnh báo Cục ATTT)",
+    "source_url": "https://hatinh.gov.vn/vi/bai-viet/tai-dien-chieu-cong-tac-vien-online-lua-dao-tu-vai-trieu-dong-den-chuc-nghin-usd",
+    "source_published_at": "2024-02-28",
+    "category": "fraud",
+    "scenario_family": "investment_or_job",
+    "title_vi": "Nhóm chat khoe hoa hồng không phải bằng chứng thu nhập",
+    "summary_vi": "Bài viết ghi nhận lời mời làm cộng tác viên trực tuyến đi kèm nhóm chat có nhiều hình ảnh nhận tiền. Người tham gia được yêu cầu nộp phí và làm nhiệm vụ, sau đó phát sinh yêu cầu nộp thêm khi khoản thu nhập không thể rút. Cần kiểm chứng độc lập thay vì dựa vào ảnh trong nhóm.",
+    "levers": [
+      "social_proof",
+      "greed_reward"
+    ],
+    "warning_signs": [
+      "Nhóm chat liên tục đăng ảnh nhận tiền nhưng không thể kiểm chứng.",
+      "Phải nộp phí hoặc bổ sung tiền để hoàn tất nhiệm vụ."
+    ],
+    "stop_moment": "Trước khi nộp tiền dựa trên lời khoe thu nhập trong nhóm.",
+    "safe_script": [
+      "Tôi sẽ không chuyển tiền dựa vào ảnh chụp trong nhóm chat."
+    ],
+    "if_happened": "Dừng chuyển tiền, lưu lại thông tin giao dịch và liên hệ ngân hàng hoặc cơ quan chức năng qua kênh chính thức.",
+    "how_they_manipulate": "Những lời khoe thành công tạo cảm giác nhiều người đã kiểm chứng, dù thông tin có thể được dàn dựng."
+  },
+  {
+    "source_name": "Cổng TTĐT Hà Tĩnh (đăng lại cảnh báo Công an TP Hà Nội)",
+    "source_url": "https://hatinh.gov.vn/vi/bai-viet/ngam-trai-dang-khi-sap-bay-viec-nhe-luong-cao-tren-khong-gian-mang",
+    "source_published_at": "2023-12-21",
+    "category": "fraud",
+    "scenario_family": "investment_or_job",
+    "title_vi": "Đừng nạp thêm tiền để mở khóa khoản thu nhập",
+    "summary_vi": "Bài tham khảo về những lời mời làm nhiệm vụ trực tuyến có trả hoa hồng. Người tham gia có thể nhận được khoản nhỏ lúc đầu, nhưng sau đó gặp yêu cầu nạp tiếp khi hệ thống báo lỗi và không thể rút tiền. Đây là dấu hiệu cần dừng giao dịch.",
+    "levers": [
+      "greed_reward",
       "urgency"
     ],
     "warning_signs": [
-      "Cuộc gọi bất ngờ thông báo bạn liên quan vụ án.",
-      "Người gọi yêu cầu chuyển tiền để chứng minh mình không liên quan."
+      "Khoản tiền đã nạp không thể rút ra.",
+      "Người hướng dẫn yêu cầu thêm tiền để xử lý lỗi hệ thống."
     ],
-    "stop_moment": "Trước khi thực hiện yêu cầu chuyển tiền để phục vụ việc xác minh.",
+    "stop_moment": "Ngay khi phát sinh yêu cầu nạp thêm để rút khoản tiền cũ.",
     "safe_script": [
-      "Tôi sẽ xác minh trực tiếp qua cơ quan có thẩm quyền."
+      "Tôi không chuyển thêm tiền để mở khóa số dư."
     ],
     "if_happened": "Dừng chuyển tiền, lưu lại thông tin giao dịch và liên hệ ngân hàng hoặc cơ quan chức năng qua kênh chính thức.",
-    "how_they_manipulate": "Nỗi lo bị xử lý khiến yêu cầu chuyển tiền có vẻ như một cách giải quyết nhanh."
+    "how_they_manipulate": "Khoản trả ban đầu tạo lòng tin; tâm lý muốn lấy lại tiền khiến người tham gia khó dừng."
+  },
+  {
+    "source_name": "Báo Pháp luật TP.HCM (PLO)",
+    "source_url": "https://plo.vn/canh-bao-hanh-vi-lua-dao-tuyen-dung-tren-mang-xa-hoi-post725493.html",
+    "source_published_at": "2023-04-09",
+    "category": "fraud",
+    "scenario_family": "investment_or_job",
+    "title_vi": "Cảnh giác khi công việc tuyển dụng thay đổi bất thường",
+    "summary_vi": "Báo Pháp luật TP.HCM mô tả trường hợp người tìm việc ứng tuyển một công việc đơn giản trên mạng xã hội nhưng sau đó bị chuyển sang nhiệm vụ cộng tác viên chốt đơn trên sàn ảo. Thay đổi công việc đột ngột là lý do để xác minh lại bên tuyển dụng.",
+    "levers": [
+      "trust_affection",
+      "greed_reward"
+    ],
+    "warning_signs": [
+      "Nội dung công việc thực tế khác với quảng cáo tuyển dụng.",
+      "Tên thương hiệu quen thuộc được dùng nhưng không có kênh tuyển dụng xác minh."
+    ],
+    "stop_moment": "Khi bên tuyển dụng thay đổi công việc hoặc yêu cầu phát sinh tiền.",
+    "safe_script": [
+      "Tôi cần xác minh lại công việc và bên tuyển dụng."
+    ],
+    "if_happened": "Dừng chuyển tiền, lưu lại thông tin giao dịch và liên hệ ngân hàng hoặc cơ quan chức năng qua kênh chính thức.",
+    "how_they_manipulate": "Tên thương hiệu quen thuộc và lời hứa thu nhập làm yêu cầu phát sinh có vẻ hợp lý."
   }
 ]

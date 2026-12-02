@@ -1,7 +1,7 @@
 import { AdvisoryCover } from "./AdvisoryCover";
 import type { AdvisoryContent } from "@/lib/advisories/content";
 import { ADVISORY_LEVERS, type AdvisoryLeverSlug } from "@/lib/advisories/levers";
-import { analyzeUrl, defang } from "@/lib/precheck/url-check";
+import { isVerifiedNewsSource } from "@/lib/advisories/editorial";
 
 export interface AdvisoryCardItem {
   title: string;
@@ -137,16 +137,12 @@ export function AdvisoryCard({ item, expanded = false }: { item: AdvisoryCardIte
         {item.origin === "news" && Array.isArray(item.sources) && item.sources.length > 0 && (
           <div className="space-y-1">
             {item.sources.map((src) => {
-              const check = analyzeUrl(src.url);
-              const isSafeHttps =
-                check !== null &&
-                src.url.toLowerCase().startsWith("https://") &&
-                check.signals.length === 0;
+              const verified = isVerifiedNewsSource(src);
               return (
                 <div key={src.url}>
                   Nguồn: {src.name} {src.published_at ? `· ${src.published_at}` : ""} · Tóm tắt do
                   nhóm viết lại ·{" "}
-                  {isSafeHttps ? (
+                  {verified ? (
                     <a
                       href={src.url}
                       target="_blank"
@@ -156,7 +152,7 @@ export function AdvisoryCard({ item, expanded = false }: { item: AdvisoryCardIte
                       Đọc bài gốc
                     </a>
                   ) : (
-                    <span className="font-mono">{defang(src.url)}</span>
+                    <span>Chưa xác minh nguồn liên kết</span>
                   )}
                 </div>
               );

@@ -6,6 +6,7 @@ import { AdvisoryContentSchema, AdvisoryImageSchema } from "../src/lib/advisorie
 import { ADVISORY_LEVER_SLUGS } from "../src/lib/advisories/levers";
 import { lintAdvisoryContent, lintAdvisoryTitle } from "../src/lib/advisories/lint";
 import { createAdvisory } from "../src/lib/db/queries/advisories";
+import { isApprovedAdvisoryImage } from "../src/lib/advisories/editorial";
 import { ADVISORY_CATEGORIES } from "../src/lib/db/schema";
 
 export const NewsSeedItemSchema = z.object({
@@ -70,7 +71,7 @@ export async function runSeedAdvisories(options?: {
     }
     if (seen.has(d.source_url)) { errors.push(`Dòng ${index + 1}: trùng URL trong file.`); continue; }
     seen.add(d.source_url);
-    if (d.image && !fs.existsSync(path.join(process.cwd(), "public", d.image.path.slice(1)))) {
+    if (d.image && (!isApprovedAdvisoryImage(d.image) || !fs.existsSync(path.join(process.cwd(), "public", d.image.path.slice(1))))) {
       errors.push(`Dòng ${index + 1}: không có file ảnh tĩnh.`); continue;
     }
     const content = AdvisoryContentSchema.safeParse({

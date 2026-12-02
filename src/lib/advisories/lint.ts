@@ -14,7 +14,7 @@ const DEMO_CODE_REGEX = /\bDEMO-[A-Z0-9-]+\b/i;
 const AGENCY_REGEX =
   /(?:công an|bộ công an|viện kiểm sát|tòa án|ngân hàng nhà nước|cục cảnh sát)/i;
 const PROMISE_REGEX = /(?:hoàn tiền|thu hồi tiền|chắc chắn|100%|ngăn chặn được)/i;
-const SHAME_REGEX = /\b(?:ngu|dại|đáng đời|ngu ngốc|dai dot)\b/i;
+const SHAME_REGEX = /(?<![\p{L}\p{M}\p{N}_])(?:ngu|dại|đáng đời|ngu ngốc|dai dot)(?![\p{L}\p{M}\p{N}_])/iu;
 const HTML_MD_REGEX = /[<>]|```|\[[^\]]+\]\([^)]+\)/;
 const LONG_QUOTE_REGEX = /"([^"]{20,})"/g;
 

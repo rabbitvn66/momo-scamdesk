@@ -1,37 +1,29 @@
 # TASK 032 — Bảng tin editorial (D1/D2)
 
-## Nguồn và trạng thái
+## Bộ tin đối chiếu ngày 03/12/2026
+10 bản nháp tham khảo; từng URL gốc mở được trong công cụ tra cứu, ngày đăng và ý chính đã đối chiếu. Nội dung viết lại, khuyến nghị phòng ngừa do nhóm biên tập. Không coi ngày đăng Mori là ngày sự việc phát sinh.
 
-11 bản nháp tham khảo trong data/seed/advisories.news.json; nội dung do nhóm viết lại, phần hướng dẫn là khuyến nghị phòng ngừa, không phải lời trích nguyên văn. Các URL thuộc allowlist, ngày đăng đối chiếu 03/12/2026:
-
-| ID | Ngày đăng | Ghi chú |
+| ID | Ngày đăng | Nguồn |
 |---|---|---|
-| SRC-003 | 2026-06-23 | Znews, dẫn cảnh báo ACB về giả mạo hình/giọng nói |
-| SRC-004 | 2026-08-14 | Đối chiếu bản cùng bài trên cms.baochinhphu.vn; URL chính trong allowlist chưa mở được, cần kiểm tra link trước xuất bản |
-| SRC-005 | 2026-07-10 | Kiến thức, tin nhắn EVN giả |
-| SRC-007 | 2025-02-01 | Cổng Hà Tĩnh đăng lại bài VOV dẫn thông tin Công an Hà Nội |
+| SRC-003 | 2026-06-23 | Znews (ACB) |
+| SRC-005 | 2026-07-10 | Kiến thức |
 | SRC-008 | 2023-12-21 | Cổng Hà Tĩnh |
 | SRC-009 | 2024-02-28 | Cổng Hà Tĩnh |
 | SRC-010 | 2026-03-10 | Nhân Dân |
 | SRC-012 | 2023-04-09 | PLO |
+| SRC-013 | 2024-03-03 | Thời báo Tài chính Việt Nam |
 | SRC-014 | 2024-03-06 | VietTimes |
 | SRC-015 | 2025-07-14 | Nhadautu |
 | SRC-016 | 2025-06-05 | Đại Đoàn Kết |
 
-Không coi bài cũ là cảnh báo mới phát sinh. Ngày đăng báo và ngày Mori xuất bản được phân biệt. Không dùng thông tin nạn nhân, số tiền cá nhân, hotline hoặc URL độc hại. Các nguồn không xác minh được chưa đưa vào seed.
+SRC-004 và SRC-007 bị loại khỏi bộ seed vì không mở được URL trực tiếp; không kết luận website đã chết. Allowlist D01 nguyên vẹn. Không sửa/xóa bản tin lịch sử trong DB. Hệ thống không crawl.
 
-## Ảnh
-Chưa có asset ảnh được cấp quyền trong repo. Không lấy ảnh của báo chỉ vì bài được đọc công khai. Có thể dùng ảnh tư liệu chụp thật (không phải ảnh vụ việc) sau khi kiểm tra hình, giấy phép, tác giả, dữ liệu nhận dạng và tải file về local:
-- The phone lying on the desk.jpg — Ibrohim Toxirov, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:The_phone_lying_on_the_desk.jpg
-- Mlearningdevices.jpg — Mlucimara, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Mlearningdevices.jpg
-- Keyboard laptop.jpg — KV MEHSHAN, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Keyboard_laptop.jpg
-- Cardbord box sw 001.jpg — Renmontom, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Cardbord_box_sw_001.jpg
-
-Đây mới là ứng viên có giấy phép được ghi trên Commons, chưa tải/kiểm tra pixel hoặc commit file; không khai báo đường dẫn ảnh chưa tồn tại. Cần credit tác giả, link trang nguồn, link giấy phép, chú thích ảnh minh họa và ghi thay đổi nếu crop/resize. Terminal hiện không phân giải được upload.wikimedia.org.
+## Ảnh tư liệu
+Hai trang giấy phép mở được: The phone lying on the desk.jpg (Ibrohim Toxirov, CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:The_phone_lying_on_the_desk.jpg ; Keyboard laptop.jpg (KV MEHSHAN, CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:Keyboard_laptop.jpg . Chưa tải được bytes qua terminal/download, chưa kiểm tra hình ảnh. Hai ứng viên khác chưa mở được trang nguồn. Không có ảnh thực tế đã commit, không tuyên bố có.
+Khi agent local có mạng: tải từ trang nguồn; kiểm tra không có người/định danh nhạy cảm, giữ giấy phép, resize và loại EXIF nếu cần, ghi rõ thay đổi; lưu file thật vào public/advisories; thêm chính xác metadata path/alt/caption/source_url/license/author/changes vào data/seed/advisory-images.json và bản tin tương ứng. Chỉ dùng ảnh tư liệu minh họa, không gán là ảnh vụ việc. Với CC BY-SA, ảnh phái sinh giữ giấy phép tương ứng. Không hotlink, không ảnh AI, không copy ảnh bài báo nếu chưa có quyền. Manifest hiện rỗng, UI không hiển thị ảnh giả.
 
 ## Seed và nghiệm thu
-- `npx tsx scripts/seed-advisories.ts` mặc định chỉ validate, không ghi DB.
-- `npx tsx --env-file=.env.local scripts/seed-advisories.ts --apply` chỉ chạy trên DB test riêng/DB demo được owner duyệt. Không có --publish. Không ghi đè bản cũ, dedupe theo URL; lỗi DB báo lỗi thật. Kiểm tra lại 11 bản trước khi chuyên viên duyệt xuất bản.
-- D1: giữ luồng gợi ý từ hồ sơ thật trong DB, không seed số liệu tổng hợp giả. D2: owner đã chọn chuẩn bị bộ tin để duyệt; chưa tự publish DB dùng chung.
-- Kiểm tra source URL thực tế, ảnh, schema/lint, seed hai lần, draft không ra feed, preview nội dung lưu, publish, archive, desktop/mobile. Không sửa LiveAlertsFeedClient của PR17.
-- Chưa chạy unit/build/E2E trong turn này. Không tuyên bố dữ liệu đã xuất hiện trên site.
+- D1: giữ gợi ý thực từ hồ sơ DB với ngưỡng D28; không tạo số liệu tổng hợp giả. D2: chuẩn bị bộ để chuyên viên đối chiếu, duyệt từng nội dung trước xuất bản.
+- `npx tsx scripts/seed-advisories.ts` mặc định validate, không ghi DB. Chỉ `npx tsx --env-file=.env.local scripts/seed-advisories.ts --apply` trên DB test riêng hoặc DB demo được owner cho phép. Không --publish. Toàn bộ file validate trước ghi; dedupe theo URL; lỗi DB không coi là duplicate. Không cập nhật đè bản hiện hữu.
+- Kiểm tra thực tế 10 draft, chạy lại seed, quyền analyst, nguồn/ảnh, đồng thời hai phiên, audit failure rollback, duyệt rồi thu hồi, feed công khai không lộ bản nháp. Không thay đổi polling PR17.
+- Chưa chạy unit/E2E; không seed hay publish DB dùng chung. Ảnh và kiểm thử là blocker.
