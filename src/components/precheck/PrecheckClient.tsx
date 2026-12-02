@@ -62,6 +62,7 @@ export function PrecheckClient() {
   const [simActionNote, setSimActionNote] = useState<string | null>(null);
   const [referLoading, setReferLoading] = useState(false);
   const referLock = useRef(false);
+  const lastSentPayload = useRef<string | null>(null);
   const [referredCaseId, setReferredCaseId] = useState<string | null>(null);
   const focusResult = useResultFocus(result || errorMsg || simActionNote);
 
@@ -143,26 +144,33 @@ export function PrecheckClient() {
       ? Number(typicalAmountStr.replace(/[^\d]/g, ""))
       : null;
 
+    const payload = JSON.stringify({
+      recipient: recipient.trim(),
+      recipient_bank: recipientBank.trim() || undefined,
+      amount_vnd: amount,
+      memo,
+      link: link.trim() || undefined,
+      context: {
+        first_time_recipient: firstTime,
+        typical_amount_vnd: typical,
+        guided_by_third_party: guidedByThirdParty,
+      },
+    });
+    if (lastSentPayload.current === payload) {
+      referLock.current = false;
+      setSimActionNote("Yêu cầu này đã được gửi; không tạo hồ sơ trùng khi gửi lại cùng dữ liệu.");
+      return;
+    }
     setReferLoading(true);
     try {
       const res = await fetchClient("/api/precheck/refer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          recipient: recipient.trim(),
-          recipient_bank: recipientBank.trim() || undefined,
-          amount_vnd: amount,
-          memo,
-          link: link.trim() || undefined,
-          context: {
-            first_time_recipient: firstTime,
-            typical_amount_vnd: typical,
-            guided_by_third_party: guidedByThirdParty,
-          },
-        }),
+        body: payload,
       });
       const data = await readClientJson(res, z.object({ message: z.string(), case_id: z.string().min(1) }));
       setReferredCaseId(data.case_id);
+      lastSentPayload.current = payload;
       setSimActionNote(
         `${data.message} Mã hồ sơ: ${caseReference(data.case_id)}. Yêu cầu đang chờ chuyên viên tiếp nhận, chưa được đánh giá và không cam kết phản hồi tức thì.`
       );
