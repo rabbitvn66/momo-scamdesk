@@ -12,7 +12,7 @@ export async function audit(params: {
   targetType: string;
   targetId: string;
   detail?: Record<string, unknown>;
-}) {
+}): Promise<boolean> {
   try {
     await logAuditEvent({
       actor: params.actor,
@@ -21,7 +21,9 @@ export async function audit(params: {
       target_id: params.targetId,
       detail: params.detail,
     });
+    return true;
   } catch {
     console.error("[Audit Error] Không thể ghi audit event");
+    return false;
   }
 }

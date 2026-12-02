@@ -48,7 +48,17 @@ export default async function AuditPage({
       <p className="text-sm text-ink-600">
         Mới nhất trước · 50 dòng mỗi trang · Giờ Việt Nam. Chỉ hiển thị thông tin thao tác; nội dung người dùng được ẩn.
       </p>
-      <form method="get" className="grid items-end gap-3 rounded-2xl border border-line bg-surface p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
+      <form method="get" className="grid items-end gap-3 rounded-2xl border border-line bg-surface p-4 md:grid-cols-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_auto_auto]">
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
+          Mã hồ sơ / sự kiện / đối tượng
+          <input
+            type="search"
+            name="target_id"
+            defaultValue={filters.target_id ?? ""}
+            placeholder="HS-... hoặc UUID"
+            className={filterClass}
+          />
+        </label>
         <label className="min-w-0 text-xs font-semibold text-ink-600">
           Người thực hiện
           <select
@@ -74,6 +84,14 @@ export default async function AuditPage({
             <option value="">Tất cả</option>
             {Object.entries(AUDIT_ACTION_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
+        </label>
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
+          Từ ngày
+          <input type="date" name="from" defaultValue={filters.from ?? ""} className={filterClass} />
+        </label>
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
+          Đến ngày
+          <input type="date" name="to" defaultValue={filters.to ?? ""} className={filterClass} />
         </label>
         <button className={primaryButton}>Lọc</button>
         <Link href="/analyst/audit" className={`${auditLink} justify-self-start md:self-center`}>

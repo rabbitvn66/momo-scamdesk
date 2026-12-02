@@ -45,14 +45,23 @@ const ActionSchema = z
   .regex(/^[a-zA-Z0-9_.:-]*$/);
 export type AuditSearchParams = Record<string, string | string[] | undefined>;
 
+const TargetIdSchema = z.string().trim().max(100);
+const DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
 export function parseAuditFilters(params: AuditSearchParams) {
   const page = PageSchema.safeParse(params.page);
   const actor = ActorSchema.safeParse(params.actor);
   const action = ActionSchema.safeParse(params.action);
+  const targetId = TargetIdSchema.safeParse(params.target_id);
+  const from = DateSchema.safeParse(params.from);
+  const to = DateSchema.safeParse(params.to);
   return {
     page: page.success ? page.data : 1,
     actor: actor.success ? actor.data : undefined,
     action: action.success && action.data ? action.data : undefined,
+    target_id: targetId.success && targetId.data ? targetId.data : undefined,
+    from: from.success ? from.data : undefined,
+    to: to.success ? to.data : undefined,
   };
 }
 
@@ -60,6 +69,9 @@ export function auditPageHref(filters: ReturnType<typeof parseAuditFilters>, pag
   const query = new URLSearchParams({ page: String(Math.max(1, page)) });
   if (filters.actor) query.set("actor", filters.actor);
   if (filters.action) query.set("action", filters.action);
+  if (filters.target_id) query.set("target_id", filters.target_id);
+  if (filters.from) query.set("from", filters.from);
+  if (filters.to) query.set("to", filters.to);
   return `/analyst/audit?${query}`;
 }
 
