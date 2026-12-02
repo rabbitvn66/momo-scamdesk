@@ -178,6 +178,21 @@ const ReporterConfirmSchema = z.object({
   transaction_time: TimestampSchema.nullable().optional(),
 });
 
+const AnalystConfirmSchema = z.object({
+  action: z.literal("analyst_confirm"),
+  amount_vnd: z.number().int().nonnegative().nullable().optional(),
+  confirm_entity_ids: z.array(z.string().uuid()).max(MAX_CONFIRM_ENTITIES).optional(),
+  manual_entities: z
+    .array(
+      z.object({
+        type: z.enum(ENTITY_TYPES),
+        value: z.string().trim().min(2).max(255),
+      }),
+    )
+    .max(5)
+    .optional(),
+});
+
 const AnalystUpdateSchema = z.object({
   action: z.literal("analyst_update"),
   status: z.enum(CASE_STATUSES).optional(),
@@ -203,8 +218,91 @@ export async function PATCH(
     return createErrorResponse("invalid_input", "Dữ liệu cập nhật không hợp lệ");
   }
   const input = bodyUnknown as Record<string, unknown>;
-  if (input.action !== "analyst_update" && input.action !== "reporter_confirm") {
+  if (input.action !== "analyst_update" && input.action !== "reporter_confirm" && input.action !== "analyst_confirm") {
     return createErrorResponse("invalid_input", "Thao tác cập nhật không hợp lệ");
+  }
+
+  if (input.action === "analyst_confirm") {
+    const session = await getSession();
+    if (session.role !== "analyst") {
+      return createErrorResponse("unauthorized", "Cần đăng nhập analyst để thực hiện thao tác này.");
+    }
+
+    const parsed = AnalystConfirmSchema.safeParse(input);
+    if (!parsed.success) {
+      return createErrorResponse("invalid_input", parsed.error.errors[0]?.message || "Dữ liệu xác nhận không hợp lệ");
+    }
+
+    const caseRow = await getCaseById(id);
+    if (!caseRow) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
+    if (caseRow.status !== "needs_confirmation" && caseRow.status !== "degraded") {
+      return createErrorResponse("invalid_input", "Chỉ xác nhận/nhập tay khi hồ sơ ở trạng thái Chờ xác nhận hoặc Cần nhập tay");
+    }
+
+    const existingEntities = await getEntitiesByCaseId(id);
+    const confirmIds = parsed.data.confirm_entity_ids ?? existingEntities.filter((e) => e.needs_confirmation).map((e) => e.id);
+    for (const eid of confirmIds) {
+      const ent = existingEntities.find((e) => e.id === eid);
+      if (ent) {
+        await updateEntityConfirmed(eid, {
+          value_normalized: ent.value_normalized,
+          value_masked: ent.value_masked,
+          needs_confirmation: false,
+          confirmed_by: "analyst",
+        });
+      }
+    }
+
+    if (parsed.data.manual_entities?.length) {
+      const toInsert = parsed.data.manual_entities.map((me) => {
+        const norm = normalizeEntityValue(me.type, me.value);
+        return {
+          case_id: id,
+          type: me.type,
+          value_normalized: norm.normalized,
+          value_masked: maskIdentifier(norm.normalized),
+          needs_confirmation: false,
+          confirmed_by: "analyst" as const,
+        };
+      });
+      await insertEntities(toInsert);
+    }
+
+    const nextAmount = parsed.data.amount_vnd !== undefined ? parsed.data.amount_vnd : caseRow.amount_vnd;
+    const linkedCount = await getLinkedCount(id);
+    const nextUrgency = calculateUrgencyScore({
+      amountVnd: nextAmount,
+      transactionTime: caseRow.transaction_time,
+      linkedCasesCount: linkedCount,
+    });
+
+    await updateCaseAfterConfirm(id, {
+      status: "ready",
+      urgency_score: nextUrgency,
+      field_state: {
+        ...((caseRow.field_state as Record<string, string> | null) ?? {}),
+        analyst_confirmed: "confirmed",
+      },
+      amount_vnd: nextAmount,
+    });
+
+    await runMatchingAfterConfirm(id).catch(() => {});
+
+    await audit({
+      actor: "analyst",
+      action: "analyst_confirm_case",
+      targetType: "case",
+      targetId: id,
+      detail: {
+        previous_status: caseRow.status,
+        new_status: "ready",
+        confirmed_entities: confirmIds.length,
+        added_entities: parsed.data.manual_entities?.length ?? 0,
+      },
+    });
+
+    const refreshed = await getCaseById(id);
+    return NextResponse.json({ case: refreshed });
   }
 
   // Xác thực trước khi Zod duyệt các trường và mảng do client cung cấp.

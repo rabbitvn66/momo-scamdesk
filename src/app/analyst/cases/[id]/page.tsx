@@ -65,6 +65,9 @@ export default function CaseDetailPage() {
   const [owner, setOwner] = useState("");
   const [dueAt, setDueAt] = useState("");
   const [outcome, setOutcome] = useState("");
+  const [manualAmount, setManualAmount] = useState("");
+  const [manualEntityType, setManualEntityType] = useState<"account" | "phone" | "domain" | "url">("account");
+  const [manualEntityValue, setManualEntityValue] = useState("");
   const [reason, setReason] = useState<Record<string, string>>({});
   const load = useCallback(async () => {
     const [caseRes, linkRes] = await Promise.allSettled([
@@ -79,6 +82,7 @@ export default function CaseDetailPage() {
     setOwner(caseData.case.owner || "");
     setDueAt(caseData.case.due_at ? caseData.case.due_at.slice(0, 10) : "");
     setOutcome(caseData.case.outcome || "");
+    setManualAmount(caseData.case.amount_vnd != null ? String(caseData.case.amount_vnd) : "");
     if (linkRes.status === "fulfilled") {
       setLinks(linkRes.value.links);
       setLinksError(null);
@@ -97,6 +101,37 @@ export default function CaseDetailPage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [load]);
+  async function confirmManualOrDegraded() {
+    if (!item) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const parsedAmount = manualAmount.trim() ? Number(manualAmount.trim()) : null;
+      if (parsedAmount !== null && (!Number.isFinite(parsedAmount) || parsedAmount < 0)) {
+        throw new Error("Số tiền phải là số không âm.");
+      }
+      const manualEntities = manualEntityValue.trim()
+        ? [{ type: manualEntityType, value: manualEntityValue.trim() }]
+        : undefined;
+      await api(`/api/cases/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "analyst_confirm",
+          amount_vnd: parsedAmount !== null ? Math.round(parsedAmount) : null,
+          ...(manualEntities ? { manual_entities: manualEntities } : {}),
+        }),
+      });
+      setManualEntityValue("");
+      await load();
+      setNotice("Đã xác nhận dữ liệu, tính lại độ ưu tiên/liên kết và chuyển sang Sẵn sàng.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không xác nhận được dữ liệu.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function updateCase(status?: string) {
     if (!item) return;
     setBusy(true); setError(null); setNotice(null);
@@ -151,6 +186,62 @@ export default function CaseDetailPage() {
           </header>
           {error && <p role="alert" className="rounded-xl border-l-4 border-danger bg-danger-bg p-4 text-danger">{error}</p>}
           {notice && <p role="status" className="rounded-xl border-l-4 border-success bg-surface p-4 text-success">{notice}</p>}
+          {(item.status === "degraded" || item.status === "needs_confirmation") && (
+            <section className="rounded-2xl border border-warning bg-warning-bg p-5 shadow-sm">
+              <h2 className={titleClass}>
+                {item.status === "degraded" ? "Xử lý thủ công (AI lỗi / degraded)" : "Xác nhận dữ liệu trích xuất"}
+              </h2>
+              <p className="mt-1 text-sm text-ink-700">
+                Kiểm tra, bổ sung số tiền hoặc định danh nếu cần, sau đó xác nhận để tính lại độ ưu tiên, chạy đối chiếu và chuyển hồ sơ sang trạng thái Sẵn sàng.
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <label className="text-xs font-semibold text-ink-700">
+                  Số tiền (VND)
+                  <input
+                    type="number"
+                    min={0}
+                    value={manualAmount}
+                    onChange={(e) => setManualAmount(e.target.value)}
+                    placeholder="Ví dụ: 5000000"
+                    className={inputClass}
+                  />
+                </label>
+                <label className="text-xs font-semibold text-ink-700">
+                  Loại định danh bổ sung
+                  <select
+                    value={manualEntityType}
+                    onChange={(e) => setManualEntityType(e.target.value as "account" | "phone" | "domain" | "url")}
+                    className={inputClass}
+                  >
+                    <option value="account">Tài khoản ngân hàng / ví</option>
+                    <option value="phone">Số điện thoại</option>
+                    <option value="domain">Tên miền</option>
+                    <option value="url">Đường dẫn (URL)</option>
+                  </select>
+                </label>
+                <label className="text-xs font-semibold text-ink-700">
+                  Giá trị định danh bổ sung
+                  <input
+                    type="text"
+                    value={manualEntityValue}
+                    onChange={(e) => setManualEntityValue(e.target.value)}
+                    placeholder="Tùy chọn..."
+                    className={inputClass}
+                  />
+                </label>
+              </div>
+              <div className="mt-4">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void confirmManualOrDegraded()}
+                  className={primaryButton}
+                >
+                  Xác nhận & chuyển Sẵn sàng
+                </button>
+              </div>
+            </section>
+          )}
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className="min-w-0 space-y-5">
               <section className={cardClass}>
