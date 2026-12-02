@@ -12,7 +12,7 @@ import {
   parseAuditFilters,
   type AuditSearchParams,
 } from "@/components/analyst/AuditModel";
-import { caseReference } from "@/lib/analyst/labels";
+import { auditTargetReference, isUuid, shortReference } from "@/lib/analyst/references";
 
 export const dynamic = "force-dynamic";
 const actorColors = {
@@ -55,7 +55,7 @@ export default async function AuditPage({
             type="search"
             name="target_id"
             defaultValue={filters.target_id ?? ""}
-            placeholder="HS-... hoặc UUID"
+            placeholder="HS-…, NK-… hoặc UUID"
             className={filterClass}
           />
         </label>
@@ -138,7 +138,8 @@ export default async function AuditPage({
                     </td>
                     <td className="min-w-28 break-words px-3 py-2">{AUDIT_ACTION_LABELS[event.action] ?? "Cập nhật hệ thống"}</td>
                     <td className="px-3 py-2 font-mono text-xs">
-                      {event.target_type === "case" ? "Hồ sơ" : event.target_type === "package" ? "Gói đề nghị" : "Hoạt động"} · {caseReference(event.target_id)}
+                      {event.target_type === "case" ? "Hồ sơ" : event.target_type === "package" ? "Gói đề nghị" : "Hoạt động"} · {event.target_type === "case" && isUuid(event.target_id) ? <Link href={`/analyst/cases/${event.target_id}`} className={auditLink}>{auditTargetReference(event.target_type, event.target_id)}</Link> : auditTargetReference(event.target_type, event.target_id)}
+                      <p className="mt-1 text-xs text-ink-600">Sự kiện {shortReference("NK", event.id)}</p>
                     </td>
                     <td className="min-w-56 px-3 py-2">
                       <p className="max-w-sm break-words text-xs text-ink-600">{auditDetailSummary(event.detail)}</p>

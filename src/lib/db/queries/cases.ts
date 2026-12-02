@@ -1,4 +1,5 @@
 import { db } from "../client";
+import { parseShortReference } from "@/lib/analyst/references";
 import { cases, caseLinks, LINK_STATUSES } from "../schema";
 import type { CaseStatus, CaseOutcome } from "../schema";
 import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql, type SQL } from "drizzle-orm";
@@ -72,7 +73,7 @@ export interface CasesQueueResult {
 export async function getCasesQueue(params: CasesQueueParams = {}): Promise<CasesQueueResult> {
   const page = Math.max(1, params.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, params.pageSize ?? 20));
-  const offset = (page - 1) * pageSize;
+
 
   const conditions: SQL[] = [];
 
@@ -102,9 +103,9 @@ export async function getCasesQueue(params: CasesQueueParams = {}): Promise<Case
 
   const rawQ = params.q?.trim();
   if (rawQ) {
-    const hsMatch = rawQ.match(/^HS-([0-9a-fA-F]{4,8})$/i);
-    if (hsMatch) {
-      conditions.push(sql`${cases.id}::text ILIKE ${`${hsMatch[1].toLowerCase()}%`}`);
+    const hsMatch = parseShortReference(rawQ);
+    if (hsMatch?.prefix === "HS") {
+      conditions.push(sql`${cases.id}::text ILIKE ${`%${hsMatch.suffix}`}`);
     } else if (/^[0-9a-fA-F-]{8,36}$/.test(rawQ)) {
       conditions.push(sql`${cases.id}::text ILIKE ${`${rawQ.toLowerCase()}%`}`);
     } else {
@@ -127,15 +128,19 @@ export async function getCasesQueue(params: CasesQueueParams = {}): Promise<Case
     .from(cases)
     .where(whereClause);
 
+  const totalCount = Number(total ?? 0);
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const offset = (currentPage - 1) * pageSize;
   const removedStatuses = ["removed_link", "rejected_link"] as const;
   const orderBy =
     params.sort === "newest"
-      ? [desc(cases.created_at)]
+      ? [desc(cases.created_at), desc(cases.id)]
       : params.sort === "oldest"
-        ? [asc(cases.created_at)]
+        ? [asc(cases.created_at), asc(cases.id)]
         : params.sort === "amount"
-          ? [desc(cases.amount_vnd), desc(cases.created_at)]
-          : [desc(cases.urgency_score), desc(cases.created_at)];
+          ? [sql`${cases.amount_vnd} DESC NULLS LAST`, desc(cases.created_at), desc(cases.id)]
+          : [sql`${cases.urgency_score} DESC NULLS LAST`, desc(cases.created_at), desc(cases.id)];
 
   const rows = await db
     .select({
@@ -168,13 +173,12 @@ export async function getCasesQueue(params: CasesQueueParams = {}): Promise<Case
     .limit(pageSize)
     .offset(offset);
 
-  const totalCount = Number(total ?? 0);
   return {
     cases: rows,
     total: totalCount,
-    page,
+    page: currentPage,
     pageSize,
-    totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
+    totalPages,
   };
 }
 export async function getCasesList(limit = 50) {

@@ -33,7 +33,7 @@ const CasesQuerySchema = z.object({
   source: z.enum(["non_sim", "all", "reporter", "seed", "sim"]).default("non_sim"),
   owner: z.string().trim().max(80).default("all"),
   sort: z.enum(["priority", "newest", "oldest", "amount"]).default("priority"),
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 
@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const result = await getCasesQueue(parsed.data);
-    return NextResponse.json(result);
+    return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return createErrorResponse("db_unavailable", "Chưa tải được hàng đợi ca. Vui lòng thử lại sau.");
   }

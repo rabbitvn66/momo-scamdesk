@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { requireAnalyst } from "@/lib/auth/session";
 import { getCaseFileById, markCaseFilesExpired } from "@/lib/db/queries/caseFiles";
 import { createErrorResponse } from "@/lib/http/errors";
@@ -19,6 +20,7 @@ export async function GET(
   }
 
   const { id, fileId } = await params;
+  if (!z.string().uuid().safeParse(id).success || !z.string().uuid().safeParse(fileId).success) return createErrorResponse("not_found", "Không tìm thấy tệp đính kèm.");
 
   try {
     await markCaseFilesExpired(id);
@@ -33,16 +35,17 @@ export async function GET(
     if (isExpired || !file.data) {
       return NextResponse.json(
         { error: "file_expired", message: "Ảnh đính kèm đã hết hạn lưu trữ." },
-        { status: 410 },
+        { status: 410, headers: { "Cache-Control": "private, no-store" } },
       );
     }
 
+    if (!["image/png", "image/jpeg"].includes(file.mime_type)) return createErrorResponse("bad_type", "Định dạng ảnh không hỗ trợ.");
     return new NextResponse(new Uint8Array(file.data), {
       status: 200,
       headers: {
         "Content-Type": file.mime_type,
         "Content-Length": String(file.data.byteLength),
-        "Cache-Control": "private, max-age=300",
+        "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },
     });

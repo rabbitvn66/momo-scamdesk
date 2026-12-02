@@ -42,6 +42,7 @@ vi.mock("@/lib/db/queries/caseFiles", () => ({
   markAllExpiredFiles: vi.fn().mockResolvedValue(5),
   markCaseFilesExpired: vi.fn().mockResolvedValue(0),
   getCaseFilesForProcessing: vi.fn().mockResolvedValue([]),
+  getCaseFilesMetadata: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock("@/lib/db/queries/entities", () => ({
@@ -58,7 +59,7 @@ import { POST as postCases, GET as getCases } from "@/app/api/cases/route";
 import { GET as getCaseByIdRoute, PATCH as patchCaseByIdRoute } from "@/app/api/cases/[id]/route";
 import { requireAnalyst, getSession } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/ratelimit";
-import { getCaseById, getCaseAccessToken, insertCase, getCasesList, getCasesQueue } from "@/lib/db/queries/cases";
+import { getCaseById, getCaseAccessToken, insertCase, getCasesQueue } from "@/lib/db/queries/cases";
 import { buildReporterReview } from "@/lib/cases/review";
 import { getEntitiesByCaseId, insertEntities } from "@/lib/db/queries/entities";
 import { audit } from "@/lib/audit";
@@ -69,6 +70,7 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
     vi.clearAllMocks();
     // Guards now run before DB reads; unused once-responses must not leak between tests.
     vi.mocked(getSession).mockReset().mockResolvedValue({ role: "anonymous" });
+    vi.mocked(getCasesQueue).mockReset();
     vi.mocked(getCaseById).mockReset().mockResolvedValue(null);
     vi.mocked(getCaseAccessToken).mockReset().mockResolvedValue(null);
     vi.mocked(getEntitiesByCaseId).mockReset().mockResolvedValue([]);
@@ -229,7 +231,7 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
   describe("GET /api/cases (Analyst list)", () => {
     it("trả lỗi DB bằng tiếng Việt và không lộ nội dung lỗi driver", async () => {
       vi.mocked(requireAnalyst).mockResolvedValueOnce({ role: "analyst", userId: "demo" });
-      vi.mocked(getCasesList).mockRejectedValueOnce(new Error("PRIVATE-DB-CONNECTION"));
+      vi.mocked(getCasesQueue).mockRejectedValueOnce(new Error("PRIVATE-DB-CONNECTION"));
       const res = await getCases(new NextRequest("http://localhost/api/cases"));
       expect(res.status).toBe(503);
       const body = await res.text();
@@ -248,28 +250,6 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
 
     it("trả về danh sách ca kèm linked_count cho analyst", async () => {
       vi.mocked(requireAnalyst).mockResolvedValueOnce({ role: "analyst", userId: "demo" });
-      vi.mocked(getCasesList).mockResolvedValueOnce([
-        {
-          id: "00000000-0000-4000-8000-000000000001",
-          source: "reporter",
-          is_synthetic: true,
-          status: "ready",
-          summary: "Ca 1",
-          scenario_family: "police_impersonation",
-          amount_vnd: 50000000,
-          transaction_time: null,
-          urgency_score: 7.5,
-          owner: null,
-          due_at: null,
-          outcome: null,
-          prompt_version: "extract.v2",
-          model_name: "gemini-2.5-flash",
-          created_at: new Date(),
-          updated_at: new Date(),
-          closed_at: null,
-          linked_count: 2,
-        },
-      ]);
       vi.mocked(getCasesQueue).mockResolvedValueOnce({
         cases: [
           {

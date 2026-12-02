@@ -47,6 +47,4 @@ export function displayReason(value: string): string {
   return `${prefix ?? ""}${field}${comparison} (${label(first)}${second === undefined ? "" : ` với ${label(second)}`})`;
 }
 
-export function caseReference(id: string): string {
-  return `HS-${id.replace(/-/g, "").slice(-8).toUpperCase()}`;
-}
+export { caseReference } from "./references";

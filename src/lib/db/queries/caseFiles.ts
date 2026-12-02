@@ -1,6 +1,6 @@
 import { db } from "../client";
 import { caseFiles } from "../schema";
-import { and, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 /**
  * @file caseFiles.ts
@@ -29,7 +29,8 @@ export async function getCaseFilesForProcessing(caseId: string) {
       and(
         eq(caseFiles.case_id, caseId),
         isNull(caseFiles.deleted_at),
-        sql`${caseFiles.data} IS NOT NULL`
+        sql`${caseFiles.data} IS NOT NULL`,
+        sql`${caseFiles.delete_after} > now()`
       )
     );
 }
@@ -44,7 +45,7 @@ export async function markCaseFilesExpired(caseId: string): Promise<number> {
       and(
         eq(caseFiles.case_id, caseId),
         isNull(caseFiles.deleted_at),
-        lt(caseFiles.delete_after, now)
+        sql`${caseFiles.delete_after} <= ${now}`
       )
     );
   return (result as unknown as { rowCount?: number }).rowCount ?? 0;

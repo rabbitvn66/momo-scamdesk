@@ -9,8 +9,8 @@ export const AUDIT_ACTOR_LABELS = {
 };
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   create_case: "Tiếp nhận báo cáo", extract_case: "Trích xuất hồ sơ", extract_degraded: "Chuyển sang nhập tay",
-  reporter_confirm: "Người báo cáo xác nhận", analyst_update_case: "Cập nhật ca", match_case: "Đề xuất ca liên quan",
-  decision_confirmed_link: "Xác nhận liên kết", decision_rejected_link: "Từ chối liên kết", decision_removed_link: "Gỡ liên kết",
+  reporter_confirm: "Người báo cáo xác nhận", analyst_update_case: "Cập nhật ca", analyst_confirm_case: "Chuyên viên xác nhận hồ sơ", match_case: "Đề xuất ca liên quan",
+  decision_confirm: "Xác nhận liên kết", decision_reject: "Từ chối liên kết", decision_remove: "Gỡ liên kết", decision_confirmed_link: "Xác nhận liên kết", decision_rejected_link: "Từ chối liên kết", decision_removed_link: "Gỡ liên kết",
   create_package: "Tạo gói đề nghị", review_package: "Duyệt gói đề nghị", export_package: "Xuất bản nháp",
   indicators_promoted: "Duyệt chỉ báo", indicators_revoked: "Gỡ chỉ báo", indicators_revoked_auto: "Thu hồi điều kiện tra cứu",
   llm_generate: "Xử lý yêu cầu AI", sec_login_success: "Đăng nhập thành công", sec_login_failed: "Đăng nhập thất bại", sec_login_throttled: "Giới hạn đăng nhập",
@@ -46,7 +46,7 @@ const ActionSchema = z
 export type AuditSearchParams = Record<string, string | string[] | undefined>;
 
 const TargetIdSchema = z.string().trim().max(100);
-const DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const DateSchema = z.string().date();
 
 export function parseAuditFilters(params: AuditSearchParams) {
   const page = PageSchema.safeParse(params.page);
