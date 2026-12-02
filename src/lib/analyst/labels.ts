@@ -35,6 +35,16 @@ export function displayProfileValue(value: string | string[] | null): string {
   return Array.isArray(value) ? value.map((item) => displayLabel(item)).join(" · ") || "Chưa rõ" : displayLabel(value);
 }
 
+/** Chỉ dịch giá trị enum trong 3 mẫu lý do do compareEnumFields tạo ra. */
+export function displayReason(value: string): string {
+  const match = value.match(/^(?:(Khác biệt ở trường: ))?((?:Phương thức tiếp cận|Vai trò mạo danh|Hành động yêu cầu|Công cụ yêu cầu sử dụng|Kênh chuyển tiền): )(Trùng khớp|Khác nhau|Thiếu dữ liệu ở ít nhất một ca) \(([a-z][a-z0-9_]*|không rõ)(?: vs ([a-z][a-z0-9_]*|không rõ))?\)$/);
+  if (!match) return value;
+  const [, prefix, field, comparison, first, second] = match;
+  if ((comparison === "Trùng khớp") !== (second === undefined)) return value;
+  const label = (token: string) => Object.hasOwn(labels, token) ? labels[token] : token;
+  return `${prefix ?? ""}${field}${comparison} (${label(first)}${second === undefined ? "" : ` với ${label(second)}`})`;
+}
+
 export function caseReference(id: string): string {
   return `HS-${id.replace(/-/g, "").slice(-8).toUpperCase()}`;
 }

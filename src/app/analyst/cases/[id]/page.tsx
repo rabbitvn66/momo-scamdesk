@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { displayLabel, displayProfileValue, caseReference } from "@/lib/analyst/labels";
+import { displayLabel, displayProfileValue, displayReason, caseReference } from "@/lib/analyst/labels";
 import { useParams } from "next/navigation";
 import { mapApiErrorToMessage } from "@/lib/client/api";
 import { TacticProfileSchema, type TacticProfile } from "@/lib/ai/schemas/tactic-profile";
@@ -213,7 +213,7 @@ export default function CaseDetailPage() {
                                     {resultLabels[field.status] || field.status}
                                   </span>
                                 </div>
-                                <p>{field.reason}</p>
+                                <p>{displayReason(field.reason)}</p>
                                 <div className="mt-1 grid gap-2 text-ink-600 sm:grid-cols-2">
                                   {field.evidence_a && <p className="rounded-lg bg-bg p-2">Ca A: “{field.evidence_a}”</p>}
                                   {field.evidence_b && <p className="rounded-lg bg-bg p-2">Ca B: “{field.evidence_b}”</p>}
@@ -228,7 +228,7 @@ export default function CaseDetailPage() {
                               Vì sao có thể KHÔNG liên quan
                             </summary>
                             <ul className="mt-2 list-disc space-y-1 pl-5">
-                              {link.counter_evidence.map((value, index) => <li key={index}>{value}</li>)}
+                              {link.counter_evidence.map((value, index) => <li key={index}>{displayReason(value)}</li>)}
                             </ul>
                           </details>
                         )}

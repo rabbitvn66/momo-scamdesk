@@ -29,6 +29,8 @@ npm ci
 cp .env.example .env.local
 ```
 
+Nếu nhận mã nguồn qua ZIP nộp bài, gói không chứa `.env.example`: tự tạo `.env.local` theo bảng cấu hình bên dưới trước khi chạy tiếp.
+
 Điền cấu hình riêng trong `.env.local`, sau đó chạy:
 
 ```bash
