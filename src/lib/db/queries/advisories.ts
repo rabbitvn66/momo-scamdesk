@@ -128,9 +128,9 @@ export async function createAdvisory(input: {
   published_by?: string | null;
   published_at?: Date | null;
   expires_at?: Date | null;
-}): Promise<{ ok: boolean; item: AdvisoryRow | null }> {
+}, options?: { skipDuplicate?: boolean }): Promise<{ ok: boolean; item: AdvisoryRow | null }> {
   try {
-    const rows = await db
+    const insert = db
       .insert(advisories)
       .values({
         dedupe_key: input.dedupe_key,
@@ -147,8 +147,8 @@ export async function createAdvisory(input: {
         published_by: input.published_by ?? null,
         published_at: input.published_at ?? null,
         expires_at: input.expires_at ?? null,
-      })
-      .returning();
+      });
+    const rows = await (options?.skipDuplicate ? insert.onConflictDoNothing({ target: advisories.dedupe_key }) : insert).returning();
     return { ok: true, item: rows[0] ?? null };
   } catch {
     console.error("[Advisories Create Error]");
@@ -169,7 +169,8 @@ export async function updateAdvisory(
     published_by: string | null;
     published_at: Date | null;
     expires_at: Date | null;
-  }>
+  }>,
+  observed?: { status: AdvisoryStatus; updated_at: Date }
 ): Promise<{ ok: boolean; item: AdvisoryRow | null }> {
   try {
     const rows = await db
@@ -178,7 +179,7 @@ export async function updateAdvisory(
         ...params,
         updated_at: new Date(),
       })
-      .where(eq(advisories.id, id))
+      .where(observed ? and(eq(advisories.id, id), eq(advisories.status, observed.status), eq(advisories.updated_at, observed.updated_at)) : eq(advisories.id, id))
       .returning();
     return { ok: true, item: rows[0] ?? null };
   } catch {

@@ -68,6 +68,10 @@ export function lintAdvisoryContent(content: AdvisoryContent): AdvisoryLintIssue
   checkTextField("stop_moment", content.stop_moment, issues);
   checkTextField("if_happened", content.if_happened, issues);
   checkTextField("reassurance", content.reassurance, issues);
+  if (content.image) {
+    checkTextField("image.alt", content.image.alt, issues);
+    checkTextField("image.caption", content.image.caption, issues);
+  }
 
   content.warning_signs.forEach((item, idx) => {
     checkTextField(`warning_signs[${idx}]`, item, issues);
@@ -76,5 +80,11 @@ export function lintAdvisoryContent(content: AdvisoryContent): AdvisoryLintIssue
     checkTextField(`safe_script[${idx}]`, item, issues);
   });
 
+  return issues;
+}
+
+export function lintAdvisoryTitle(title: string): AdvisoryLintIssue[] {
+  const issues: AdvisoryLintIssue[] = [];
+  checkTextField("title", title, issues);
   return issues;
 }

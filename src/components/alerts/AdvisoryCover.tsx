@@ -7,6 +7,7 @@ export function AdvisoryCover({ image, compact = false }: {
   compact?: boolean;
 }) {
   const shape = compact ? "h-16 w-24" : "aspect-[16/9] w-full";
+  if (!image && !compact) return null;
   if (!image) {
     return (
       <div className={`${shape} flex items-center justify-center rounded-xl border border-line bg-bg p-2 text-center text-xs text-ink-600`} role="img" aria-label="Bản tin chưa có ảnh được cấp quyền sử dụng">

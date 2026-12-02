@@ -28,6 +28,7 @@ export function AdvisoryStudioListClient({
   const [items, setItems] = useState<AdvisoryRow[]>(initialItems);
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("suggested");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   if (!dbReady) {
     return (
@@ -39,14 +40,18 @@ export function AdvisoryStudioListClient({
 
   async function refreshSuggestions() {
     setLoading(true);
+    setError("");
     try {
-      await fetch("/api/advisories/suggestions");
-      const res = await fetch("/api/advisories");
-      if (res.ok) {
-        const data = await res.json();
-        setItems(data.items ?? []);
-      }
+      const suggestions = await fetch("/api/advisories/suggestions", {cache:"no-store"});
+      if (!suggestions.ok) throw new Error("Không thể làm mới gợi ý từ hồ sơ.");
+      const res = await fetch("/api/advisories", {cache:"no-store"});
+      if (!res.ok) throw new Error("Không thể tải danh sách bản tin.");
+      const data = await res.json();
+      if (!Array.isArray(data.items)) throw new Error("Phản hồi danh sách không hợp lệ.");
+      setItems(data.items);
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể làm mới. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
@@ -89,6 +94,7 @@ export function AdvisoryStudioListClient({
         </button>
       </div>
 
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="rounded-2xl border border-line bg-surface overflow-x-auto">
         {filtered.length === 0 ? (
           <p className="p-6 text-sm text-ink-600">Không có mục nào trong tab này.</p>

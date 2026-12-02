@@ -23,6 +23,9 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
   const [err, setErr] = useState<string | null>(null);
 
   const lintIssues = lintAdvisoryContent(content);
+  const editable = item.status === "suggested" || item.status === "draft";
+  const dirty = title !== item.title || JSON.stringify(content) !== JSON.stringify(item.content);
+  const aiMeta = item.ai_meta as { degraded?: boolean } | null;
 
   async function handleSave() {
     setErr(null);
@@ -40,8 +43,13 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
         return;
       }
       setItem(data.item);
-      setMsg("Đã lưu bản nháp.");
+      setTitle(data.item.title);
+      setContent(data.item.content as AdvisoryContent);
+      setConfirmNoIds(false);
+      setMsg("Đã lưu bản nháp. Kiểm tra lại nội dung trước khi xuất bản.");
       router.refresh();
+    } catch {
+      setErr("Không thể kết nối hoặc xác nhận kết quả. Tải lại trang trước khi thử lại.");
     } finally {
       setLoading(false);
     }
@@ -60,13 +68,17 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
       }
       setItem(data.item);
       setContent(data.item.content as AdvisoryContent);
-      setMsg("Đã soạn bản nháp bằng AI (hoặc mẫu dự phòng).");
+      setConfirmNoIds(false);
+      setMsg(data.item.ai_meta?.degraded ? "Đã lưu bản nháp từ khung mẫu dự phòng." : "Đã lưu bản nháp do AI hỗ trợ soạn.");
+    } catch {
+      setErr("Không thể kết nối hoặc xác nhận kết quả. Tải lại trang trước khi thử lại.");
     } finally {
       setLoading(false);
     }
   }
 
   async function handlePublish() {
+    if (dirty || !confirmNoIds || item.status !== "draft") return;
     setErr(null);
     setMsg(null);
     setLoading(true);
@@ -76,6 +88,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           confirm_no_identifiers: confirmNoIds,
+          expected_updated_at: new Date(item.updated_at).toISOString(),
           review_note: reviewNote,
         }),
       });
@@ -87,6 +100,8 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
       setItem(data.item);
       setMsg("Đã xuất bản cảnh báo.");
       router.refresh();
+    } catch {
+      setErr("Không thể kết nối hoặc xác nhận kết quả. Tải lại trang trước khi thử lại.");
     } finally {
       setLoading(false);
     }
@@ -101,7 +116,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
           </span>
           <button
             type="button"
-            disabled={loading}
+            disabled={loading || !editable || item.origin === "news" || dirty}
             onClick={handleAiDraft}
             className={`${secondaryButton} !min-h-8 !px-3 !py-1 !text-xs`}
           >
@@ -109,6 +124,9 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
           </button>
         </div>
 
+        {item.origin === "news" && <p className="text-xs text-ink-600">Tin tham khảo đã biên tập theo nguồn báo chí; không dùng AI tổng hợp để thay thế nội dung nguồn.</p>}
+        {aiMeta && <p className="text-xs text-ink-600">{aiMeta.degraded ? "Nguồn soạn: khung mẫu dự phòng" : "Nguồn soạn: AI hỗ trợ"}</p>}
+        <fieldset disabled={loading || !editable} className="space-y-4">
         <label className="block text-sm font-medium">
           Tiêu đề
           <input
@@ -130,7 +148,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
         </label>
 
         <label className="block text-sm font-medium">
-          Câu chuyện tổng hợp
+          {item.origin === "news" ? "Tóm tắt nguồn báo chí" : "Câu chuyện tổng hợp"}
           <textarea
             rows={3}
             value={content.story}
@@ -149,6 +167,8 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
           />
         </label>
 
+        {(["how_they_manipulate", "if_happened", "reassurance"] as const).map((key) => <label key={key} className="block text-sm font-medium">{key === "how_they_manipulate" ? "Cách tác động tâm lý" : key === "if_happened" ? "Nếu đã gặp sự cố" : "Lời nhắn hỗ trợ"}<textarea rows={3} value={content[key]} onChange={e => setContent({...content, [key]:e.target.value})} className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm" /></label>)}
+        {(["warning_signs", "safe_script"] as const).map(key => <label key={key} className="block text-sm font-medium">{key === "warning_signs" ? "Dấu hiệu nhận biết (mỗi dòng một mục)" : "Câu trả lời an toàn (mỗi dòng một mục)"}<textarea rows={4} value={content[key].join("\n")} onChange={e=>setContent({...content,[key]:e.target.value.split("\n")})} className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm" /></label>)}
         {lintIssues.length > 0 && (
           <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
             <p className="font-semibold">Lỗi kiểm tra an toàn ({lintIssues.length}):</p>
@@ -179,8 +199,10 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
             onChange={(e) => setConfirmNoIds(e.target.checked)}
             className="size-4 accent-primary"
           />
-          Tôi xác nhận đã kiểm tra không lộ danh tính/định danh
+          Tôi xác nhận đã đối chiếu nguồn, nội dung và không lộ danh tính/định danh
         </label>
+        </fieldset>
+        {dirty && <p role="status" className="text-xs text-ink-600">Có nội dung chưa lưu. Lưu bản nháp rồi kiểm tra lại trước khi xuất bản.</p>}
 
         {err && (
           <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-800">
@@ -194,12 +216,12 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
         )}
 
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={loading} onClick={handleSave} className={secondaryButton}>
+          <button type="button" disabled={loading || !editable} onClick={handleSave} className={secondaryButton}>
             Lưu
           </button>
           <button
             type="button"
-            disabled={loading || item.status !== "draft"}
+            disabled={loading || dirty || !confirmNoIds || item.status !== "draft" || lintIssues.length > 0}
             onClick={handlePublish}
             className={`${primaryButton} disabled:opacity-50`}
           >

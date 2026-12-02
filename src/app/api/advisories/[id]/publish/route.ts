@@ -4,7 +4,7 @@ import { requireAnalyst } from "@/lib/auth/session";
 import { audit } from "@/lib/audit";
 import { createErrorResponse } from "@/lib/http/errors";
 import { AdvisoryContentSchema } from "@/lib/advisories/content";
-import { lintAdvisoryContent } from "@/lib/advisories/lint";
+import { lintAdvisoryContent, lintAdvisoryTitle } from "@/lib/advisories/lint";
 import { canPublishPublicSystemAdvisory } from "@/lib/advisories/signals";
 import { getAdvisoryById, updateAdvisory } from "@/lib/db/queries/advisories";
 
@@ -12,6 +12,7 @@ const PublishSchema = z.object({
   confirm_no_identifiers: z.literal(true, {
     errorMap: () => ({ message: "Phải xác nhận không lộ danh tính/định danh." }),
   }),
+  expected_updated_at: z.string().datetime({offset:true}),
   review_note: z.string().trim().min(10, "Ghi chú duyệt phải có ít nhất 10 ký tự.").max(500).optional(),
 });
 
@@ -46,6 +47,9 @@ export async function POST(
     );
   }
 
+  if (existing.item.updated_at.getTime() !== new Date(parsed.data.expected_updated_at).getTime()) {
+    return createErrorResponse("invalid_input", "Bản nháp đã thay đổi. Tải lại và kiểm tra trước khi xuất bản.");
+  }
   const finalReviewNote = parsed.data.review_note ?? existing.item.review_note ?? "";
   if (finalReviewNote.trim().length < 10) {
     return createErrorResponse(
@@ -59,7 +63,7 @@ export async function POST(
     return createErrorResponse("invalid_input", "Nội dung cảnh báo chưa hợp lệ.");
   }
 
-  const lintIssues = lintAdvisoryContent(contentParsed.data);
+  const lintIssues = [...lintAdvisoryContent(contentParsed.data), ...lintAdvisoryTitle(existing.item.title)];
   if (lintIssues.length > 0) {
     return createErrorResponse(
       "invalid_input",
@@ -91,11 +95,10 @@ export async function POST(
     published_by: session.userId ?? "analyst",
     published_at: now,
     expires_at: expiresAt,
-  });
+  }, existing.item);
 
-  if (!updated.ok || !updated.item) {
-    return createErrorResponse("db_unavailable", "Không thể xuất bản cảnh báo.");
-  }
+  if (!updated.ok) return createErrorResponse("db_unavailable", "Không thể xuất bản cảnh báo.");
+  if (!updated.item) return createErrorResponse("invalid_input", "Bản nháp đã thay đổi. Vui lòng tải lại.");
 
   await audit({
     actor: "analyst",

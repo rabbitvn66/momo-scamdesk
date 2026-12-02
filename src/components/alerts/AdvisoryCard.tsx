@@ -43,8 +43,9 @@ export function AdvisoryCard({ item, expanded = false }: { item: AdvisoryCardIte
           )}
         </div>
         <p className="mt-2 text-xs text-ink-600">
-          {item.origin === "news" ? "Tin tham khảo báo chí" : "Tổng hợp từ dữ liệu mô phỏng"}
-          {item.published_at ? ` · ${new Intl.DateTimeFormat("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(item.published_at))}` : ""}
+          {item.origin === "news" ? "Tin tham khảo báo chí" : item.origin === "system_cases" ? "Tổng hợp từ hồ sơ mô phỏng" : item.origin === "system_security" ? "Tổng hợp tín hiệu an ninh" : "Cảnh báo do chuyên viên biên soạn"}
+          {item.origin === "news" && item.sources?.[0]?.published_at ? ` · Nguồn đăng ${item.sources[0].published_at}` : ""}
+          {item.published_at && !Number.isNaN(Date.parse(item.published_at)) ? ` · Mori đăng ${new Intl.DateTimeFormat("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(item.published_at))}` : ""}
           {item.sources?.[0]?.name ? ` · ${item.sources[0].name}` : ""}
         </p>
         <h2 className="mt-2 text-lg font-bold text-plum-900">{item.title}</h2>
@@ -68,6 +69,7 @@ export function AdvisoryCard({ item, expanded = false }: { item: AdvisoryCardIte
         <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-600">
           Họ đang đánh vào
         </h3>
+        <p className="mt-1 text-sm leading-6 text-ink-900">{c.how_they_manipulate}</p>
         <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           {c.levers.map((slug) => {
             const meta = ADVISORY_LEVERS[slug as AdvisoryLeverSlug];

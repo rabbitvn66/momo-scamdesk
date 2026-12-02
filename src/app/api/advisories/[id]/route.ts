@@ -4,7 +4,7 @@ import { requireAnalyst } from "@/lib/auth/session";
 import { audit } from "@/lib/audit";
 import { createErrorResponse } from "@/lib/http/errors";
 import { AdvisoryContentSchema } from "@/lib/advisories/content";
-import { lintAdvisoryContent } from "@/lib/advisories/lint";
+import { lintAdvisoryContent, lintAdvisoryTitle } from "@/lib/advisories/lint";
 import { getAdvisoryById, updateAdvisory } from "@/lib/db/queries/advisories";
 import { ADVISORY_CATEGORIES } from "@/lib/db/schema";
 
@@ -65,6 +65,7 @@ export async function PATCH(
     );
   }
 
+  if (parsed.data.title && lintAdvisoryTitle(parsed.data.title).length) return createErrorResponse("invalid_input", "Tiêu đề vi phạm quy tắc an toàn.");
   if (parsed.data.content) {
     const issues = lintAdvisoryContent(parsed.data.content);
     if (issues.length > 0) {
@@ -78,7 +79,7 @@ export async function PATCH(
   const updated = await updateAdvisory(id, {
     ...parsed.data,
     content: parsed.data.content as unknown as Record<string, unknown> | undefined,
-  });
+  }, existing.item);
 
   if (!updated.ok || !updated.item) {
     return createErrorResponse("db_unavailable", "Không thể cập nhật cảnh báo.");
