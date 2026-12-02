@@ -1,0 +1,46 @@
+[
+  {
+    "source_name": "Báo Nhadautu (đăng cảnh báo Công an Hà Nội)",
+    "source_url": "https://nhadautu.vn/cong-an-ha-noi-canh-bao-khan-ve-gia-danh-cong-an-video-call-lua-dao-d97661.html",
+    "source_published_at": "2025-07-14",
+    "category": "fraud",
+    "scenario_family": "police_impersonation",
+    "title_vi": "Cảnh giác cuộc gọi video tự xưng người có thẩm quyền",
+    "summary_vi": "Bài tham khảo cảnh báo về việc kẻ xấu tự xưng người có thẩm quyền qua cuộc gọi video, dùng sức ép và câu chuyện điều tra để khiến người nhận làm theo chỉ dẫn. Đây là bản tóm tắt phòng ngừa, không phải kết luận về một giao dịch hay cá nhân cụ thể.",
+    "levers": [
+      "fear_authority",
+      "urgency"
+    ],
+    "warning_signs": [
+      "Người gọi bất ngờ yêu cầu giữ bí mật và hành động gấp.",
+      "Người gọi viện dẫn hồ sơ điều tra nhưng không cho phép xác minh độc lập."
+    ],
+    "stop_moment": "Trước khi cung cấp thông tin hoặc làm theo yêu cầu của người gọi.",
+    "safe_script": [
+      "Tôi sẽ tự liên hệ cơ quan qua kênh chính thức để xác minh."
+    ],
+    "if_happened": "Dừng liên lạc, lưu bằng chứng không nhạy cảm và chủ động hỏi nơi cung cấp dịch vụ qua kênh chính thức."
+  },
+  {
+    "source_name": "Kenh14 (đăng cảnh báo Công an tỉnh Vĩnh Long)",
+    "source_url": "https://kenh14.vn/vua-chuyen-khoan-tra-tien-hang-shipper-bao-chuyen-nham-cong-an-canh-bao-cuoc-goi-tiep-theo-215261110103612162.chn",
+    "source_published_at": "2026-11-06",
+    "category": "fraud",
+    "scenario_family": "other",
+    "title_vi": "Chiêu gọi lại sau khi báo chuyển nhầm tiền giao hàng",
+    "summary_vi": "Tin tham khảo mô tả chuỗi liên lạc sau khi người mua trả tiền hàng: một người tự xưng bên giao hàng thông báo giao dịch nhầm, sau đó có người khác gọi để thúc giục xác minh. Điểm cần chú ý là yêu cầu làm theo các bước không được kiểm chứng qua kênh độc lập.",
+    "levers": [
+      "urgency",
+      "trust_affection"
+    ],
+    "warning_signs": [
+      "Có nhiều người nối tiếp nhau liên hệ để tạo cảm giác đáng tin.",
+      "Người gọi yêu cầu xác minh ngay trong cuộc trò chuyện không rõ nguồn."
+    ],
+    "stop_moment": "Khi cuộc gọi chuyển từ thông báo nhầm tiền sang yêu cầu xác thực.",
+    "safe_script": [
+      "Tôi sẽ kiểm tra thông tin thanh toán qua ứng dụng và kênh chính thức."
+    ],
+    "if_happened": "Tạm dừng giao dịch và thay đổi thông tin truy cập nếu đã lỡ cung cấp bí mật; liên hệ đơn vị cung cấp dịch vụ theo kênh chính thức."
+  }
+]
