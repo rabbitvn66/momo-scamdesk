@@ -270,7 +270,8 @@ export default function CaseDetailPage() {
                     <h3 className="text-sm font-semibold text-plum-900">Ảnh tải lên ({item.files.length})</h3>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {item.files.map((file) => {
-                        const expired = file.deleted_at !== null || !file.has_data || new Date(file.delete_after).getTime() <= Date.now();
+                        const expiresAt = file.delete_after ? new Date(file.delete_after) : null;
+                        const expired = file.deleted_at !== null || !file.has_data || !expiresAt || !Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= Date.now();
                         return (
                           <div key={file.id} className="rounded-xl border border-line bg-bg p-2 text-xs">
                             {expired ? (
@@ -291,7 +292,7 @@ export default function CaseDetailPage() {
                               </button>
                             )}
                             <p className="mt-1 truncate text-ink-600">
-                              {(file.size_bytes / 1024).toFixed(1)} KB · {expired ? "Hết hạn" : `Lưu đến ${new Date(file.delete_after).toLocaleDateString("vi-VN")}`}
+                              {(file.size_bytes / 1024).toFixed(1)} KB · {expired || !expiresAt ? "Không còn khả dụng" : `Lưu đến ${expiresAt.toLocaleDateString("vi-VN")}`}
                             </p>
                           </div>
                         );

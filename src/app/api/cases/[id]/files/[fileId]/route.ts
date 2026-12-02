@@ -30,11 +30,11 @@ export async function GET(
     }
     const isExpired =
       file.deleted_at !== null ||
-      (file.delete_after !== null && file.delete_after.getTime() <= Date.now()) ||
+      (!file.delete_after || !Number.isFinite(file.delete_after.getTime()) || file.delete_after.getTime() <= Date.now()) ||
       !file.data;
     if (isExpired || !file.data) {
       return NextResponse.json(
-        { error: "file_expired", message: "Ảnh đính kèm đã hết hạn lưu trữ." },
+        { error: { code: "file_expired", message: "Ảnh đính kèm đã hết hạn hoặc không còn khả dụng." } },
         { status: 410, headers: { "Cache-Control": "private, no-store" } },
       );
     }

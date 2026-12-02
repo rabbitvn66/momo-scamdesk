@@ -138,7 +138,7 @@ export default async function AuditPage({
                     </td>
                     <td className="min-w-28 break-words px-3 py-2">{AUDIT_ACTION_LABELS[event.action] ?? "Cập nhật hệ thống"}</td>
                     <td className="px-3 py-2 font-mono text-xs">
-                      {event.target_type === "case" ? "Hồ sơ" : event.target_type === "package" ? "Gói đề nghị" : "Hoạt động"} · {event.target_type === "case" && isUuid(event.target_id) ? <Link href={`/analyst/cases/${event.target_id}`} className={auditLink}>{auditTargetReference(event.target_type, event.target_id)}</Link> : auditTargetReference(event.target_type, event.target_id)}
+                      {event.target_type === "case" ? "Hồ sơ" : event.target_type === "owner_action_package" ? "Gói đề nghị" : "Hoạt động"} · {event.target_type === "case" && isUuid(event.target_id) ? <Link href={`/analyst/cases/${event.target_id}`} className={auditLink}>{auditTargetReference(event.target_type, event.target_id)}</Link> : auditTargetReference(event.target_type, event.target_id)}
                       <p className="mt-1 text-xs text-ink-600">Sự kiện {shortReference("NK", event.id)}</p>
                     </td>
                     <td className="min-w-56 px-3 py-2">

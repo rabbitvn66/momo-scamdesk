@@ -1,6 +1,6 @@
 import { db } from "../client";
 import { caseFiles } from "../schema";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, lte, sql } from "drizzle-orm";
 
 /**
  * @file caseFiles.ts
@@ -45,7 +45,7 @@ export async function markCaseFilesExpired(caseId: string): Promise<number> {
       and(
         eq(caseFiles.case_id, caseId),
         isNull(caseFiles.deleted_at),
-        sql`${caseFiles.delete_after} <= ${now}`
+        lte(caseFiles.delete_after, now)
       )
     );
   return (result as unknown as { rowCount?: number }).rowCount ?? 0;
@@ -57,7 +57,7 @@ export async function markAllExpiredFiles(): Promise<number> {
   const result = await db
     .update(caseFiles)
     .set({ data: null, deleted_at: now })
-    .where(and(isNull(caseFiles.deleted_at), lt(caseFiles.delete_after, now)));
+    .where(and(isNull(caseFiles.deleted_at), lte(caseFiles.delete_after, now)));
   return (result as unknown as { rowCount?: number }).rowCount ?? 0;
 }
 

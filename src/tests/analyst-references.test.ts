@@ -7,7 +7,7 @@ describe("display references", () => {
     expect(parseShortReference(code)).toEqual({ prefix: "HS", suffix: "00000210" });
   });
   it("distinguishes non-case objects", () => {
-    expect(auditTargetReference("package", "c0000000-0000-0000-0000-000000000210")).toBe("GD-00000210");
+    expect(auditTargetReference("owner_action_package", "c0000000-0000-0000-0000-000000000210")).toBe("GD-00000210");
     expect(parseShortReference("HS-%%")).toBeNull();
   });
 });

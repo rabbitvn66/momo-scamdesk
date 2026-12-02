@@ -10,7 +10,7 @@ export function parseShortReference(value: string): { prefix: string; suffix: st
 export function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
-export const auditTargetPrefixes: Record<string, string> = { case: "HS", package: "GD", case_link: "LK", advisory: "BT", security_alert: "CB", security_report: "SC" };
+export const auditTargetPrefixes: Record<string, string> = { case: "HS", owner_action_package: "GD", case_link: "LK", advisory: "BT", security_alert: "CB", security_report: "SC" };
 export function auditTargetReference(type: string, id: string): string {
   return shortReference(auditTargetPrefixes[type] ?? "DT", id);
 }
