@@ -41,7 +41,7 @@ export async function saveSimVariants(variants: SimVariant[]): Promise<void> {
         is_synthetic: true,
         status: "ready",
         raw_text: variant.raw_text,
-        summary: `[Mô phỏng] ${variant.scenario_family} / ${variant.variant_type}`,
+        summary: variant.summary,
         tactic_profile: variant.tactic_profile,
         scenario_family: variant.scenario_family,
       }).onConflictDoNothing();
