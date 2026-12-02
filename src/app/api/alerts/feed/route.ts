@@ -4,20 +4,12 @@ import { extractClientIp } from "@/lib/http/ip";
 import { createErrorResponse, createRateLimitResponse } from "@/lib/http/errors";
 import { recordSecurityEvent } from "@/lib/security/events";
 import { listPublicFeedAdvisories } from "@/lib/db/queries/advisories";
+import { toPublicFeedItem, type PublicFeedItem } from "@/lib/advisories/public-feed";
 import { ADVISORY_CATEGORIES, type AdvisoryCategory } from "@/lib/db/schema";
 
-export const revalidate = 60;
-
-export interface PublicFeedItem {
-  title: string;
-  category: AdvisoryCategory;
-  scenario_family: string | null;
-  origin: string;
-  content: unknown;
-  evidence: unknown;
-  sources: unknown;
-  published_at: string | null;
-}
+// Withdrawal/expiry must not be hidden by CDN stale-while-revalidate.
+export const dynamic = "force-dynamic";
+export type { PublicFeedItem } from "@/lib/advisories/public-feed";
 
 export async function GET(req: NextRequest) {
   const clientIp = extractClientIp(req.headers, "unknown");
@@ -40,8 +32,11 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const catParam = searchParams.get("category");
   const familyParam = searchParams.get("scenario_family")?.trim() || undefined;
-  const limit = Math.min(50, Math.max(1, Number(searchParams.get("limit") ?? 20)));
-  const offset = Math.max(0, Number(searchParams.get("offset") ?? 0));
+  const limit = Number(searchParams.get("limit") ?? 20);
+  const offset = Number(searchParams.get("offset") ?? 0);
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50 || !Number.isSafeInteger(offset) || offset < 0 || offset > 1000000) {
+    return createErrorResponse("invalid_input", "Tham số phân trang không hợp lệ.");
+  }
 
   const category =
     catParam && (ADVISORY_CATEGORIES as readonly string[]).includes(catParam)
@@ -62,30 +57,19 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // Chỉ trả các trường công khai; tuyệt đối không lộ id nội bộ, review_note, ai_meta, created_by
-  const items: PublicFeedItem[] = res.items.map((row) => ({
-    title: row.title,
-    category: row.category,
-    scenario_family: row.scenario_family,
-    origin: row.origin,
-    content: row.content,
-    evidence:
-      row.evidence && typeof row.evidence === "object"
-        ? {
-            total: (row.evidence as Record<string, unknown>).total ?? 0,
-            window_days: (row.evidence as Record<string, unknown>).window_days ?? 7,
-          }
-        : null,
-    sources: row.sources ?? null,
-    published_at: row.published_at ? row.published_at.toISOString() : null,
-  }));
+  const items = res.items.map(toPublicFeedItem).filter((item): item is PublicFeedItem => item !== null);
+  if (items.length !== res.items.length) {
+    // A malformed published row is not an empty feed. Do not mislead the client
+    // into treating an invalid payload as withdrawals.
+    return createErrorResponse("db_unavailable", "Một số nội dung bảng tin cần được kiểm tra lại.");
+  }
 
   return NextResponse.json(
     { items },
     {
       status: 200,
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60",
+        "Cache-Control": "no-store, max-age=0",
       },
     }
   );

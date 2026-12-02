@@ -24,6 +24,13 @@ vi.mock("@/lib/security/events", () => ({
 
 import { GET as feedGet } from "@/app/api/alerts/feed/route";
 
+const sampleContent = {
+  hook: "Hãy kiểm chứng trước khi chuyển tiền.", story: "Một tình huống tổng hợp để người dùng nhận biết dấu hiệu.", levers: ["urgency"],
+  how_they_manipulate: "Tạo áp lực thời gian khiến người nhận bỏ qua xác minh.", warning_signs: ["Yêu cầu chuyển tiền gấp", "Không có kênh xác minh độc lập"],
+  stop_moment: "Trước khi thực hiện yêu cầu chuyển tiền.", safe_script: ["Tôi sẽ kiểm chứng thông tin."],
+  if_happened: "Dừng giao dịch và liên hệ qua kênh chính thức.", reassurance: "Hãy bình tĩnh kiểm tra lại thông tin.", is_composite: true,
+};
+
 describe("draftAdvisoryWithAI & /api/alerts/feed", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -43,7 +50,7 @@ describe("draftAdvisoryWithAI & /api/alerts/feed", () => {
           category: "fraud",
           scenario_family: "police_impersonation",
           origin: "system_cases",
-          content: { hook: "Mở đầu" },
+          content: sampleContent,
           evidence: { total: 5, window_days: 7 },
           sources: null,
           published_at: new Date("2026-12-01T10:00:00.000Z"),
@@ -79,9 +86,16 @@ describe("draftAdvisoryWithAI & /api/alerts/feed", () => {
     expect(res.content.is_composite).toBe(true);
   });
 
+  it("rejects invalid pagination and malformed published records", async () => {
+    expect((await feedGet(new NextRequest("http://localhost:3000/api/alerts/feed?limit=NaN"))).status).toBe(400);
+    mockListPublicFeed.mockResolvedValueOnce({ok:true,items:[{title:"Bản tin lỗi",category:"fraud",origin:"news",content:{},published_at:new Date()}]});
+    expect((await feedGet(new NextRequest("http://localhost:3000/api/alerts/feed"))).status).toBe(503);
+  });
+
   it("GET /api/alerts/feed không lộ trường nội bộ và trả 429 khi vượt rate limit", async () => {
     const res = await feedGet(new NextRequest("http://localhost:3000/api/alerts/feed"));
     expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
     const text = JSON.stringify(await res.json());
     expect(text).not.toContain("SECRET_INTERNAL_ID");
     expect(text).not.toContain("SECRET_REVIEW_NOTE");

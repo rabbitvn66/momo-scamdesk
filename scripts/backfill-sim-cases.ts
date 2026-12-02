@@ -1,7 +1,7 @@
 /**
  * @file backfill-sim-cases.ts
  * @description Backfill idempotent cho dữ liệu hồ sơ mô phỏng (sim) cũ trong DB:
- * loại bỏ nhãn eval / enum lộ trong summary, raw_text, entities, giữ nguyên ID,
+ * chỉ sửa summary có nhãn eval; giữ nguyên raw_text, entities, ID,
  * ground truth (sim_variants), campaign_id, status và quyết định của analyst.
  *
  * Cách chạy:
@@ -58,27 +58,29 @@ async function main() {
 
   let updatedCases = 0;
   let unsafeRawText = 0;
-  const summaryUpdates: Array<{ id: string; summary: string }> = [];
+  const summaryUpdates: Array<{ id: string; previous: string; summary: string }> = [];
 
   for (const row of simCases) {
     const cleanVariant = knownCaseIds.has(row.id) ? variantByCaseId.get(row.id) : undefined;
     if (cleanVariant && hasLeakedLabel(row.raw_text)) unsafeRawText++;
     const needsCaseUpdate = Boolean(cleanVariant && hasLeakedLabel(row.summary));
 
-    if (needsCaseUpdate && cleanVariant) {
+    if (needsCaseUpdate && cleanVariant && row.summary !== null) {
       updatedCases++;
-      summaryUpdates.push({ id: row.id, summary: cleanVariant.summary });
+      summaryUpdates.push({ id: row.id, previous: row.summary, summary: cleanVariant.summary });
     }
     // Never rewrite raw_text, tactic_profile or entities: they are evidence and
     // matching inputs, and regeneration would break excerpts or existing links.
   }
 
+  let appliedCases = 0;
   if (apply) {
     await db.transaction(async (tx) => {
       for (const update of summaryUpdates) {
-        await tx.update(cases).set({ summary: update.summary }).where(and(
-          eq(cases.id, update.id), eq(cases.source, "sim"), eq(cases.is_synthetic, true),
-        ));
+        const changed = await tx.update(cases).set({ summary: update.summary }).where(and(
+          eq(cases.id, update.id), eq(cases.source, "sim"), eq(cases.is_synthetic, true), eq(cases.summary, update.previous),
+        )).returning({id:cases.id});
+        appliedCases += changed.length;
       }
     });
   }
@@ -90,6 +92,8 @@ async function main() {
       totalSimCases: simCases.length,
       totalSimVariants: totalVariants.length,
       casesToUpdate: updatedCases,
+      appliedCases,
+      skippedConcurrentChanges: apply ? updatedCases - appliedCases : 0,
       entitiesToUpdate: 0,
       profilesToUpdate: 0,
       skippedRawTextWithLabels: unsafeRawText,
