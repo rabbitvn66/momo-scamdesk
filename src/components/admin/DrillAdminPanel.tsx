@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
-import { drillStatusLabels, drillAuditLabels, formatDrillTime, filterDrills, type DrillStatus } from "@/lib/admin/drill-view";
+import { drillStatusLabels, filterDrills, type DrillStatus } from "@/lib/admin/drill-view";
 import { DrillAssignmentCard } from "./DrillAssignmentCard";
 import { useAdminDrills } from "./useAdminDrills";
 
-type AdminView = "overview" | "drills" | "results" | "audit";
+type AdminView = "overview" | "drills" | "results";
 const statusOptions: DrillStatus[] = ["pending", "in_progress", "completed", "cancelled"];
 
 export function DrillAdminPanel({ view }: { view: AdminView }) {
@@ -17,11 +17,10 @@ export function DrillAdminPanel({ view }: { view: AdminView }) {
   const items = data?.assignments ?? [];
   const filtered = filterDrills(items, query, view === "results" ? "completed" : status);
   const overview = view === "overview";
-  const audit = view === "audit";
   return (
     <section className="space-y-5" aria-busy={busy || (!data && !error)}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-ink-600">{audit ? "50 sự kiện gần nhất." : "Phạm vi: tối đa 100 đợt gần nhất, không phải tổng số toàn hệ thống."}</p>
+        <p className="text-sm text-ink-600">Phạm vi: tối đa 100 đợt gần nhất, không phải tổng số toàn hệ thống.</p>
         <button type="button" className={secondaryButton} disabled={busy} onClick={() => void refresh()}>Làm mới kết quả</button>
       </div>
       {error && <p role="alert" className="rounded-xl bg-danger-bg p-4 text-danger">{error}</p>}
@@ -49,7 +48,7 @@ export function DrillAdminPanel({ view }: { view: AdminView }) {
         <p className="mt-2 text-sm leading-6 text-ink-600">Tình huống được đưa vào hàng chờ chung. Chỉ kích hoạt sau khi đã thông báo chương trình cho nhân viên.</p>
         <button type="button" className={`${primaryButton} mt-4`} disabled={busy} onClick={() => void mutate()}>{busy ? "Đang xử lý…" : "Kích hoạt diễn tập"}</button>
       </div>}
-      {!overview && !audit && <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-4">
+      {!overview && <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-4">
         <label className="min-w-0 flex-1 text-sm font-medium text-ink-900">Tìm mã đợt
           <input value={query} onChange={event => setQuery(event.target.value)} placeholder="DT-… hoặc UUID" className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-bg px-3" />
         </label>
@@ -60,15 +59,12 @@ export function DrillAdminPanel({ view }: { view: AdminView }) {
           </select>
         </label>}
       </div>}
-      {data && !audit && <div className="space-y-3">
+      {data && <div className="space-y-3">
         <h2 className="text-lg font-bold text-plum-900">{overview ? "Đợt gần đây" : view === "results" ? "Các đợt đã hoàn tất" : "Các đợt đã tạo"}</h2>
         {items.length === 0 ? <p className="rounded-2xl border border-line bg-surface p-5 text-ink-600">Chưa có đợt diễn tập.</p>
           : filtered.length === 0 ? <p className="rounded-2xl border border-line bg-surface p-5 text-ink-600">Không có đợt phù hợp trong phạm vi đang hiển thị.</p>
           : <>{!overview && <p className="text-sm text-ink-600">{filtered.length} kết quả trong {items.length} đợt gần nhất</p>}
             {(overview ? filtered.slice(0,5) : filtered).map(item => <DrillAssignmentCard key={item.id} item={item} resultView={view === "results"} busy={busy} onCancel={view === "drills" ? id => void mutate(id) : undefined} />)}</>}
-      </div>}
-      {data && audit && <div className="rounded-2xl border border-line bg-surface p-5">
-        {data.events.length ? <ul className="divide-y divide-line">{data.events.map((event,index) => <li key={`${event.created_at}-${index}`} className="py-3"><p className="font-semibold text-plum-900">{drillAuditLabels[event.action] ?? "Cập nhật chương trình"}</p><p className="text-sm text-ink-600">{formatDrillTime(event.created_at)}</p></li>)}</ul> : <p className="text-ink-600">Chưa có sự kiện.</p>}
       </div>}
     </section>
   );
