@@ -93,7 +93,7 @@ export function computeAdvisorySignals(
 
     const ms =
       c.created_at instanceof Date ? c.created_at.getTime() : Date.parse(c.created_at);
-    if (Number.isNaN(ms) || ms < cutoffMs) continue;
+    if (!Number.isFinite(ms) || ms < cutoffMs || ms > now.getTime()) continue;
 
     let b = buckets.get(c.scenario_family);
     if (!b) {
@@ -165,9 +165,10 @@ export function computeAdvisorySignals(
 export function canPublishPublicSystemAdvisory(evidence: unknown): boolean {
   if (!evidence || typeof evidence !== "object") return false;
   const ev = evidence as Record<string, unknown>;
-  const total = Number(ev.total ?? 0);
-  const confirmed = Number(ev.confirmed_count ?? 0);
-  return confirmed >= 2 && total >= 3;
+  const total = ev.total;
+  const confirmed = ev.confirmed_count;
+  return typeof total === "number" && Number.isSafeInteger(total) && total >= ADVISORY_RULES_V1.min_total_cases
+    && typeof confirmed === "number" && Number.isSafeInteger(confirmed) && confirmed >= ADVISORY_RULES_V1.min_confirmed_cases && confirmed <= total;
 }
 
 export function computeSecurityDigest(

@@ -100,6 +100,7 @@ export async function POST(
   }, existing.item, { action: "advisory_published", analystId: session.userId ?? "analyst" });
 
   if (!updated.ok) return createErrorResponse("db_unavailable", "Không thể xuất bản cảnh báo và nhật ký.");
+  if (updated.reason === "threshold") return createErrorResponse("invalid_input", "Dữ liệu hiện tại không còn đủ ngưỡng để xuất bản công khai. Giữ bản nháp để rà soát lại.");
   if (!updated.item) return createErrorResponse("invalid_input", "Bản nháp đã thay đổi. Vui lòng tải lại.");
 
   return NextResponse.json({ success: true, item: updated.item });

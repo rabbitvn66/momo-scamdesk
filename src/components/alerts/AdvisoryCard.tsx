@@ -130,8 +130,7 @@ export function AdvisoryCard({ item, expanded = false }: { item: AdvisoryCardIte
       <footer className="border-t border-line pt-2.5 text-xs text-ink-600">
         {item.origin === "system_cases" && totalCases >= 3 && (
           <span>
-            Dựa trên {totalCases} ca trong hệ thống trong {item.evidence?.window_days ?? 7} ngày
-            gần nhất · cập nhật lúc {formatHHmm(item.published_at)}
+            Dựa trên {totalCases} hồ sơ trong cửa sổ {item.evidence?.window_days ?? 7} ngày tại thời điểm tổng hợp (không phải số đếm trực tiếp hiện tại) · xuất bản lúc {formatHHmm(item.published_at)}
           </span>
         )}
         {item.origin === "news" && Array.isArray(item.sources) && item.sources.length > 0 && (

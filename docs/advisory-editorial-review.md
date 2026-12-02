@@ -30,3 +30,6 @@ Khi agent local có mạng: tải từ trang nguồn; kiểm tra không có ngư
 
 ### Kiểm soát phiên bản và audit
 Các thao tác sửa, soạn AI, xuất bản, từ chối và thu hồi gửi `expected_updated_at` từ bản đang hiển thị. Server khóa dòng, so sánh trạng thái/phiên bản, lưu thay đổi cùng audit trong transaction. Gợi ý làm mới không báo thành công nếu ghi DB thất bại. Chặn xuất bản nguồn news không nằm trong bộ đã đối chiếu hoặc ảnh ngoài manifest. Có nút từ chối/thu hồi thực tế và tab đã từ chối. Không sửa polling của TASK 029. Kiểm thử transaction PostgreSQL thật vẫn cần DB test riêng.
+
+### Nghiệm thu ngưỡng và regression
+Tại lúc xuất bản system_cases công khai, query lại ca non-sim cùng họ trong 7 ngày, khóa các dòng được đọc, kiểm tra cả ngưỡng đã duyệt và số đếm hiện tại, ghi số đếm mới trong audit; nếu không đủ ngưỡng giữ nguyên draft. Số liệu hiển thị là snapshot lúc tổng hợp, không gọi là số trực tiếp. Không đổi họ kịch bản/nhóm của bản tin đã gắn nguồn. Seed cũng kiểm tra đúng ngày đã đối chiếu. Bổ sung test route và transaction mock; mock không chứng minh rollback thực trên PostgreSQL. Chưa chạy Vitest/E2E.

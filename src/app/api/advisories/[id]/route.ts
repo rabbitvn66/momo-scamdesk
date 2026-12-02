@@ -68,6 +68,7 @@ export async function PATCH(
 
   const { expected_updated_at, ...changes } = parsed.data;
   if (!matchesAdvisoryVersion(existing.item.updated_at, expected_updated_at)) return createErrorResponse("invalid_input", "Bản nháp đã thay đổi. Vui lòng tải lại.");
+  if (existing.item.origin !== "manual" && ((changes.scenario_family !== undefined && changes.scenario_family !== existing.item.scenario_family) || (changes.category !== undefined && changes.category !== existing.item.category))) return createErrorResponse("invalid_input", "Không đổi nhóm hoặc họ kịch bản của bản tin đã gắn nguồn.");
   if (Object.keys(changes).length === 0) return createErrorResponse("invalid_input", "Không có nội dung cập nhật.");
   if (parsed.data.title && lintAdvisoryTitle(parsed.data.title).length) return createErrorResponse("invalid_input", "Tiêu đề vi phạm quy tắc an toàn.");
   if (parsed.data.content) {

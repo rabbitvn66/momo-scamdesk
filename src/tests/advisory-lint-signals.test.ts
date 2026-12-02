@@ -54,6 +54,10 @@ describe("computeAdvisorySignals & computeSecurityDigest", () => {
     expect(canPublishPublicSystemAdvisory({ total: 3, confirmed_count: 2 })).toBe(true);
   });
 
+  it("rejects invalid aggregate values and impossible counts", () => {
+    for (const value of [{total:"3",confirmed_count:2},{total:3,confirmed_count:4},{total:3.5,confirmed_count:2},{total:3,confirmed_count:1},{total:Infinity,confirmed_count:2}]) expect(canPublishPublicSystemAdvisory(value)).toBe(false);
+  });
+
   it("computeSecurityDigest chỉ tổng hợp số đếm", () => {
     const now = new Date("2026-12-01T12:00:00.000Z");
     const digest = computeSecurityDigest(

@@ -1,14 +1,18 @@
-import { and, count, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, gte, lte, ne, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   advisories,
   auditEvents,
+  cases,
   type AdvisoryAudience,
   type AdvisoryCategory,
   type AdvisoryOrigin,
   type AdvisoryStatus,
 } from "@/lib/db/schema";
 
+import { ADVISORY_RULES_V1, canPublishPublicSystemAdvisory } from "@/lib/advisories/signals";
+
+class AdvisoryThresholdChanged extends Error {}
 export type AdvisoryRow = typeof advisories.$inferSelect;
 
 export async function upsertSuggestedAdvisory(input: {
@@ -181,13 +185,26 @@ export async function updateAdvisory(
   }>,
   observed: { status: AdvisoryStatus; updated_at: Date },
   event: { action: string; analystId: string }
-): Promise<{ ok: boolean; item: AdvisoryRow | null }> {
+): Promise<{ ok: boolean; item: AdvisoryRow | null; reason?: "threshold" }> {
   try {
     const item = await db.transaction(async tx => {
       const [current] = await tx.select().from(advisories).where(eq(advisories.id, id)).for("update");
       // Compare Date values under lock, not SQL timestamp equality: PostgreSQL can
       // retain microseconds that are lost when a value is serialized as a JS Date.
       if (!current || current.status !== observed.status || current.updated_at.getTime() !== observed.updated_at.getTime()) return null;
+      // Public system advisories require both the reviewed snapshot and a fresh
+      // qualifying population. Keep the reviewed snapshot intact; it is historical.
+      let eligibility: { total: number; confirmed_count: number; checked_at: string } | undefined;
+      if (params.status === "published" && current.audience === "public" && current.origin === "system_cases") {
+        if (!current.scenario_family || !canPublishPublicSystemAdvisory(current.evidence)) throw new AdvisoryThresholdChanged();
+        const now = new Date();
+        const cutoff = new Date(now.getTime() - ADVISORY_RULES_V1.window_days * 86400000);
+        const population = await tx.select({ outcome: cases.outcome }).from(cases)
+          .where(and(eq(cases.scenario_family, current.scenario_family), ne(cases.source, "sim"), gte(cases.created_at, cutoff), lte(cases.created_at, now)))
+          .orderBy(cases.id).for("share");
+        eligibility = { total: population.length, confirmed_count: population.filter(row => row.outcome === "confirmed_scam").length, checked_at: now.toISOString() };
+        if (!canPublishPublicSystemAdvisory(eligibility)) throw new AdvisoryThresholdChanged();
+      }
       const [updated] = await tx.update(advisories).set({
         ...params, updated_at: new Date(Math.max(Date.now(), current.updated_at.getTime() + 1)),
       }).where(eq(advisories.id, id)).returning();
@@ -195,12 +212,14 @@ export async function updateAdvisory(
       await tx.insert(auditEvents).values({
         actor: "analyst", action: event.action, target_type: "advisory", target_id: id,
         detail: { advisory_id: id, category: updated.category, audience: updated.audience,
-          previous_status: current.status, new_status: updated.status, analyst_id: event.analystId },
+          previous_status: current.status, new_status: updated.status, analyst_id: event.analystId,
+          ...(eligibility ? { publication_eligibility: eligibility } : {}) },
       });
       return updated;
     });
     return { ok: true, item };
-  } catch {
+  } catch (error) {
+    if (error instanceof AdvisoryThresholdChanged) return { ok: true, item: null, reason: "threshold" };
     console.error("[Advisories Update Error]");
     return { ok: false, item: null };
   }

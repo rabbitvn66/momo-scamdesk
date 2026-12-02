@@ -6,7 +6,7 @@ import { AdvisoryContentSchema, AdvisoryImageSchema } from "../src/lib/advisorie
 import { ADVISORY_LEVER_SLUGS } from "../src/lib/advisories/levers";
 import { lintAdvisoryContent, lintAdvisoryTitle } from "../src/lib/advisories/lint";
 import { createAdvisory } from "../src/lib/db/queries/advisories";
-import { isApprovedAdvisoryImage } from "../src/lib/advisories/editorial";
+import { isApprovedAdvisoryImage, isVerifiedNewsSource } from "../src/lib/advisories/editorial";
 import { ADVISORY_CATEGORIES } from "../src/lib/db/schema";
 
 export const NewsSeedItemSchema = z.object({
@@ -68,6 +68,9 @@ export async function runSeedAdvisories(options?: {
     const date = new Date(d.source_published_at + "T00:00:00Z");
     if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== d.source_published_at || date.getTime() > Date.now()) {
       errors.push(`Dòng ${index + 1}: ngày đăng không hợp lệ.`); continue;
+    }
+    if (!isVerifiedNewsSource({name:d.source_name,url:d.source_url,published_at:d.source_published_at})) {
+      errors.push(`Dòng ${index + 1}: nguồn/ngày chưa có trong bộ tin được đối chiếu.`); continue;
     }
     if (seen.has(d.source_url)) { errors.push(`Dòng ${index + 1}: trùng URL trong file.`); continue; }
     seen.add(d.source_url);
