@@ -1,6 +1,6 @@
 # Mori — UI/UX Design (phong cách lấy cảm hứng từ MoMo)
 
-Tên hiển thị: Mori; logo kính lúp và bố cục theo yêu cầu đổi nhận diện mới của owner thay thế hướng dẫn header/trang vào cũ; giữ toàn bộ token màu. Theo yêu cầu owner cập nhật, trang chủ chỉ kể chuyện và dẫn đến đăng nhập, không bày module; sau xác thực hiển thị thanh điều hướng riêng cho Người dùng / Nhân viên / Quản trị viên. Cổng đăng nhập có ba lựa chọn không gian ở dưới biểu mẫu; lựa chọn không cấp quyền, tài khoản được máy chủ xác thực mới quyết định vai trò. Giữ lối báo cáo ẩn danh ở đó. Trang kể chuyện có chuyển động CSS nhẹ, tắt khi người dùng yêu cầu giảm chuyển động. Theo cập nhật mới nhất, bỏ nhãn MoMo Hackathon khỏi giao diện; cảnh chuyển động làm nền như thiết kế ban đầu, chỉ làm dịu vùng sát khối chữ bằng lớp chuyển sắc mềm; giữ các điểm sáng, đường chỉ và kính lúp nổi bật ở phần nền còn lại; toàn bộ từng khối câu chuyện (chữ, nền, đường viền, hình minh họa và điểm thời gian) chuyển từ trắng đen sang màu khi cuộn đến vùng đọc giữa màn hình hoặc rê chuột lên khối. Nút Đọc câu chuyện dùng màu trơn, không làm mờ hoặc đổ bóng chữ. Khối trở về trắng đen khi không còn nằm trong vùng đọc và không được rê chuột hoặc lấy nét; chế độ giảm chuyển động vẫn đổi màu tức thời.
+Tên hiển thị: Mori; logo kính lúp và bố cục theo yêu cầu đổi nhận diện mới của owner thay thế hướng dẫn header/trang vào cũ; giữ toàn bộ token màu. Theo yêu cầu owner cập nhật, trang chủ chỉ kể chuyện và dẫn đến đăng nhập, không bày module; sau xác thực hiển thị thanh điều hướng riêng cho Người dùng / Nhân viên / Quản trị viên. Cổng đăng nhập có ba lựa chọn không gian ở dưới biểu mẫu; lựa chọn không cấp quyền, tài khoản được máy chủ xác thực mới quyết định vai trò. Giữ lối báo cáo ẩn danh ở đó. Trang kể chuyện có chuyển động CSS nhẹ, tắt khi người dùng yêu cầu giảm chuyển động. Theo cập nhật mới nhất, bỏ nhãn MoMo Hackathon khỏi giao diện; cảnh chuyển động làm nền như thiết kế ban đầu, chỉ làm dịu vùng sát khối chữ bằng lớp chuyển sắc mềm; giữ các điểm sáng, đường chỉ và kính lúp nổi bật ở phần nền còn lại; toàn bộ từng khối câu chuyện (chữ, nền, đường viền, hình minh họa và điểm thời gian) chuyển từ trắng đen sang màu khi cuộn đến vùng đọc giữa màn hình hoặc rê chuột lên khối. Trang chủ chỉ có một nút Đăng nhập ở cụm bên trái của header; bỏ liên kết Câu chuyện/Đọc câu chuyện và các CTA đăng nhập lặp lại. Header trang chủ giữ nút đăng nhập trong tầm nhìn khi cuộn; không hiển thị tab nghiệp vụ trước đăng nhập. Đường dẫn trang và nút quay về dùng cùng cỡ chữ 14 px. Khối trở về trắng đen khi không còn nằm trong vùng đọc và không được rê chuột hoặc lấy nét; chế độ giảm chuyển động vẫn đổi màu tức thời.
 
 > Tài liệu cho coder restyle giao diện. **Chỉ đổi giao diện** (Tailwind, CSS, markup). Không đổi logic, API, schema, tên `data-testid`.
 > Cập nhật: 29/11/2026. Hạn đóng băng tính năng: 01/12.
@@ -57,7 +57,7 @@ Lưu ý: **không dùng hồng cho lỗi**, vì hồng là màu thương hiệu;
 
 | Thành phần | Quy cách |
 |---|---|
-| Header | Nền trắng, viền dưới `--line`. Bên trái chữ **Mori** (chữ đậm màu `--brand-600`, không logo) + chip "MoMo Hackathon" (nền `--brand-100`, chữ `--plum-900`). Bên phải liên kết điều hướng; mobile gập thành menu |
+| Header | Nền trắng, viền dưới `--line`. Khách thấy logo Mori và một nút Đăng nhập ở cụm bên trái; không có nhãn cuộc thi hoặc tab nghiệp vụ. Sau đăng nhập dùng sidebar theo vai trò, menu gọn trên mobile. |
 | Nút chính | Nền `--brand-600`, chữ trắng, hover `--brand-700`, bo tròn, cao 48 px, trạng thái `disabled` xám nhạt rõ ràng, có vòng focus 3 px `--brand-100` + viền `--brand-600` |
 | Nút phụ | Nền trắng, viền `--brand-600`, chữ `--brand-600` |
 | Nút nguy hiểm (Từ chối/Gỡ) | Viền và chữ `--danger`, nền trắng |
@@ -76,7 +76,7 @@ Lưu ý: **không dùng hồng cho lỗi**, vì hồng là màu thương hiệu;
 ## 3. Từng màn hình
 
 ### 3.1 Trang chủ `/`
-Hero nền `--brand-50`, tiêu đề lớn `--plum-900`, câu mô tả một dòng, hai nút: **Gửi báo cáo** (chính) và **Analyst Workspace** (phụ). Dưới là ba thẻ ngắn (Báo cáo → AI đọc → Đối soát), mỗi thẻ có biểu tượng nét và một câu. Không cuộn nhiều hơn 1,5 màn hình trên mobile.
+Hero nền tối với cảnh chuyển động Mori và khối chữ dễ đọc. Phần kể chuyện gồm bốn chương, có hai lời kể nguyên văn từ ca seed giả lập, giải thích “đối chiếu 47” là tên thủ tục do người mạo danh tự dựng trong câu chuyện, không thay đổi dữ liệu gốc. Cuộn để đọc; giữ hiệu ứng trắng đen sang màu theo vùng đọc. Chỉ một liên kết Đăng nhập trong header, không lặp CTA trong hero hoặc cuối trang. Báo cáo ẩn danh vẫn truy cập từ trang đăng nhập.
 
 ### 3.2 `/report` (người báo cáo)
 - Một thẻ lớn: stepper, ô văn bản (đếm ký tự bên phải dưới), khu tải ảnh (viền nét đứt `--brand-500`, nền `--brand-50`, hiển thị kích thước trước/sau nén), nút **Điền ví dụ** dạng liên kết nhỏ.

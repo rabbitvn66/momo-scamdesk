@@ -20,12 +20,11 @@ export function SiteChrome({ children, role = "anonymous" }: { children: React.R
 
   return <>
     <SyntheticBanner />
-    <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-3 md:px-8">
-        <div className="flex min-w-0 items-center gap-4"><Link href="/" className="rounded-lg text-[30px] leading-none text-primary"><MoriLogo/></Link></div>
-        <nav aria-label="Menu công khai" className="flex shrink-0 items-center gap-1 sm:gap-3">
-          <Link href="/#cau-chuyen" className="hidden min-h-11 items-center rounded-full px-3 text-sm font-medium text-ink-600 hover:bg-primary-50 hover:text-primary sm:inline-flex">Câu chuyện</Link>
-          <Link href="/login" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-700">Đăng nhập</Link>
+    <header className={`border-b border-line bg-surface ${pathname === "/" ? "sticky top-0 z-30" : ""}`}>
+      <div className="mx-auto flex max-w-7xl items-center justify-start gap-4 px-5 py-3 md:gap-6 md:px-8">
+        <Link href="/" className="inline-flex min-h-11 shrink-0 items-center rounded-lg text-[30px] leading-none text-primary" aria-label="Mori – trang chủ"><MoriLogo/></Link>
+        <nav aria-label="Menu công khai" className="flex shrink-0 items-center">
+          <Link href="/login" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Đăng nhập</Link>
         </nav>
       </div>
     </header>
