@@ -21,12 +21,14 @@ export function LookupPanel() {
   const [result, setResult] = useState<LookupResponse | null>(null);
   const [error, setError] = useState("");
   const locked = useRef(false);
+  const requestIdRef = useRef(0);
   const focusResult = useResultFocus(result || error);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (locked.current) return;
     locked.current = true;
+    const requestId = ++requestIdRef.current;
     setBusy(true);
     setResult(null);
     setError("");
@@ -38,18 +40,24 @@ export function LookupPanel() {
         cache: "no-store",
       });
       const data = await readClientJson(response, LookupResponseSchema);
-      setResult(data);
+      if (requestId === requestIdRef.current) {
+        setResult(data);
+      }
     } catch (err) {
-      setError(
-        err instanceof TypeError
-          ? "Không thể kết nối máy chủ. Vui lòng thử lại."
-          : err instanceof Error
-            ? err.message
-            : "Không thể hoàn tất tra cứu."
-      );
+      if (requestId === requestIdRef.current) {
+        setError(
+          err instanceof TypeError
+            ? "Không thể kết nối máy chủ. Vui lòng thử lại."
+            : err instanceof Error
+              ? err.message
+              : "Không thể hoàn tất tra cứu."
+        );
+      }
     } finally {
-      setBusy(false);
-      locked.current = false;
+      if (requestId === requestIdRef.current) {
+        setBusy(false);
+        locked.current = false;
+      }
     }
   }
 
@@ -63,7 +71,7 @@ export function LookupPanel() {
       <h1 className="text-2xl font-bold text-plum-900">Tra cứu dấu hiệu lừa đảo</h1>
       <p className="rounded-xl border border-warning bg-warning-bg p-4">{LOOKUP_NOTICE}</p>
       <p className="text-sm leading-6 text-ink-900">
-        Công cụ chỉ đối chiếu định danh với danh sách chỉ báo đã được chuyên viên duyệt theo D21.
+        Công cụ chỉ đối chiếu định danh với danh sách chỉ báo đã được chuyên viên xác nhận.
         Đây không phải đánh giá toàn bộ giao dịch: số tiền, nội dung chuyển khoản và hoàn cảnh
         giao dịch cần được kiểm tra riêng tại mục Kiểm tra chuyển tiền.
       </p>
@@ -72,9 +80,9 @@ export function LookupPanel() {
         thị thông tin ca.
       </p>
       <div className="rounded-xl border border-line bg-bg p-4 text-sm">
-        <p className="font-semibold text-plum-900">Thử nhanh bằng dữ liệu mẫu synthetic</p>
+        <p className="font-semibold text-plum-900">Thử nhanh bằng dữ liệu mẫu</p>
         <p className="mt-1 text-xs text-ink-600">
-          Các ví dụ chỉ phản ánh dữ liệu seed đã được nạp; nếu môi trường chưa seed thì kết quả có thể khác.
+          Các ví dụ chỉ phản ánh dữ liệu mẫu đã được nạp; nếu môi trường chưa nạp dữ liệu mẫu thì kết quả có thể khác.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={() => { setType("account"); setIdentifier("DEMO-ACC-0701"); setResult(null); setError(""); }} className="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-primary">
