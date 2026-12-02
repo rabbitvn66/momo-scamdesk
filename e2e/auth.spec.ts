@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-for (const path of ["/admin", "/analyst", "/analyst/audit", "/me", "/practice", "/analyst/login"]) {
+for (const path of ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/admin/results/11111111-1111-4111-8111-111111111111", "/analyst", "/analyst/audit", "/me", "/practice", "/analyst/login"]) {
   test("unauthenticated " + path + " returns to the shared login", async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login(?:\?|$)/);
@@ -10,9 +10,9 @@ for (const path of ["/admin", "/analyst", "/analyst/audit", "/me", "/practice", 
 }
 
 for (const account of [
-  { role: "user", prefix: "USER", home: "/me", label: "Người dùng", otherLabel: "Quản trị viên", menu: ["/me", "/report", "/precheck", "/lookup", "/alerts"], denied: ["/admin", "/analyst"], deniedApis: ["/api/admin/drills", "/api/cases", "/api/health/details"] },
-  { role: "analyst", prefix: "ANALYST", home: "/analyst", label: "Nhân viên", otherLabel: "Người dùng", menu: ["/analyst", "/analyst/intel", "/analyst/security", "/analyst/security/reports", "/analyst/audit", "/analyst/system"], denied: ["/admin", "/me"], deniedApis: ["/api/admin/drills", "/api/me"] },
-  { role: "admin", prefix: "ADMIN", home: "/admin", label: "Quản trị viên", otherLabel: "Nhân viên", menu: ["/admin", "/admin#kich-hoat", "/admin#ket-qua"], denied: ["/analyst", "/me"], deniedApis: ["/api/cases", "/api/health/details", "/api/me"] },
+  { role: "user", prefix: "USER", home: "/me", label: "Người dùng", otherLabel: "Quản trị viên", menu: ["/me", "/report", "/precheck", "/lookup", "/alerts"], denied: ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/analyst"], deniedApis: ["/api/admin/drills", "/api/admin/drills/audit", "/api/admin/drills/11111111-1111-4111-8111-111111111111", "/api/cases", "/api/health/details"] },
+  { role: "analyst", prefix: "ANALYST", home: "/analyst", label: "Nhân viên", otherLabel: "Người dùng", menu: ["/analyst", "/analyst/intel", "/analyst/security", "/analyst/audit"], denied: ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/me"], deniedApis: ["/api/admin/drills", "/api/me"] },
+  { role: "admin", prefix: "ADMIN", home: "/admin", label: "Quản trị viên", otherLabel: "Nhân viên", menu: ["/admin", "/admin/drills", "/admin/results", "/admin/audit"], denied: ["/analyst", "/me"], deniedApis: ["/api/cases", "/api/health/details", "/api/me"] },
 ] as const) {
   test("@db unified login and isolated " + account.role + " permissions", async ({ page }, testInfo) => {
     test.setTimeout(120000);
@@ -123,28 +123,40 @@ test("Public subpages have a safe return route, even when opened directly", asyn
   await expect(page.getByRole("navigation",{name:"Đường dẫn trang"}).getByRole("link",{name:"Về gửi báo cáo",exact:true})).toHaveAttribute("href","/report");
 });
 
-test("Complete story chapters gain color on scroll, without hovering", async ({page}) => {
+test("Story chapters and bullets are monochrome outside the reading band, colored on scroll or hover", async ({page}) => {
   for (const width of [375,768,1280]) {
     await page.setViewportSize({width,height:740});
-    await page.emulateMedia({reducedMotion:"no-preference"});
+    await page.emulateMedia({reducedMotion:"reduce"});
     await page.goto("/");
     const chapters=page.locator(".mori-story-journey .mori-step");
-    await expect(chapters).toHaveCount(4);
+    const first=chapters.first();
     const last=chapters.last();
-    const art=last.locator(".mori-art");
+    await expect(chapters).toHaveCount(4);
     await expect(last).toHaveAttribute("data-story-color","pending");
     await expect(last).toHaveCSS("filter","grayscale(1)");
-    await expect(art).toHaveCSS("filter","none");
-    await chapters.first().scrollIntoViewIfNeeded();
-    await expect(chapters.first()).toHaveAttribute("data-story-color","revealed");
-    await expect(chapters.first()).toHaveCSS("filter","grayscale(0)");
+    await expect(last.locator(".mori-art")).toHaveCSS("filter","none");
+    // Make the first bullet visible near the bottom but outside the reading band.
+    await first.evaluate(el=>window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-window.innerHeight*.73));
+    await expect(first).toHaveAttribute("data-story-color","pending");
+    await expect(first).toHaveCSS("filter","grayscale(1)");
+    if (width === 1280) {
+      await first.hover({position:{x:60,y:20}});
+      await expect(first).toHaveCSS("filter","grayscale(0)");
+      await page.mouse.move(0,0);
+      await expect(first).toHaveCSS("filter","grayscale(1)");
+    }
+    // Bring the first bullet into the central reading band.
+    await first.evaluate(el=>window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-window.innerHeight*.38));
+    await expect(first).toHaveAttribute("data-story-color","active");
+    await expect(first).toHaveCSS("filter","grayscale(0)");
     await expect(last).toHaveAttribute("data-story-color","pending");
-    await last.scrollIntoViewIfNeeded();
-    await expect(last).toHaveAttribute("data-story-color","revealed");
+    await last.evaluate(el=>window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top-window.innerHeight*.38));
+    await expect(last).toHaveAttribute("data-story-color","active");
     await expect(last).toHaveCSS("filter","grayscale(0)");
+    await expect(first).toHaveAttribute("data-story-color","pending");
+    await expect(first).toHaveCSS("filter","grayscale(1)");
     await page.evaluate(()=>window.scrollTo(0,0));
-    await expect(last).toHaveAttribute("data-story-color","revealed");
-    await page.emulateMedia({reducedMotion:"reduce"});
-    await expect(last).toHaveCSS("filter","none");
+    await expect(last).toHaveAttribute("data-story-color","pending");
+    await expect(last).toHaveCSS("filter","grayscale(1)");
   }
 });

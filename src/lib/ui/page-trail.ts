@@ -14,11 +14,14 @@ const labels: Record<string, string> = {
   "/security-report": "Báo cáo sự cố bảo mật",
   "/analyst": "Bàn điều tra",
   "/analyst/intel": "Bản tin và cảnh báo",
-  "/analyst/security": "Bảo mật hệ thống",
+  "/analyst/security": "An ninh hệ thống",
   "/analyst/security/reports": "Báo cáo sự cố",
-  "/analyst/audit": "Nhật ký",
+  "/analyst/audit": "Nhật ký hoạt động",
   "/analyst/system": "Hệ thống",
   "/admin": "Tổng quan diễn tập",
+  "/admin/drills": "Quản lý diễn tập",
+  "/admin/results": "Kết quả",
+  "/admin/audit": "Nhật ký diễn tập",
 };
 
 /** Deterministic internal links, not browser history or arbitrary user input. */
@@ -37,6 +40,12 @@ export function getPageTrail(pathname: string, role: AccessRole): PageTrail | nu
   } else if (path.startsWith("/analyst/intel/")) {
     current = "Biên soạn cảnh báo";
     if (role === "analyst") parent = { href: "/analyst/intel", label: labels["/analyst/intel"] };
+  } else if (role === "admin" && path.startsWith("/admin/drills/")) {
+    current = "Chi tiết đợt diễn tập";
+    parent = { href: "/admin/drills", label: labels["/admin/drills"] };
+  } else if (role === "admin" && path.startsWith("/admin/results/")) {
+    current = "Chi tiết kết quả";
+    parent = { href: "/admin/results", label: labels["/admin/results"] };
   } else if (path === "/analyst/security/reports" && role === "analyst") {
     parent = { href: "/analyst/security", label: labels["/analyst/security"] };
   }

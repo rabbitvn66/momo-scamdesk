@@ -1,0 +1,31 @@
+import { and, desc, eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "../client";
+import { auditEvents } from "../schema";
+
+export const AdminDrillAuditFilterSchema = z.object({
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
+  assignmentId: z.string().uuid().optional(),
+});
+
+const PAGE_SIZE = 50;
+
+/** Admin-only read model; raw audit detail is deliberately not selected. */
+export async function listAdminDrillAudit(input: z.infer<typeof AdminDrillAuditFilterSchema>) {
+  const { page, assignmentId } = AdminDrillAuditFilterSchema.parse(input);
+  const rows = await db.select({
+    id: auditEvents.id, action: auditEvents.action, target_type: auditEvents.target_type,
+    target_id: auditEvents.target_id, created_at: auditEvents.created_at,
+  }).from(auditEvents).where(and(
+    sql`left(${auditEvents.action}, 6) = 'drill_'`,
+    assignmentId ? and(eq(auditEvents.target_type, "drill_assignment"), eq(auditEvents.target_id, assignmentId)) : undefined,
+  )).orderBy(desc(auditEvents.created_at), desc(auditEvents.id))
+    .offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE + 1);
+  return {
+    events: rows.slice(0, PAGE_SIZE).map(row => ({
+      id: row.id, action: row.action, created_at: row.created_at.toISOString(),
+      assignment_id: row.target_type === "drill_assignment" && z.string().uuid().safeParse(row.target_id).success ? row.target_id : null,
+    })),
+    hasNext: rows.length > PAGE_SIZE,
+  };
+}

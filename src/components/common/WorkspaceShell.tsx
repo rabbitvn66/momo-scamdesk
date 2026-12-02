@@ -9,38 +9,26 @@ import { SyntheticBanner } from "@/components/common/SyntheticBanner";
 import { LogoutButton } from "@/components/common/LogoutButton";
 import { PageTrail } from "@/components/common/PageTrail";
 
-export type WorkspaceRole = "user" | "analyst" | "admin";
-export type WorkspaceItem = { href: string; label: string; badge?: number; group?: string };
+import { activeWorkspaceHref, type WorkspaceRole, type WorkspaceItem } from "@/lib/ui/workspace-nav";
+export { userNav, analystNav, adminNav } from "@/lib/ui/workspace-nav";
+export type { WorkspaceRole, WorkspaceItem } from "@/lib/ui/workspace-nav";
+
 const roleLabels: Record<WorkspaceRole, string> = { user: "Người dùng", analyst: "Nhân viên", admin: "Quản trị viên" };
-const roleDescriptions: Record<WorkspaceRole,string> = {
+const roleDescriptions: Record<WorkspaceRole, string> = {
   user: "Ghi nhận và kiểm tra dấu hiệu",
   analyst: "Tiếp nhận, điều tra và xác nhận",
   admin: "Điều phối chương trình diễn tập",
 };
-export const userNav: WorkspaceItem[] = [
-  { href: "/me", label: "Tổng quan" }, { href: "/report", label: "Gửi báo cáo" },
-  { href: "/precheck", label: "Kiểm tra chuyển tiền" }, { href: "/lookup", label: "Tra cứu" }, { href: "/alerts", label: "Cảnh báo" },
-];
-export const analystNav: WorkspaceItem[] = [
-  { href: "/analyst", label: "Bàn điều tra" }, { href: "/analyst/intel", label: "Bản tin và cảnh báo" },
-  { href: "/analyst/security", label: "Bảo mật hệ thống" }, { href: "/analyst/security/reports", label: "Báo cáo sự cố" },
-  { href: "/analyst/audit", label: "Nhật ký" }, { href: "/analyst/system", label: "Hệ thống" },
-];
-export const adminNav: WorkspaceItem[] = [
-  { href: "/admin", label: "Tổng quan diễn tập", group: "Chương trình nội bộ" },
-  { href: "/admin#kich-hoat", label: "Kích hoạt diễn tập", group: "Chương trình nội bộ" },
-  { href: "/admin#ket-qua", label: "Kết quả và nhật ký", group: "Chương trình nội bộ" },
-];
 const icons: Record<string, typeof LayoutDashboard> = {
   "/me": LayoutDashboard, "/report": FileText, "/precheck": ShieldCheck, "/lookup": Search, "/alerts": Bell,
-  "/analyst": Search, "/analyst/intel": Bell, "/analyst/security": ShieldCheck, "/analyst/security/reports": FileText, "/analyst/audit": History, "/analyst/system": Activity, "/admin": ListChecks, "/admin#kich-hoat": Activity, "/admin#ket-qua": History,
+  "/analyst": Search, "/analyst/intel": Bell, "/analyst/security": ShieldCheck, "/analyst/security/reports": FileText, "/analyst/audit": History, "/analyst/system": Activity, "/admin": LayoutDashboard, "/admin/drills": ListChecks, "/admin/results": FileText, "/admin/audit": History,
 };
 const homes: Record<WorkspaceRole, string> = { user: "/me", analyst: "/analyst", admin: "/admin" };
 
 export function WorkspaceShell({ role, items, children }: { role: WorkspaceRole; items: WorkspaceItem[]; children: React.ReactNode }) {
   const pathname = usePathname();
   const details = useRef<HTMLDetailsElement>(null);
-  const active = [...items].sort((a,b) => b.href.length-a.href.length).find(({href}) => pathname===href || pathname.startsWith(href+"/"))?.href;
+  const active = activeWorkspaceHref(pathname, items);
   function nav(mobile: boolean) {
     return <nav aria-label={mobile ? "Điều hướng không gian di động" : "Điều hướng không gian"} className="grid gap-1.5">
       {items.map(({href,label,badge,group},index) => {
