@@ -16,7 +16,9 @@ export interface ClusterCaseInput {
 export interface CampaignCluster {
   size: number;
   scenario_family: string;
-  shared_indicators_count: number;
+  /** Edges are not indicators: a distinct shared-indicator count is unavailable here. */
+  shared_indicators_count: number | null;
+  case_ids: string[];
   first_seen: string;
   last_seen: string;
   representative_case_id: string;
@@ -75,7 +77,6 @@ export function buildCampaignClusters(
   if (validEdges.length === 0) return [];
 
   const uf = new UnionFind();
-  const edgeCountByRoot = new Map<string, number>();
 
   for (const e of validEdges) {
     uf.union(e.case_a, e.case_b);
@@ -87,10 +88,6 @@ export function buildCampaignClusters(
     if (!membersByRoot.has(root)) membersByRoot.set(root, new Set());
     membersByRoot.get(root)!.add(e.case_a);
     membersByRoot.get(root)!.add(e.case_b);
-    edgeCountByRoot.set(
-      root,
-      (edgeCountByRoot.get(root) ?? 0) + (e.shared_entities_count ?? 1)
-    );
   }
 
   const clusters: CampaignCluster[] = [];
@@ -125,7 +122,8 @@ export function buildCampaignClusters(
     clusters.push({
       size: memberIds.size,
       scenario_family: topFamily,
-      shared_indicators_count: edgeCountByRoot.get(root) ?? 0,
+      shared_indicators_count: null,
+      case_ids: [...memberIds].sort(),
       first_seen: new Date(firstMs === Number.POSITIVE_INFINITY ? now.getTime() : firstMs).toISOString(),
       last_seen: new Date(lastMs || now.getTime()).toISOString(),
       representative_case_id: repId,
