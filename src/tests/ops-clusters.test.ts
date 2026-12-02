@@ -25,6 +25,8 @@ describe("ops clusters & 14d series", () => {
     const clusters = buildCampaignClusters(edges, cases, now);
     expect(clusters).toHaveLength(1);
     expect(clusters[0]?.size).toBe(3);
+    expect(clusters[0]?.case_ids).toEqual(["c1", "c2", "c3"]);
+    expect(clusters[0]?.shared_indicators_count).toBeNull();
     expect(clusters[0]?.scenario_family).toBe("police_impersonation");
   });
 
