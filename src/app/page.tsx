@@ -1,83 +1,76 @@
 import Link from "next/link";
-import { ArrowRight, FileSearch, GitCompareArrows, ShieldCheck, Search, ArrowUpRight } from "lucide-react";
+import { redirect } from "next/navigation";
+import { ArrowRight } from "lucide-react";
+import { NightScene } from "@/components/brand/NightScene";
+import { ClueIllustration } from "@/components/brand/ClueIllustration";
 import { getSession } from "@/lib/auth/session";
+import { roleHome } from "@/lib/auth/access";
 import { SiteChrome } from "@/components/common/SiteChrome";
-import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 import seedCases from "../../data/seed/cases.demo.json";
 
-// The example is read from the same synthetic fixture used by db:seed.
-const example = seedCases.find((item) => item.id.endsWith("0210"))!;
-const related = seedCases.find((item) => item.id.endsWith("0211"))!;
-const capabilities = [
-  { icon: FileSearch, title: "Mỗi dữ kiện có nguồn", text: "Đọc báo cáo thành hồ sơ có cấu trúc. Mỗi trường đi cùng đoạn trích để người xử lý kiểm tra lại." },
-  { icon: GitCompareArrows, title: "Nhận ra thủ đoạn lặp lại", text: "Đối chiếu cách tiếp cận, lời dẫn và yêu cầu bất thường, kể cả khi số tài khoản đã thay đổi." },
-  { icon: ShieldCheck, title: "Quyết định có người chịu trách nhiệm", text: "Người xử lý xác nhận hoặc bác bỏ liên kết, ghi lý do và lưu dấu vết trong nhật ký." },
-];
+const first = seedCases.find(item => item.id.endsWith("0210"))!;
+const second = seedCases.find(item => item.id.endsWith("0211"))!;
 
 export default async function HomePage() {
   const session = await getSession();
+  if (session.role !== "anonymous") redirect(roleHome(session.role));
   return (
     <SiteChrome role={session.role}>
-      <section className="relative overflow-hidden border-b border-primary-100 bg-primary-50 px-5 py-14 sm:py-20 md:px-8">
-        <div className="pointer-events-none absolute -right-24 top-8 size-80 rounded-full border-[48px] border-primary-100" aria-hidden="true" />
-        <div className="relative mx-auto grid max-w-7xl items-end gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-16">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Bằng chứng trước kết luận</p>
-            <h1 className="mt-5 max-w-3xl text-balance text-4xl font-bold leading-[1.15] tracking-tight text-plum-900 sm:text-5xl lg:text-6xl">Từ báo cáo rời rạc<br className="hidden sm:block" /> đến chiến dịch<br className="hidden sm:block" /> có bằng chứng.</h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-ink-600 sm:text-lg">ScamDesk kết nối những dấu hiệu nằm rải rác trong từng báo cáo: AI đề xuất, con người quyết định.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/report" className={`${primaryButton} gap-2`}>Gửi thử một báo cáo <ArrowRight aria-hidden="true" className="size-4" /></Link>
-              <Link href="/login" className={secondaryButton}>Đăng nhập</Link>
+      <section className="mori-dark mori-scene-backdrop mori-home-hero px-5 py-16 text-white sm:py-24 md:px-8 lg:py-28">
+        <NightScene/>
+        <div className="relative z-10 mx-auto max-w-6xl">
+          <div className="mori-hero-reveal mori-readable-copy min-w-0 max-w-[42rem]">
+            <p className="text-sm font-medium text-primary-100">Có những dấu vết chỉ hiện ra khi được đặt cạnh nhau.</p>
+            <h1 className="mt-5 max-w-3xl text-balance text-[32px] font-bold leading-[1.24] tracking-tight text-white sm:text-[42px] lg:text-[48px]">Lần theo dấu vết, nối các ca lẻ thành một chiến dịch.</h1>
+            <p className="mt-6 max-w-xl text-base leading-8 text-primary-50 sm:text-lg">Một cuộc gọi bất thường có thể kết thúc trong vài phút. Nhưng lời kể ấy có thể giúp làm sáng tỏ những điều còn thiếu trong một câu chuyện khác.</p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link href="#cau-chuyen" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-primary hover:bg-primary-100">Đọc câu chuyện <ArrowRight aria-hidden="true" className="size-4"/></Link>
+              <Link href="/login" className="inline-flex min-h-12 items-center justify-center rounded-full border border-primary-100 px-6 py-3 text-sm font-bold text-white hover:bg-primary-700">Đăng nhập</Link>
             </div>
-          </div>
-          <div className="rounded-2xl border border-primary-100 bg-surface p-6 shadow-sm sm:p-8">
-            <p className="text-xs font-bold uppercase tracking-widest text-ink-600">Một dấu hiệu. Nhiều báo cáo.</p>
-            <p className="mt-5 text-2xl font-bold leading-snug text-plum-900">“đối chiếu 47”</p>
-            <p className="mt-3 text-sm leading-6 text-ink-600">Hai tài khoản nhận khác nhau. Cùng lời dẫn giữ máy, giấu người nhà và chuyển tiền vào tài khoản tạm giữ.</p>
-            <div className="my-5 h-px bg-line" />
-            <p className="text-sm font-semibold text-primary">Đề xuất liên quan · Chờ người duyệt</p>
-            <p className="mt-2 text-xs leading-5 text-ink-600">Ví dụ từ kho dữ liệu giả lập bên dưới, chưa phải kết luận về cùng một chiến dịch.</p>
           </div>
         </div>
       </section>
-      <section aria-labelledby="how-it-works" className="mx-auto max-w-7xl px-5 py-14 md:px-8 md:py-20">
-        <div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-widest text-primary">Theo dấu một báo cáo</p><h2 id="how-it-works" className="mt-3 text-3xl font-bold tracking-tight text-plum-900 sm:text-4xl">Cơ chế hoạt động</h2><p className="mt-4 leading-7 text-ink-600">Một ví dụ xuyên suốt, lấy từ các ca giả lập trong ứng dụng. Mọi kết luận đều có chỗ để kiểm tra và phản biện.</p></div>
-        <ol className="mt-10 grid gap-5 md:grid-cols-2">
-          <li className="rounded-2xl border border-line bg-surface p-5 sm:p-7">
-            <p className="text-xs font-bold uppercase tracking-widest text-primary">01 / Tiếp nhận</p><h3 className="mt-3 text-xl font-bold text-plum-900">Bắt đầu từ lời người báo cáo</h3>
-            <blockquote className="mt-5 border-l-2 border-primary pl-4 text-sm leading-7 text-ink-600">{example.raw_text}</blockquote>
-            <p className="mt-4 text-xs text-ink-600">Dữ liệu giả lập · Các định danh DEMO không dùng để giao dịch.</p>
+      <article id="cau-chuyen" aria-labelledby="story-title" className="mx-auto max-w-6xl scroll-mt-8 px-5 py-14 md:px-8 md:py-20">
+        <div className="mori-story-reveal max-w-3xl">
+          <p className="text-sm font-semibold text-primary">Một câu chuyện giả lập</p>
+          <h2 id="story-title" className="mt-3 text-3xl font-bold tracking-tight text-plum-900 sm:text-4xl">Hai cuộc gọi, cùng một lời dặn</h2>
+          <p className="mt-5 text-base leading-8 text-ink-600">Hai người không quen nhau. Hai thời điểm khác nhau. Cả hai cùng nghe một cụm từ lạ: “đối chiếu 47”.</p>
+        </div>
+        <ol className="mori-timeline mt-10 space-y-10">
+          <li className="mori-step mori-story-reveal">
+            <div className="mori-card grid items-center gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <div><ClueIllustration kind="report"/><p className="mt-4 text-xs font-semibold text-primary">Buổi sáng · lời kể thứ nhất</p></div>
+              <div><h3 className="text-xl font-bold text-plum-900">Mỗi báo cáo là một manh mối.</h3><blockquote className="mt-4 border-l-2 border-primary pl-4 text-sm leading-7 text-ink-600">{first.raw_text}</blockquote><p className="mt-4 text-xs text-ink-600">Trích từ hồ sơ giả lập.</p></div>
+            </div>
           </li>
-          <li className="rounded-2xl border border-line bg-surface p-5 sm:p-7">
-            <p className="text-xs font-bold uppercase tracking-widest text-primary">02 / Trích xuất có bằng chứng</p><h3 className="mt-3 text-xl font-bold text-plum-900">Tách dữ kiện, giữ nguyên lời kể</h3>
-            <dl className="mt-5 divide-y divide-line text-sm">
-              <div className="py-3"><dt className="font-semibold text-plum-900">Dấu hiệu riêng</dt><dd className="mt-1 text-ink-600">Cụm “đối chiếu 47”, gây sức ép giữ bí mật.</dd><dd className="mt-2 rounded-lg bg-bg p-3 leading-6">“Họ gọi đây là «đối chiếu 47», dặn giữ máy, không hỏi người nhà rồi chuyển 2.350.000đ vào tài khoản tạm giữ.”</dd></div>
-              <div className="py-3"><dt className="font-semibold text-plum-900">Hành động bị yêu cầu</dt><dd className="mt-1 text-ink-600">Chuyển tiền để được “kiểm tra”.</dd><dd className="mt-2 text-xs text-ink-600">Nguồn: lời người báo cáo; cần đối chiếu trước khi kết luận.</dd></div>
-            </dl>
+          <li className="mori-step mori-story-reveal">
+            <div className="mori-card grid items-center gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <div><ClueIllustration kind="compare"/><p className="mt-4 text-xs font-semibold text-primary">Buổi trưa · lời kể thứ hai</p></div>
+              <div><h3 className="text-xl font-bold text-plum-900">Một lời dặn xuất hiện lần nữa.</h3><blockquote className="mt-4 border-l-2 border-primary pl-4 text-sm leading-7 text-ink-600">{second.raw_text}</blockquote><p className="mt-4 text-xs text-ink-600">Trích từ hồ sơ giả lập.</p></div>
+            </div>
           </li>
-          <li className="rounded-2xl border border-line bg-surface p-5 sm:p-7">
-            <p className="text-xs font-bold uppercase tracking-widest text-primary">03 / Liên kết theo thủ đoạn</p><h3 className="mt-3 text-xl font-bold text-plum-900">Tài khoản khác, cách dẫn dắt giống</h3>
-            <p className="mt-4 text-sm text-ink-600">Báo cáo thứ hai: {related.summary}</p>
-            <blockquote className="mt-3 rounded-lg bg-bg p-3 text-sm leading-6">“Tin nhắn Zalo ghi «đối chiếu 47»: giữ cuộc gọi, không trao đổi với người nhà, chuyển khoản tạm giữ để kiểm tra.”</blockquote>
-            <p className="mt-4 text-sm leading-6"><strong>Lý do đề xuất:</strong> cùng cụm từ hiếm, cùng cách cô lập và yêu cầu chuyển khoản tạm giữ.</p>
-            <p className="mt-3 rounded-lg bg-warning-bg p-3 text-sm leading-6 text-warning"><strong>Phản bằng chứng:</strong> tài khoản và số tiền khác nhau; lời kể chưa chứng minh cùng người đứng sau.</p>
+          <li className="mori-step mori-story-reveal">
+            <div className="mori-card rounded-2xl border border-primary-100 bg-primary-50 p-5 sm:p-7">
+              <p className="text-xs font-semibold text-primary">Khi hai lời kể được đặt cạnh nhau</p>
+              <h3 className="mt-3 text-2xl font-bold text-plum-900">Manh mối nhỏ, chiến dịch lớn.</h3>
+              <p className="mt-4 text-sm leading-7 text-ink-600">Cùng cụm từ hiếm, cùng yêu cầu giữ máy, không hỏi người thân và chuyển tiền vào tài khoản tạm giữ. Những điểm giống nhau tạo nên một nghi vấn đáng để xem xét.</p>
+              <p className="mt-3 text-sm leading-7 text-ink-600">Nhưng số tiền và tài khoản khác nhau. Hai lời kể chưa chứng minh có cùng người đứng sau. Mỗi chi tiết vẫn cần được xác nhận.</p>
+            </div>
           </li>
-          <li className="rounded-2xl border border-primary-100 bg-primary-50 p-5 sm:p-7">
-            <p className="text-xs font-bold uppercase tracking-widest text-primary">04 / Người duyệt xác nhận</p><h3 className="mt-3 text-xl font-bold text-plum-900">Khép vòng bằng một quyết định có lý do</h3>
-            <p className="mt-5 text-sm leading-7 text-ink-600">Chuyên viên đọc báo cáo gốc, so bằng chứng của từng trường và cân nhắc khác biệt. Liên kết chỉ được xác nhận sau thao tác duyệt.</p>
-            <ul className="mt-5 space-y-3 text-sm text-plum-900"><li className="border-b border-primary-100 pb-3">Xác nhận hoặc từ chối, kèm lý do.</li><li className="border-b border-primary-100 pb-3">Lưu người quyết định và thời điểm trong nhật ký.</li><li>Chỉ báo chỉ được đưa vào tra cứu khi đủ điều kiện.</li></ul>
-            <p className="mt-5 text-xs text-ink-600">Đây là minh họa quy trình; không phải quyết định tự động.</p>
+          <li className="mori-step mori-story-reveal">
+            <div className="mori-card grid items-center gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <div><ClueIllustration kind="review"/></div>
+              <div><p className="text-xs font-semibold text-primary">Chương cuối · một quyết định có căn cứ</p><h3 className="mt-3 text-xl font-bold text-plum-900">AI lần dấu, con người quyết định.</h3><p className="mt-4 text-sm leading-7 text-ink-600">Mori giữ lại lời kể và các đoạn trích, đề xuất điểm tương đồng để người xử lý có thể kiểm tra. Chỉ sau khi đối chiếu bằng chứng và cân nhắc khác biệt, nghi vấn mới được xác nhận hoặc bác bỏ.</p></div>
+            </div>
           </li>
         </ol>
-      </section>
-      <section aria-labelledby="core-capabilities" className="border-y border-line bg-surface px-5 py-14 md:px-8 md:py-16">
-        <div className="mx-auto max-w-7xl"><h2 id="core-capabilities" className="text-2xl font-bold text-plum-900 sm:text-3xl">Điểm tựa cho người xử lý</h2><div className="mt-8 grid gap-8 md:grid-cols-3">{capabilities.map(({ icon: Icon, title, text }) => <article key={title} className="border-t-2 border-primary-100 pt-5"><Icon aria-hidden="true" className="size-6 text-primary" /><h3 className="mt-4 text-lg font-bold text-plum-900">{title}</h3><p className="mt-3 text-sm leading-7 text-ink-600">{text}</p></article>)}</div></div>
-      </section>
-      <section aria-labelledby="user-tools" className="mx-auto max-w-7xl px-5 py-14 md:px-8 md:py-20">
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"><div><p className="text-xs font-bold uppercase tracking-widest text-primary">Trước một quyết định chuyển tiền</p><h2 id="user-tools" className="mt-3 text-3xl font-bold text-plum-900">Thêm một bước kiểm tra.</h2><p className="mt-4 text-sm leading-7 text-ink-600">Hai công cụ dùng thử với dữ liệu giả lập. Không có kết quả cảnh báo không đồng nghĩa an toàn.</p></div><div className="grid gap-4 sm:grid-cols-2">
-          <Link href="/precheck" className="group rounded-2xl border border-primary-100 bg-primary-50 p-6"><ArrowUpRight aria-hidden="true" className="size-6 text-primary" /><h3 className="mt-5 text-lg font-bold text-plum-900">Mô phỏng chuyển tiền</h3><p className="mt-3 text-sm leading-6 text-ink-600">Thử một tình huống để xem các dấu hiệu cần dừng lại kiểm tra.</p><span className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-primary group-hover:underline">Mở công cụ →</span></Link>
-          <Link href="/lookup" className="group rounded-2xl border border-line bg-surface p-6"><Search aria-hidden="true" className="size-6 text-primary" /><h3 className="mt-5 text-lg font-bold text-plum-900">Tra cứu định danh</h3><p className="mt-3 text-sm leading-6 text-ink-600">Đối chiếu với những chỉ báo đã được duyệt trong kho giả lập.</p><span className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-primary group-hover:underline">Mở tra cứu →</span></Link>
-        </div></div>
+        <p className="mt-8 max-w-3xl text-xs leading-6 text-ink-600">Câu chuyện dựa trên hai hồ sơ giả lập, không phải sự kiện có thật. Các định danh trong câu chuyện không dùng để giao dịch.</p>
+      </article>
+      <section className="mori-dark px-5 py-12 text-white md:px-8 md:py-16">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6">
+          <div className="max-w-xl"><h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Mỗi dấu vết đều đáng được lắng nghe.</h2><p className="mt-3 text-sm leading-7 text-primary-50">Đăng nhập để mở không gian làm việc của bạn.</p></div>
+          <Link href="/login" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-primary hover:bg-primary-100">Đăng nhập <ArrowRight aria-hidden="true" className="size-4"/></Link>
+        </div>
       </section>
     </SiteChrome>
   );

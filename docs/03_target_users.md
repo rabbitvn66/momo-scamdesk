@@ -2,7 +2,7 @@
 
 ## 1. Persona và ưu tiên
 
-| Vai trò | Nhu cầu | Vai trò trong ScamDesk | Ưu tiên |
+| Vai trò | Nhu cầu | Vai trò trong Mori | Ưu tiên |
 |---|---|---|---|
 | **Risk / Security Analyst** | Xem hồ sơ, đối chiếu ca, đánh giá cảnh báo, điều tra, phân công và theo dõi xử lý | **Người dùng vận hành chính**, làm việc hằng ngày trên workspace | P0 |
 | **CS / Operations Staff** | Tiếp nhận thông tin, phối hợp xác minh và thực hiện các bước được phân quyền | Người dùng phối hợp trong quy trình xử lý | P0 (workflow cơ bản) |

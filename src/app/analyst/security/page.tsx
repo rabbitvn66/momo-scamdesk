@@ -26,7 +26,7 @@ export default async function AnalystSecurityPage() {
             </span>
           </div>
           <p className="mt-1 text-sm text-ink-600">
-            Theo dõi các dấu hiệu bất thường nhằm vào ScamDesk demo. Luật minh họa, chưa đánh giá
+            Theo dõi các dấu hiệu bất thường nhằm vào Mori demo. Luật minh họa, chưa đánh giá
             độ chính xác; hệ thống không tự chặn hay khóa tài khoản.
           </p>
         </div>

@@ -64,3 +64,88 @@
     opacity: 1;
   }
 }
+
+/* Mori's original map illustration. All pigments use existing design tokens. */
+.mori-night-scene { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+.mori-dark { background:var(--plum-900); }
+.mori-dark:focus-visible, .mori-dark a:focus-visible, .mori-dark button:focus-visible { outline-color:var(--brand-50) !important; }
+.mori-dark .mori-light-card :focus-visible { outline-color:var(--brand-600) !important; }
+/* Keep the background in the original berry palette; it is separate from scroll-reveal illustrations. */
+.mori-thread { stroke-dasharray:1; stroke-dashoffset:0; animation:mori-draw 3.2s ease-out both; }
+.mori-pin { animation:mori-glow 5.5s ease-in-out infinite alternate; }
+.mori-lens { transform-box:fill-box; transform-origin:center; animation:mori-drift 16s ease-in-out infinite alternate; }
+.mori-art { filter:grayscale(1); transition:filter 650ms cubic-bezier(.2,.65,.3,1); }
+.mori-art[data-color-revealed="true"] { filter:grayscale(0); }
+.mori-card { transition:box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease; box-shadow:0 1px 2px rgb(31 35 48 / .06),0 4px 16px rgb(31 35 48 / .06); }
+.mori-card:hover, .mori-card:focus-visible, .mori-card:focus-within { border-color:var(--brand-500); }
+.mori-card:hover { transform:translateY(-2px); }
+.mori-timeline { position:relative; }
+.mori-timeline::before { content:""; position:absolute; left:15px; top:20px; bottom:30px; width:2px; background:var(--brand-500); opacity:.75; }
+.mori-step { position:relative; padding-left:3.15rem; }
+.mori-step::before { content:""; position:absolute; left:8px; top:20px; width:16px; height:16px; border-radius:50%; background:var(--surface); border:3px solid var(--brand-600); box-shadow:0 0 0 5px var(--brand-100); }
+.mori-login { position:relative; min-height:calc(100svh - 110px); background:var(--brand-50); }
+.mori-login-grid { display:grid; min-height:inherit; grid-template-columns:minmax(0,1.06fr) minmax(0,0.94fr); }
+.mori-login-intro { display:flex; align-items:center; min-width:0; padding:clamp(1.75rem,3.5vw,4.5rem); }
+.mori-login-card { min-width:0; padding:clamp(1.5rem,4.5vw,4.5rem); }
+.mori-login-copy { max-width:580px; }
+.mori-light-card { box-shadow:0 1px 2px rgb(31 35 48 / .06),0 4px 16px rgb(31 35 48 / .06); }
+/* Preserve the luminous full-bleed scene. Shade only the immediate area of each text block.
+   The soft edges follow the responsive copy rather than darkening the illustration. */
+.mori-scene-backdrop { position:relative; isolation:isolate; overflow:hidden; }
+.mori-readable-copy { text-shadow:0 1px 3px var(--plum-900),0 0 12px var(--plum-900); }
+.mori-readable-copy > :is(h1,h2,p,.mori-copy-mark),
+.mori-readable-copy > ol > li > div {
+  position:relative; isolation:isolate; width:fit-content; max-width:100%;
+}
+.mori-readable-copy > :is(h1,h2,p,.mori-copy-mark)::before,
+.mori-readable-copy > ol > li > div::before {
+  content:""; position:absolute; inset:-5px -10px; z-index:-1; pointer-events:none;
+  background:rgb(59 10 42 / .74); border-radius:16px; filter:blur(13px);
+}
+.mori-readable-copy > ol > li > span { text-shadow:0 1px 4px var(--plum-900),0 0 10px var(--plum-900); }
+.mori-home-hero { min-height:clamp(420px,48vw,680px); display:flex; align-items:center; }
+.mori-home-hero > div:not(.mori-night-scene) { width:100%; }
+.mori-thread-glow { stroke-dasharray:1; stroke-dashoffset:0; animation:mori-draw 3.2s ease-out both; }
+.mori-lens-glint { animation:mori-glow 6s ease-in-out infinite alternate; }
+@keyframes mori-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+@keyframes mori-glow { from { opacity:.65; } to { opacity:1; } }
+@keyframes mori-drift { from { transform:translate(-8px,4px); } to { transform:translate(12px,-8px); } }
+@media (max-width:767px) {
+  .mori-login-grid { grid-template-columns:minmax(0,1fr); min-height:0; }
+  .mori-login-intro { min-height:220px; padding:24px 20px; }
+  .mori-home-hero { min-height:0; }
+  .mori-login-card { padding:24px 16px 40px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important; }
+  .mori-thread, .mori-thread-glow { stroke-dashoffset:0; }
+  .mori-pin, .mori-lens-glint { animation:none !important; }
+  .mori-card:hover { transform:none; }
+  .mori-art { filter:none !important; transition:none; }
+}
+
+/* Nhịp kể chuyện: nội dung vẫn hiển thị nếu trình duyệt không hỗ trợ chuyển động khi cuộn. */
+@media (prefers-reduced-motion:no-preference) {
+  .mori-hero-reveal > * { animation:mori-enter .68s cubic-bezier(.2,.75,.25,1) both; }
+  .mori-hero-reveal > :nth-child(2) { animation-delay:.12s; }
+  .mori-hero-reveal > :nth-child(3) { animation-delay:.22s; }
+  .mori-hero-reveal > :nth-child(4) { animation-delay:.34s; }
+  .mori-hero-reveal > :nth-child(5) { animation-delay:.44s; }
+  .mori-role-choice { transition:background-color .2s,border-color .2s,transform .2s; }
+  .mori-role-choice:hover { transform:translateY(-2px); }
+  @supports (animation-timeline:view()) {
+    .mori-story-reveal { animation:mori-story-in linear both; animation-timeline:view(); animation-range:entry 0% entry 70%; }
+  }
+}
+@keyframes mori-enter {
+  from { opacity:0; transform:translateY(16px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@keyframes mori-story-in {
+  from { transform:translateY(18px); }
+  to { transform:translateY(0); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .mori-hero-reveal > *, .mori-story-reveal { animation:none !important; opacity:1; transform:none; }
+  .mori-role-choice:hover { transform:none; }
+}

@@ -2,11 +2,11 @@
 
 ## 1. Một câu
 
-**ScamDesk là nền tảng AI Threat Intelligence & Prevention lấy tổ chức làm trung tâm, hỗ trợ đội Risk/Security thu thập và phân tích thông tin đe dọa, liên kết các vụ việc theo thủ đoạn, điều phối xử lý và nâng cao năng lực phòng vệ.**
+**Mori là nền tảng AI Threat Intelligence & Prevention lấy tổ chức làm trung tâm, hỗ trợ đội Risk/Security thu thập và phân tích thông tin đe dọa, liên kết các vụ việc theo thủ đoạn, điều phối xử lý và nâng cao năng lực phòng vệ.**
 
 Định vị: **AI Threat Intelligence & Prevention Platform.** Người dùng vận hành chính là đội Risk/Security và các nhóm được phân quyền trong tổ chức; người dùng cuối là đối tượng được bảo vệ, không phải trung tâm vận hành sản phẩm.
 
-ScamDesk **không** phải: chatbot kiểm tra link đơn thuần, công cụ tra cứu tài khoản đáng ngờ đơn thuần, ứng dụng cam kết thu hồi tiền, hệ thống tự động chặn tài khoản hoặc nền tảng giám sát giao dịch thời gian thực trong MVP.
+Mori **không** phải: chatbot kiểm tra link đơn thuần, công cụ tra cứu tài khoản đáng ngờ đơn thuần, ứng dụng cam kết thu hồi tiền, hệ thống tự động chặn tài khoản hoặc nền tảng giám sát giao dịch thời gian thực trong MVP.
 
 ## 2. Bốn năng lực sản phẩm
 
@@ -19,7 +19,7 @@ ScamDesk **không** phải: chatbot kiểm tra link đơn thuần, công cụ tr
 
 ## 3. Bốn câu hỏi analyst cần trả lời
 
-| Câu hỏi | ScamDesk giúp bằng |
+| Câu hỏi | Mori giúp bằng |
 |---|---|
 | Chuyện gì đã xảy ra, bằng chứng đâu? | Trích xuất + Tactic Profile kèm bằng chứng và nguồn gốc (`in_material` / `reporter_statement` / `inferred`) |
 | Ca này liên quan đến ca nào? | Matching theo từng trường, có lý do và phản bằng chứng; trùng định danh là tín hiệu riêng |
@@ -45,7 +45,7 @@ Một thư viện kịch bản (persona) dùng chung cho hai mục đích, với
 2. **Staff Security Training (P1):** nhân viên Risk/CSKH luyện nhận diện dấu hiệu, đặt câu hỏi điều tra và chọn bước xử lý trong tình huống mô phỏng; cuối buổi nhận giải thích và đánh giá. Đây là ưu tiên P1 được chọn vì tái sử dụng simulator hiện có.
 3. **User Awareness Training (roadmap):** tổ chức có thể triển khai chiến dịch nhận thức cho người dùng cuối trong giai đoạn sau. Không nằm trong MVP hiện tại.
 
-**"Test xem MoMo có lỗi gì" được hiểu và giới hạn như sau:** chạy biến thể synthetic qua **pipeline của ScamDesk** và xuất gap report. **Không** thử nghiệm bảo mật lên hệ thống hay ứng dụng thật của MoMo hoặc bên thứ ba.
+**"Test xem MoMo có lỗi gì" được hiểu và giới hạn như sau:** chạy biến thể synthetic qua **pipeline của Mori** và xuất gap report. **Không** thử nghiệm bảo mật lên hệ thống hay ứng dụng thật của MoMo hoặc bên thứ ba.
 
 ## 6. Cầu nối bảo vệ người dùng (P1): Lookup-lite
 
@@ -61,7 +61,7 @@ Sau khi analyst xác nhận một định danh thuộc chiến dịch và bật 
 6. **Riêng tư từ thiết kế.** Chỉ dữ liệu cần thiết, che thông tin nhạy cảm, giới hạn quyền xem và thời gian lưu.
 7. **Không hứa suông.** Không thu hồi tiền, không thay thế ngân hàng/cơ quan chức năng, không tự khóa tài khoản.
 
-## 8. Điều ScamDesk không tuyên bố
+## 8. Điều Mori không tuyên bố
 
 - Không xác định chắc chắn một cá nhân/tài khoản là tội phạm.
 - Không chứng minh biên lai là giả chỉ bằng hình ảnh.
@@ -72,4 +72,4 @@ Sau khi analyst xác nhận một định danh thuộc chiến dịch và bật 
 
 ## 9. Thông điệp demo
 
-> ScamDesk giúp tổ chức biến báo cáo rời rạc thành threat intelligence có bằng chứng, liên kết các vụ việc theo thủ đoạn, hỗ trợ analyst điều phối xử lý và dùng kịch bản mô phỏng để đánh giá, nâng cao năng lực phòng vệ. MVP tập trung chứng minh workflow intelligence-to-response trên dữ liệu synthetic; phát hiện bất thường tài khoản/giao dịch và tích hợp phản ứng thời gian thực là hướng phát triển, không phải năng lực đã triển khai.
+> Mori giúp tổ chức biến báo cáo rời rạc thành threat intelligence có bằng chứng, liên kết các vụ việc theo thủ đoạn, hỗ trợ analyst điều phối xử lý và dùng kịch bản mô phỏng để đánh giá, nâng cao năng lực phòng vệ. MVP tập trung chứng minh workflow intelligence-to-response trên dữ liệu synthetic; phát hiện bất thường tài khoản/giao dịch và tích hợp phản ứng thời gian thực là hướng phát triển, không phải năng lực đã triển khai.

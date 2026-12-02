@@ -43,7 +43,7 @@ export function packageCopyText(pkg: PackageView): string {
     `Thông tin còn thiếu:\n${(pkg.missing_fields ?? content.missing_fields).join("\n")}`,
     `Dữ liệu đã được che:\n${(pkg.redactions ?? content.redacted_fields).join("\n")}`,
     content.disclaimer,
-    "Analyst tự gửi qua kênh chính thức; ScamDesk không gửi hộ",
+    "Chuyên viên tự gửi qua kênh chính thức; Mori không gửi hộ",
   ].join("\n\n");
 }
 

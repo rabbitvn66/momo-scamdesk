@@ -83,7 +83,7 @@ describe("package presentation", () => {
     expect(text).toContain("ILLUSTRATIVE");
     expect(text).toContain("DEMO thiếu");
     expect(text).toContain("DEMO che");
-    expect(text).toContain("ScamDesk không gửi hộ");
+    expect(text).toContain("Mori không gửi hộ");
     expect(PackageSchema.safeParse({ ...pkg, status: "sent" }).success).toBe(false);
   });
 });

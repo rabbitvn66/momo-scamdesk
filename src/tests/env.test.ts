@@ -7,7 +7,7 @@ describe("Environment Variables Validation (env.ts)", () => {
     GEMINI_API_KEY: "AIzaSyTestApiKeyForTesting12345678",
     GEMINI_MODEL: "gemini-2.5-flash",
     SESSION_SECRET: "this-is-a-super-secret-key-at-least-32-chars-long",
-    ANALYST_DEMO_EMAIL: "analyst@scamdesk.example",
+    ANALYST_DEMO_EMAIL: "analyst@mori.example",
     ANALYST_DEMO_PASSWORD: "demo_analyst_password_2026",
     RATE_LIMIT_PER_HOUR: "20",
     MAX_UPLOAD_BYTES: "2097152",

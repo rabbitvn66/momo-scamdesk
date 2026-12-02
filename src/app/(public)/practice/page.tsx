@@ -5,7 +5,7 @@ import { getSession } from "@/lib/auth/session";
 import { PracticePanel } from "@/components/practice/PracticePanel";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Hộp thư công việc | ScamDesk", description: "Yêu cầu công việc nội bộ." };
+export const metadata: Metadata = { title: "Hộp thư công việc", description: "Yêu cầu công việc nội bộ.", openGraph: { title: "Hộp thư công việc", description: "Yêu cầu công việc nội bộ." } };
 
 export default async function PracticePage({ searchParams }: { searchParams: Promise<{ assignment?: string }> }) {
   const session = await getSession();

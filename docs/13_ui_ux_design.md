@@ -1,11 +1,13 @@
-# ScamDesk — UI/UX Design (phong cách lấy cảm hứng từ MoMo)
+# Mori — UI/UX Design (phong cách lấy cảm hứng từ MoMo)
+
+Tên hiển thị: Mori; logo kính lúp và bố cục theo yêu cầu đổi nhận diện mới của owner thay thế hướng dẫn header/trang vào cũ; giữ toàn bộ token màu. Theo yêu cầu owner cập nhật, trang chủ chỉ kể chuyện và dẫn đến đăng nhập, không bày module; sau xác thực hiển thị thanh điều hướng riêng cho Người dùng / Nhân viên / Quản trị viên. Cổng đăng nhập có ba lựa chọn không gian ở dưới biểu mẫu; lựa chọn không cấp quyền, tài khoản được máy chủ xác thực mới quyết định vai trò. Giữ lối báo cáo ẩn danh ở đó. Trang kể chuyện có chuyển động CSS nhẹ, tắt khi người dùng yêu cầu giảm chuyển động. Theo cập nhật mới nhất, bỏ nhãn MoMo Hackathon khỏi giao diện; cảnh chuyển động làm nền như thiết kế ban đầu, chỉ làm dịu vùng sát khối chữ bằng lớp chuyển sắc mềm; giữ các điểm sáng, đường chỉ và kính lúp nổi bật ở phần nền còn lại; hình minh họa trang trí chuyển từ trắng đen sang màu khi cuộn vào vùng nhìn, không phụ thuộc rê chuột. Giữ màu sau khi đã hiện; chế độ giảm chuyển động hiển thị màu tĩnh.
 
 > Tài liệu cho coder restyle giao diện. **Chỉ đổi giao diện** (Tailwind, CSS, markup). Không đổi logic, API, schema, tên `data-testid`.
 > Cập nhật: 29/11/2026. Hạn đóng băng tính năng: 01/12.
 
 ## 0. Nguyên tắc (đọc trước)
 
-1. **Lấy cảm hứng, không sao chép.** Dùng tông hồng berry, bo góc lớn, nền sáng, chữ sans tròn. **Không** dùng logo MoMo, biểu tượng, mascot, ảnh hay minh họa của MoMo. Thương hiệu hiển thị vẫn là **ScamDesk**. Chip "MoMo Hackathon" giữ dạng chữ thường (tên cuộc thi), không phải logo.
+1. **Lấy cảm hứng, không sao chép.** Dùng tông hồng berry, bo góc lớn, nền sáng, chữ sans tròn. **Không** dùng logo MoMo, biểu tượng, mascot, ảnh hay minh họa của MoMo. Thương hiệu hiển thị vẫn là **Mori**. Không hiển thị nhãn cuộc thi trong giao diện.
 2. **Lý do an toàn:** đây là sản phẩm chống lừa đảo. Giao diện giống hệt MoMo sẽ trông như hàng giả mạo. Hướng dẫn thương hiệu của MoMo cho đối tác cũng khuyên không dùng màu trùng hoặc quá giống màu thương hiệu MoMo.
 3. **Không có mã màu chính thức của MoMo** trong tài liệu công khai mà nhóm tra được. Bảng màu dưới đây là **tông xấp xỉ do nhóm chọn**, đặt toàn bộ trong biến để đổi một chỗ. Nếu muốn khớp hơn, lấy mẫu màu từ ảnh chụp màn hình app MoMo rồi sửa 3 biến `--brand-*`.
 4. Giữ `SyntheticBanner` trên mọi trang (ngoại lệ trang luyện tập, nếu làm, đã ghi ở `docs/decisions`).
@@ -55,7 +57,7 @@ Lưu ý: **không dùng hồng cho lỗi**, vì hồng là màu thương hiệu;
 
 | Thành phần | Quy cách |
 |---|---|
-| Header | Nền trắng, viền dưới `--line`. Bên trái chữ **ScamDesk** (chữ đậm màu `--brand-600`, không logo) + chip "MoMo Hackathon" (nền `--brand-100`, chữ `--plum-900`). Bên phải liên kết điều hướng; mobile gập thành menu |
+| Header | Nền trắng, viền dưới `--line`. Bên trái chữ **Mori** (chữ đậm màu `--brand-600`, không logo) + chip "MoMo Hackathon" (nền `--brand-100`, chữ `--plum-900`). Bên phải liên kết điều hướng; mobile gập thành menu |
 | Nút chính | Nền `--brand-600`, chữ trắng, hover `--brand-700`, bo tròn, cao 48 px, trạng thái `disabled` xám nhạt rõ ràng, có vòng focus 3 px `--brand-100` + viền `--brand-600` |
 | Nút phụ | Nền trắng, viền `--brand-600`, chữ `--brand-600` |
 | Nút nguy hiểm (Từ chối/Gỡ) | Viền và chữ `--danger`, nền trắng |

@@ -16,6 +16,8 @@ it("normal text tokens meet WCAG AA on their intended backgrounds", () => {
     ["ink-900", "surface"], ["ink-600", "bg"], ["ink-400", "bg"],
     ["brand-600", "surface"], ["plum-900", "bg"], ["success", "surface"],
     ["warning", "warning-bg"], ["danger", "danger-bg"], ["info", "surface"],
+    ["brand-50", "plum-900"], ["brand-50", "brand-700"], ["surface", "plum-900"], ["surface", "brand-700"],
+    ["brand-100", "plum-900"], ["brand-100", "brand-700"], ["plum-900", "brand-100"], ["surface", "brand-600"],
   ];
   for (const [foreground, background] of pairs) {
     const values = [luminance(colors[foreground]), luminance(colors[background])].sort((a, b) => b - a);

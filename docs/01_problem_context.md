@@ -13,13 +13,13 @@ Ràng buộc từ đề bài:
 - Bài nộp: hướng dẫn 1 trang A4 (PDF, có link và tài khoản demo), mã nguồn `.zip` + README (cách chạy, công nghệ, danh sách tài sản/thư viện/công cụ AI đã dùng), slide ≤ 10 trang (PDF, **không sửa sau khi nộp**), video ≤ 3 phút (MP4, quay sản phẩm chạy thật).
 - **Hạn nộp: 03/12/2026.** Mục tiêu nộp xong 02/12.
 
-ScamDesk thuộc: **Chống lừa đảo** (chính), **Trợ lý AI** (AI analyst copilot), **An ninh mạng** (điều tra và phối hợp phản ứng).
+Mori thuộc: **Chống lừa đảo** (chính), **Trợ lý AI** (AI analyst copilot), **An ninh mạng** (điều tra và phối hợp phản ứng).
 
 ## 2. Vấn đề
 
 Lừa đảo chuyển tiền là một trong những rủi ro lớn của ví điện tử/ngân hàng số. Kẻ gian thao túng tâm lý (giả công an, giả CSKH, đầu tư, việc nhẹ lương cao, biên lai giả...), khiến nạn nhân tự chuyển tiền. Tiền thường chạy qua nhiều tài khoản trung gian và bị rút nhanh.
 
-Các điểm nghẽn ScamDesk nhắm tới (phía đội vận hành):
+Các điểm nghẽn Mori nhắm tới (phía đội vận hành):
 
 1. **Thông tin đầu vào phân mảnh.** Báo cáo đến dưới dạng ảnh chụp hội thoại, biên lai, lời kể, đường dẫn. Nhân viên phải đọc, nhập lại, hỏi bổ sung.
 2. **Khó nhìn ra mối liên hệ.** Nhiều báo cáo riêng lẻ có thể thuộc cùng một chiến dịch, nhưng việc tìm và đối chiếu làm thủ công.
@@ -32,11 +32,11 @@ Các điểm nghẽn ScamDesk nhắm tới (phía đội vận hành):
 
 Kết quả tra cứu công khai cho thấy:
 
-- Nhiều ngân hàng đã có **cảnh báo khi chuyển tiền tới tài khoản nghi ngờ** (ví dụ hệ thống giám sát SIMO). Vì vậy "cảnh báo tài khoản nhận" **không phải** điểm khác biệt của ScamDesk.
+- Nhiều ngân hàng đã có **cảnh báo khi chuyển tiền tới tài khoản nghi ngờ** (ví dụ hệ thống giám sát SIMO). Vì vậy "cảnh báo tài khoản nhận" **không phải** điểm khác biệt của Mori.
 - Các công cụ cộng đồng kiểm tra link/ảnh (ví dụ chatbot trên Zalo/Telegram của chongluadao.vn) đã phổ biến. Mảng "dán link để kiểm tra" đã bão hòa.
 - Một số cuộc thi quốc tế về chống lừa đảo (ví dụ hackathon ở Đài Loan) tập trung vào phát hiện và cảnh báo phía người dùng, và vào việc cập nhật thủ đoạn mới từ nguồn công khai.
 
-**Khoảng trống ScamDesk nhắm tới trong MVP:** khâu **sau khi có báo cáo** — chuẩn hóa hồ sơ, **liên kết ca theo thủ đoạn (không chỉ theo định danh)**, và điều phối xử lý có người chịu trách nhiệm — cùng simulator để đánh giá năng lực matching và đào tạo analyst/CSKH.
+**Khoảng trống Mori nhắm tới trong MVP:** khâu **sau khi có báo cáo** — chuẩn hóa hồ sơ, **liên kết ca theo thủ đoạn (không chỉ theo định danh)**, và điều phối xử lý có người chịu trách nhiệm — cùng simulator để đánh giá năng lực matching và đào tạo analyst/CSKH.
 
 **Định hướng phát triển của sản phẩm:** tiến tới kết hợp threat intelligence với tín hiệu rủi ro từ tài khoản/giao dịch để hỗ trợ phát hiện sớm và phòng ngừa. Đây chưa phải năng lực được triển khai trong MVP: hiện nhóm chỉ dùng dữ liệu synthetic, không có quyền truy cập hệ thống hay dữ liệu nội bộ MoMo/ngân hàng.
 

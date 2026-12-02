@@ -125,7 +125,7 @@ export default function CaseDetailPage() {
               </div>
             </div>
             <p className="mt-5 break-words font-medium">{item.summary || "Chưa có tóm tắt. Kiểm tra dữ liệu gốc và bằng chứng."}</p>
-            <p className="mt-2 text-sm text-ink-600">Họ kịch bản: {show(item.scenario_family)} · Số tiền: {item.amount_vnd == null ? "Chưa rõ" : `${item.amount_vnd.toLocaleString("vi-VN")} ₫`} · Thời điểm: {item.transaction_time ? new Date(item.transaction_time).toLocaleString("vi-VN") : "Chưa rõ"}</p>
+            <p className="mt-2 text-sm text-ink-600">Nhóm thủ đoạn: {show(item.scenario_family)} · Số tiền: {item.amount_vnd == null ? "Chưa rõ" : `${item.amount_vnd.toLocaleString("vi-VN")} ₫`} · Thời điểm: {item.transaction_time ? new Date(item.transaction_time).toLocaleString("vi-VN") : "Chưa rõ"}</p>
           </header>
           {error && <p role="alert" className="rounded-xl border-l-4 border-danger bg-danger-bg p-4 text-danger">{error}</p>}
           {notice && <p role="status" className="rounded-xl border-l-4 border-success bg-surface p-4 text-success">{notice}</p>}
@@ -144,7 +144,7 @@ export default function CaseDetailPage() {
                         <div key={key} className="break-words py-3">
                           <dt className="text-xs font-semibold text-ink-600">{label}</dt>
                           <dd className="mt-1 font-medium">{show(field.value)}</dd>
-                          <dd className="mt-1 text-xs text-ink-600">{provenanceLabels[field.provenance] || field.provenance} · Mức tin cậy: {displayLabel(field.level)}</dd>
+                          <dd className="mt-1 text-xs text-ink-600">{provenanceLabels[field.provenance] || displayLabel(field.provenance)} · Mức tin cậy: {displayLabel(field.level)}</dd>
                           {field.evidence.map((ev, index) => <dd key={index}><blockquote className="mt-2 border-l-2 border-line pl-3 text-sm text-ink-600">“{ev.excerpt}”</blockquote></dd>)}
                         </div>
                       );
@@ -171,7 +171,7 @@ export default function CaseDetailPage() {
                       <li key={ev.id} className="break-words border-l-2 border-line pl-3 text-sm">
                         <p className="font-medium">{displayLabel(ev.field_path)}</p>
                         <p>“{ev.excerpt || "Không có đoạn trích"}”</p>
-                        <p className="text-xs text-ink-600">{provenanceLabels[ev.provenance] || ev.provenance} · {displayLabel(ev.source)} · {displayLabel(ev.level)} · {ev.verified_verbatim ? "Đã kiểm tra nguyên văn" : "Chưa kiểm tra nguyên văn"}</p>
+                        <p className="text-xs text-ink-600">{provenanceLabels[ev.provenance] || displayLabel(ev.provenance)} · {displayLabel(ev.source)} · {displayLabel(ev.level)} · {ev.verified_verbatim ? "Đã kiểm tra nguyên văn" : "Chưa kiểm tra nguyên văn"}</p>
                       </li>
                     ))}
                   </ul>
@@ -187,8 +187,15 @@ export default function CaseDetailPage() {
                     {links.map((link) => (
                       <article key={link.id} className="min-w-0 space-y-4 rounded-xl border border-line p-3 sm:p-4">
                         <div className="flex flex-wrap items-start justify-between gap-2">
-                          <Link href={`/analyst/cases/${link.other_case_id}`} className={linkClass}>{caseReference(link.other_case_id)}</Link>
-                          <p className="rounded-full bg-primary-100 px-2 py-1 text-xs font-semibold text-plum-900">{linkLabels[link.status] || link.status}</p>
+                          <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+                            <span className="rounded-lg bg-primary-50 px-2 py-1 text-xs font-semibold text-plum-900">{caseReference(id)}</span>
+                            <svg viewBox="0 0 62 18" aria-hidden="true" className="h-5 w-14 shrink-0">
+                              <path d="M6 9C19 0 43 18 56 9" stroke="var(--brand-500)" strokeWidth="2" fill="none" strokeDasharray={link.status === "confirmed_link" ? undefined : "3 3"}/>
+                              <circle cx="6" cy="9" r="4" fill="var(--surface)" stroke="var(--brand-600)" strokeWidth="2"/><circle cx="56" cy="9" r="4" fill="var(--surface)" stroke="var(--brand-600)" strokeWidth="2"/>
+                            </svg>
+                            <Link href={`/analyst/cases/${link.other_case_id}`} className={linkClass}>{caseReference(link.other_case_id)}</Link>
+                          </div>
+                          <p className="rounded-full bg-primary-100 px-2 py-1 text-xs font-semibold text-plum-900">{linkLabels[link.status] || displayLabel(link.status)}</p>
                         </div>
                         {link.shared_indicators.length > 0 && (
                           <div className="rounded-xl border border-line bg-bg p-3">
@@ -210,7 +217,7 @@ export default function CaseDetailPage() {
                                 <div className="mb-1 flex flex-wrap items-center gap-2">
                                   <p className="font-semibold">{displayLabel(field.field)}</p>
                                   <span className={`inline-flex min-h-6 items-center rounded-full border border-line px-2 text-xs font-semibold ${resultColors[field.status] ?? "bg-bg text-ink-600"}`}>
-                                    {resultLabels[field.status] || field.status}
+                                    {resultLabels[field.status] || displayLabel(field.status)}
                                   </span>
                                 </div>
                                 <p>{displayReason(field.reason)}</p>
@@ -225,7 +232,7 @@ export default function CaseDetailPage() {
                         {link.counter_evidence?.length > 0 && (
                           <details open className="break-words rounded-xl border border-warning bg-warning-bg p-3 text-sm">
                             <summary className={`cursor-pointer rounded-sm font-semibold text-warning ${controlFocus}`}>
-                              Vì sao có thể KHÔNG liên quan
+                              Vì sao có thể không liên quan
                             </summary>
                             <ul className="mt-2 list-disc space-y-1 pl-5">
                               {link.counter_evidence.map((value, index) => <li key={index}>{displayReason(value)}</li>)}
