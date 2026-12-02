@@ -80,7 +80,3 @@ export function NightScene({ className = "" }: { className?: string }) {
   );
 }
 
-/** Keeps the animated decorative layer within a dedicated, non-text region. */
-export function NightScenePanel({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`mori-scene-panel ${className}`}><NightScene/></div>;
-}

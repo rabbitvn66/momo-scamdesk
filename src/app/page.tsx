@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { NightScenePanel } from "@/components/brand/NightScene";
+import { NightScene } from "@/components/brand/NightScene";
 import { ClueIllustration } from "@/components/brand/ClueIllustration";
 import { getSession } from "@/lib/auth/session";
 import { roleHome } from "@/lib/auth/access";
@@ -16,9 +16,10 @@ export default async function HomePage() {
   if (session.role !== "anonymous") redirect(roleHome(session.role));
   return (
     <SiteChrome role={session.role}>
-      <section className="mori-dark px-5 py-12 text-white sm:py-16 md:px-8 lg:py-20">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] lg:gap-12">
-          <div className="mori-hero-reveal min-w-0 max-w-3xl">
+      <section className="mori-dark mori-scene-backdrop mori-home-hero px-5 py-16 text-white sm:py-24 md:px-8 lg:py-28">
+        <NightScene/>
+        <div className="relative z-10 mx-auto max-w-6xl">
+          <div className="mori-hero-reveal min-w-0 max-w-[42rem]">
             <p className="text-sm font-medium text-primary-100">Có những dấu vết chỉ hiện ra khi được đặt cạnh nhau.</p>
             <h1 className="mt-5 max-w-3xl text-balance text-[32px] font-bold leading-[1.24] tracking-tight text-white sm:text-[42px] lg:text-[48px]">Lần theo dấu vết, nối các ca lẻ thành một chiến dịch.</h1>
             <p className="mt-6 max-w-xl text-base leading-8 text-primary-50 sm:text-lg">Một cuộc gọi bất thường có thể kết thúc trong vài phút. Nhưng lời kể ấy có thể giúp làm sáng tỏ những điều còn thiếu trong một câu chuyện khác.</p>
@@ -27,7 +28,6 @@ export default async function HomePage() {
               <Link href="/login" className="inline-flex min-h-12 items-center justify-center rounded-full border border-primary-100 px-6 py-3 text-sm font-bold text-white hover:bg-primary-700">Đăng nhập</Link>
             </div>
           </div>
-          <NightScenePanel className="mori-home-art"/>
         </div>
       </section>
       <article id="cau-chuyen" aria-labelledby="story-title" className="mx-auto max-w-6xl scroll-mt-8 px-5 py-14 md:px-8 md:py-20">

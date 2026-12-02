@@ -70,15 +70,14 @@
 .mori-dark { background:var(--plum-900); }
 .mori-dark:focus-visible, .mori-dark a:focus-visible, .mori-dark button:focus-visible { outline-color:var(--brand-50) !important; }
 .mori-dark .mori-light-card :focus-visible { outline-color:var(--brand-600) !important; }
-.mori-scene-map { filter:grayscale(1); transition:filter 320ms ease; }
-.mori-dark:hover .mori-scene-map, .mori-dark:focus-within .mori-scene-map { filter:grayscale(0); }
+/* Keep the background in the original berry palette; it is separate from scroll-reveal illustrations. */
 .mori-thread { stroke-dasharray:1; stroke-dashoffset:0; animation:mori-draw 3.2s ease-out both; }
 .mori-pin { animation:mori-glow 5.5s ease-in-out infinite alternate; }
 .mori-lens { transform-box:fill-box; transform-origin:center; animation:mori-drift 16s ease-in-out infinite alternate; }
-.mori-art { filter:grayscale(1); transition:filter 280ms ease, transform 280ms ease; }
+.mori-art { filter:grayscale(1); transition:filter 650ms cubic-bezier(.2,.65,.3,1); }
+.mori-art[data-color-revealed="true"] { filter:grayscale(0); }
 .mori-card { transition:box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease; box-shadow:0 1px 2px rgb(31 35 48 / .06),0 4px 16px rgb(31 35 48 / .06); }
 .mori-card:hover, .mori-card:focus-visible, .mori-card:focus-within { border-color:var(--brand-500); }
-.mori-card:hover .mori-art, .mori-card:focus-visible .mori-art, .mori-card:focus-within .mori-art { filter:grayscale(0); transform:translateY(-2px); }
 .mori-card:hover { transform:translateY(-2px); }
 .mori-timeline { position:relative; }
 .mori-timeline::before { content:""; position:absolute; left:15px; top:20px; bottom:30px; width:2px; background:var(--brand-500); opacity:.75; }
@@ -90,30 +89,31 @@
 .mori-login-card { min-width:0; padding:clamp(1.5rem,4.5vw,4.5rem); }
 .mori-login-copy { max-width:580px; }
 .mori-light-card { box-shadow:0 1px 2px rgb(31 35 48 / .06),0 4px 16px rgb(31 35 48 / .06); }
-/* Art always occupies its own clipped box. No illustration sits behind copy. */
-.mori-scene-panel { position:relative; isolation:isolate; min-width:0; overflow:hidden; border:1px solid var(--brand-700); border-radius:16px; background:var(--plum-900); }
-.mori-scene-panel .mori-night-scene > svg { filter:grayscale(1); transition:filter 450ms ease; }
-.mori-scene-panel:hover .mori-night-scene > svg { filter:grayscale(0); }
-.mori-scene-panel:hover .mori-scene-map { filter:grayscale(0); }
-.mori-login-art { height:clamp(130px,15vw,210px); }
-.mori-home-art { aspect-ratio:16/11; }
-.mori-role-art { width:clamp(112px,17vw,220px); aspect-ratio:16/10; flex-shrink:0; }
-@media (hover:none) { .mori-scene-panel .mori-night-scene > svg { filter:grayscale(0); } }
-@media (prefers-reduced-motion:reduce) { .mori-scene-panel .mori-night-scene > svg { transition:none; } }
+/* Original full-bleed animation, with a non-interactive contrast layer between art and text.
+   In compact headers and login, even the brightest pin is subdued beneath the copy. */
+.mori-scene-backdrop { position:relative; isolation:isolate; overflow:hidden; }
+.mori-scene-backdrop::after { content:""; position:absolute; inset:0; z-index:1; pointer-events:none; background:rgb(59 10 42 / .69); }
+.mori-home-hero { min-height:clamp(420px,48vw,680px); display:flex; align-items:center; }
+.mori-home-hero > div:not(.mori-night-scene) { width:100%; }
+@media (min-width:1024px) {
+  /* The brighter part is intentionally to the right of the bounded text column. */
+  .mori-home-hero::after { background:linear-gradient(90deg,rgb(59 10 42 / .82) 0%,rgb(59 10 42 / .72) 68%,rgb(59 10 42 / .24) 100%); }
+}
+.mori-role-hero::after { background:rgb(59 10 42 / .75); }
 @keyframes mori-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
 @keyframes mori-glow { from { opacity:.65; } to { opacity:1; } }
 @keyframes mori-drift { from { transform:translate(-8px,4px); } to { transform:translate(12px,-8px); } }
 @media (max-width:767px) {
   .mori-login-grid { grid-template-columns:minmax(0,1fr); min-height:0; }
-  .mori-login-intro { padding:24px 20px; }
-  .mori-login-art { height:112px; }
-  .mori-home-art { aspect-ratio:16/8; }
+  .mori-login-intro { min-height:220px; padding:24px 20px; }
+  .mori-home-hero { min-height:0; }
   .mori-login-card { padding:24px 16px 40px; }
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important; }
   .mori-thread { stroke-dashoffset:0; }
-  .mori-card:hover,.mori-card:hover .mori-art,.mori-card:focus-within .mori-art { transform:none; }
+  .mori-card:hover { transform:none; }
+  .mori-art { filter:none !important; transition:none; }
 }
 
 /* Nhịp kể chuyện: nội dung vẫn hiển thị nếu trình duyệt không hỗ trợ chuyển động khi cuộn. */
@@ -125,7 +125,6 @@
   .mori-hero-reveal > :nth-child(5) { animation-delay:.44s; }
   .mori-role-choice { transition:background-color .2s,border-color .2s,transform .2s; }
   .mori-role-choice:hover { transform:translateY(-2px); }
-  .mori-story-reveal .mori-art { transition:filter .45s ease,transform .45s ease; }
   @supports (animation-timeline:view()) {
     .mori-story-reveal { animation:mori-story-in linear both; animation-timeline:view(); animation-range:entry 0% entry 70%; }
   }
@@ -135,8 +134,8 @@
   to { opacity:1; transform:translateY(0); }
 }
 @keyframes mori-story-in {
-  from { opacity:.64; transform:translateY(18px); }
-  to { opacity:1; transform:translateY(0); }
+  from { transform:translateY(18px); }
+  to { transform:translateY(0); }
 }
 @media (prefers-reduced-motion:reduce) {
   .mori-hero-reveal > *, .mori-story-reveal { animation:none !important; opacity:1; transform:none; }

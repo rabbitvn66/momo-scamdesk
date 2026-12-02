@@ -1,6 +1,30 @@
-/** Flat, original decorative miniatures. The color reveal is CSS-only. */
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+/** Reveal each decorative illustration once it enters the viewport, including on touch devices. */
 export function ClueIllustration({ kind }: { kind: "report" | "compare" | "review" | "check" | "search" }) {
-  return <svg aria-hidden="true" focusable="false" viewBox="0 0 280 128" className="mori-art h-auto w-full rounded-xl" fill="none">
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setRevealed(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= 0.3)) {
+        setRevealed(true);
+        observer.disconnect();
+      }
+    }, { threshold: 0.3 });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
+
+  return <svg ref={svgRef} data-color-revealed={revealed} aria-hidden="true" focusable="false" viewBox="0 0 280 128" className="mori-art h-auto w-full rounded-xl" fill="none">
     <rect width="280" height="128" rx="12" fill="var(--brand-50)"/>
     <g stroke="var(--line)" strokeWidth="1.5"><path d="M0 32H280M0 64H280M0 96H280M35 0V128M70 0V128M105 0V128M140 0V128M175 0V128M210 0V128M245 0V128"/></g>
     {kind === "report" ? <g stroke="var(--plum-900)" strokeWidth="2">

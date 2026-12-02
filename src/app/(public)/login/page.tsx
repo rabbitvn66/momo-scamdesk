@@ -9,7 +9,7 @@ import { useResultFocus } from "@/lib/client/use-result-focus";
 import { primaryButton } from "@/components/ui/button-styles";
 import { Eye, EyeOff, UserRound, Briefcase, ShieldCheck } from "lucide-react";
 import { MoriLogo } from "@/components/brand/MoriLogo";
-import { NightScenePanel } from "@/components/brand/NightScene";
+import { NightScene } from "@/components/brand/NightScene";
 
 // Lựa chọn là đường dẫn mong muốn, không phải quyền hạn. Máy chủ luôn xác thực tài khoản.
 const loginChoices = [
@@ -119,8 +119,9 @@ export default function LoginPage() {
   return (
     <section className="mori-login">
       <div className="mori-login-grid">
-        <div className="mori-login-intro mori-dark min-w-0 text-white">
-          <div className="mori-login-copy mx-auto w-full">
+        <div className="mori-login-intro mori-dark mori-scene-backdrop min-w-0 text-white">
+          <NightScene/>
+          <div className="mori-login-copy relative z-10 mx-auto w-full">
             <Link href="/" className="inline-flex w-fit rounded-lg text-[34px] leading-none text-primary-50"><MoriLogo /></Link>
             <p className="mt-6 max-w-xl text-[22px] font-medium leading-[1.4] tracking-tight text-primary-50 md:mt-8 md:text-[clamp(1.85rem,2.7vw,3.15rem)] md:leading-[1.23]">Lần theo dấu vết, nối các ca lẻ thành một chiến dịch.</p>
             <p className="mt-4 hidden max-w-md text-sm leading-7 text-primary-50 md:block">Khi những lời kể riêng lẻ được đặt cạnh nhau, dấu hiệu lặp lại dần trở nên rõ hơn.</p>
@@ -134,7 +135,6 @@ export default function LoginPage() {
                 <div><p className="text-sm font-semibold text-white">{title}</p><p className="mt-1 text-xs leading-6 text-primary-50">{description}</p></div>
               </li>)}
             </ol>
-            <NightScenePanel className="mori-login-art mt-6"/>
           </div>
         </div>
         <div className="mori-login-card flex min-w-0 items-center justify-center bg-primary-50">

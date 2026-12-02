@@ -53,8 +53,9 @@ test("Login has three Vietnamese choices, password visibility and reduced motion
     await expect(page.getByRole("heading",{name:"Đăng nhập",exact:true})).toBeVisible();
     await expect(page.getByRole("main")).not.toContainText(/\b(?:analyst|admin|staff)\b/i);
     await expect(page.locator("body")).not.toContainText(/MoMo Hackathon/i);
-    await expect(page.locator(".mori-login-art .mori-night-scene")).toBeVisible();
-    expect(await page.locator(".mori-login-copy").evaluate(el => { const p=el.querySelector("p")!.getBoundingClientRect(); const art=el.querySelector(".mori-login-art")!.getBoundingClientRect(); return p.bottom <= art.top; })).toBe(true);
+    await expect(page.locator(".mori-login-intro > .mori-night-scene")).toBeVisible();
+    expect(await page.locator(".mori-login-intro").evaluate(el => getComputedStyle(el, "::after").pointerEvents)).toBe("none");
+    expect(await page.locator(".mori-login-copy").evaluate(el => Number(getComputedStyle(el).zIndex))).toBeGreaterThan(1);
     await expect(page.getByRole("navigation", {name:"Đường dẫn trang"}).getByRole("link",{name:"Về trang chủ"})).toHaveAttribute("href","/");
     await expect(page.getByRole("navigation", {name:"Điều hướng không gian",exact:true})).toHaveCount(0);
     const group=page.getByRole("group",{name:"Chọn không gian đăng nhập"});
@@ -83,8 +84,8 @@ test("Guest homepage is an animated story, not a workspace", async ({page},testI
     await page.goto("/");
     await expect(page.getByRole("heading",{name:"Hai cuộc gọi, cùng một lời dặn"})).toBeVisible();
     await expect(page.locator("body")).not.toContainText(/MoMo Hackathon/i);
-    await expect(page.locator(".mori-home-art .mori-night-scene")).toBeVisible();
-    expect(await page.locator(".mori-hero-reveal").evaluate(el => { const copy=el.getBoundingClientRect(); const art=el.parentElement!.querySelector(".mori-home-art")!.getBoundingClientRect(); return copy.right <= art.left || copy.bottom <= art.top; })).toBe(true);
+    await expect(page.locator(".mori-home-hero > .mori-night-scene")).toBeVisible();
+    expect(await page.locator(".mori-home-hero").evaluate(el => getComputedStyle(el, "::after").pointerEvents)).toBe("none");
     await expect(page.getByRole("link",{name:"Đăng nhập",exact:true}).first()).toBeVisible();
     const forbidden=["/report","/precheck","/lookup","/alerts","/admin","/analyst","/me","/practice","/security-report"];
     const links=await page.getByRole("link").evaluateAll(items=>items.map(item=>item.getAttribute("href")||""));
@@ -111,4 +112,22 @@ test("Public subpages have a safe return route, even when opened directly", asyn
   }
   await page.goto("/report/DEMO-mobile");
   await expect(page.getByRole("navigation",{name:"Đường dẫn trang"}).getByRole("link",{name:"Về gửi báo cáo",exact:true})).toHaveAttribute("href","/report");
+});
+
+test("Decorative illustrations gain color on scroll, without hovering", async ({page}) => {
+  for (const width of [375,768,1280]) {
+    await page.setViewportSize({width,height:740});
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await page.goto("/");
+    const art=page.locator(".mori-art").last();
+    await expect(art).toHaveAttribute("data-color-revealed","false");
+    await expect(art).toHaveCSS("filter","grayscale(1)");
+    await art.scrollIntoViewIfNeeded();
+    await expect(art).toHaveAttribute("data-color-revealed","true");
+    await expect(art).toHaveCSS("filter","grayscale(0)");
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await expect(art).toHaveAttribute("data-color-revealed","true");
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await expect(art).toHaveCSS("filter","none");
+  }
 });
