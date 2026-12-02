@@ -1,5 +1,6 @@
 import { ActionPackageRecipient } from "../ai/schemas/package";
 import { TacticProfile } from "../ai/schemas/tactic-profile";
+import { maskIdentifier } from "../matching/normalize";
 
 /**
  * @file input.ts
@@ -47,6 +48,7 @@ export interface CaseRowForPackage {
   scenario_family: string | null;
   amount_vnd: number | null;
   transaction_time: Date | null;
+  outcome?: string | null;
 }
 
 export interface BuiltPackageInput {
@@ -57,6 +59,7 @@ export interface BuiltPackageInput {
   scenario_family: string | null;
   amount_vnd: number | null;
   transaction_time: string | null;
+  case_outcome?: string | null;
   entities_masked: PackageInputEntity[];
   confirmed_links: PackageInputLink[];
   evidence_excerpts: string[];
@@ -85,20 +88,24 @@ export function maskKnownIdentifiers(
 
   for (const ent of sortedEntities) {
     const val = ent.value_normalized;
-    const masked = ent.value_masked;
-    if (!val || !masked || val.length < 3) continue;
+    if (!val || val.length < 3) continue;
+    const masked = ent.value_masked && ent.value_masked !== val ? ent.value_masked : maskIdentifier(val);
 
     // 1. Dạng nguyên bản của value_normalized
     const escapedVal = val.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regexVal = new RegExp(escapedVal, "gi");
-    maskedText = maskedText.replace(regexVal, masked);
+    maskedText = maskedText.replace(regexVal, () => masked);
 
     // 2. Dạng đã bỏ khoảng trắng / dấu chấm nếu có
     const stripped = val.replace(/[\s.]/g, "");
     if (stripped !== val && stripped.length >= 3) {
       const escapedStripped = stripped.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const regexStripped = new RegExp(escapedStripped, "gi");
-      maskedText = maskedText.replace(regexStripped, masked);
+      maskedText = maskedText.replace(regexStripped, () => masked);
+    }
+    if (/^\d{6,}$/.test(stripped)) {
+      const separated = new RegExp("(?<!\\d)" + stripped.split("").join("[ .-]*") + "(?!\\d)", "g");
+      maskedText = maskedText.replace(separated, () => masked);
     }
   }
 
@@ -116,13 +123,13 @@ export function maskTacticProfile(
     return profile;
   }
 
-  const jsonStr = JSON.stringify(profile);
-  const maskedJson = maskKnownIdentifiers(jsonStr, entities);
-  try {
-    return JSON.parse(maskedJson) as TacticProfile;
-  } catch {
-    return profile;
+  function walk(value: unknown): unknown {
+    if (typeof value === "string") return maskKnownIdentifiers(value, entities);
+    if (Array.isArray(value)) return value.map(walk);
+    if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, walk(item)]));
+    return value;
   }
+  return walk(profile) as TacticProfile;
 }
 
 export function buildPackageInput(params: {
@@ -158,8 +165,8 @@ export function buildPackageInput(params: {
   // 2. Format entities ở dạng masked
   const entitiesMasked: PackageInputEntity[] = entities.map((e) => ({
     type: e.type,
-    value_masked: e.value_masked,
-    bank: e.bank ?? null,
+    value_masked: e.value_normalized && e.value_masked === e.value_normalized ? maskIdentifier(e.value_normalized) : e.value_masked,
+    bank: e.bank ? maskKnownIdentifiers(e.bank, identifiersToMask) : null,
   }));
 
   // 3. Lấy excerpts từ evidence và che định danh đầy đủ
@@ -201,7 +208,7 @@ export function buildPackageInput(params: {
   if (hasDomains) {
     redactedFields.push("Tên miền website đầy đủ (đã che)");
   }
-  redactedFields.push("Thông tin định danh cá nhân và lời khai gốc của người báo cáo (đã ẩn)");
+  redactedFields.push("Không đưa toàn văn lời khai gốc vào yêu cầu soạn thảo; dùng tóm tắt và trích đoạn đã rà soát định danh.");
 
   return {
     case_id: caseRow.id,
@@ -211,6 +218,7 @@ export function buildPackageInput(params: {
     scenario_family: caseRow.scenario_family,
     amount_vnd: caseRow.amount_vnd,
     transaction_time: caseRow.transaction_time ? caseRow.transaction_time.toISOString() : null,
+    case_outcome: caseRow.outcome ?? null,
     entities_masked: entitiesMasked,
     confirmed_links: confirmedLinks,
     evidence_excerpts: evidenceExcerpts,
