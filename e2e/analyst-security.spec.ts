@@ -2,13 +2,21 @@ import { test, expect } from "@playwright/test";
 
 for (const from of ["https://evil.example", "//evil.example"]) {
   test(`@mock login rejects external redirect ${from}`, async ({ page, baseURL }) => {
+    let externalAttempt = false;
+    await page.route(/^https?:\/\/evil\.example(?:\/|$)/i, route => { externalAttempt = true; return route.abort(); });
     await page.route("**/api/auth/login", (route) => route.fulfill({ json: { success: true, role: "analyst", redirectTo: from } }));
     await page.goto(`/login?from=${encodeURIComponent(from)}`);
     await page.getByRole("textbox", { name: /^Email$/ }).fill("analyst@mori.example");
-    await page.getByLabel("Mật khẩu").fill("DEMO-PASSWORD");
+    await page.getByLabel("Mật khẩu", { exact: true }).fill("DEMO-PASSWORD");
+    const login = page.waitForResponse(response => new URL(response.url()).pathname === "/api/auth/login" && response.request().method() === "POST");
     await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-    await expect(page).toHaveURL(/\/(?:analyst|login)(?:\?|$)/);
-    expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
+    expect((await login).status()).toBe(200);
+    // The mock does not set a session: the real middleware sends the sanitized
+    // /analyst navigation back to login. Do not pass while still on the initial
+    // /login?from=<external> URL, before the redirect has actually occurred.
+    await expect(page).toHaveURL(url => url.origin === new URL(baseURL!).origin &&
+      (url.pathname === "/analyst" || (url.pathname === "/login" && url.searchParams.get("from") === "/analyst")));
+    expect(externalAttempt).toBe(false);
   });
 }
 

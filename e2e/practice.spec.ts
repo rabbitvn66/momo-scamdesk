@@ -63,7 +63,9 @@ test("@mock admin activates; analyst gets a work notice; only completion reveals
     await expect(admin).toHaveURL(/\/admin\/drills$/);
     await expect(admin.getByText("Chưa có đợt diễn tập.", { exact: false })).toBeVisible();
     await admin.getByRole("button", { name: "Kích hoạt diễn tập", exact: true }).click();
-    await expect(admin.getByText("Chờ bắt đầu", { exact: false })).toBeVisible();
+    const createdCard = admin.getByRole("article").filter({ has: admin.getByText(assignmentId, { exact: true }) });
+    await expect(createdCard).toHaveCount(1);
+    await expect(createdCard.getByText("Chờ bắt đầu", { exact: true })).toBeVisible();
     await analyst.goto("/analyst");
     await expect(analyst.getByRole("link", { name: "Mở yêu cầu", exact: true })).toBeVisible({ timeout: 25000 });
     await analyst.getByRole("link", { name: "Mở yêu cầu", exact: true }).click();
