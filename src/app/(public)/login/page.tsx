@@ -9,7 +9,7 @@ import { useResultFocus } from "@/lib/client/use-result-focus";
 import { primaryButton } from "@/components/ui/button-styles";
 import { Eye, EyeOff, UserRound, Briefcase, ShieldCheck } from "lucide-react";
 import { MoriLogo } from "@/components/brand/MoriLogo";
-import { NightScene } from "@/components/brand/NightScene";
+import { NightScenePanel } from "@/components/brand/NightScene";
 
 // Lựa chọn là đường dẫn mong muốn, không phải quyền hạn. Máy chủ luôn xác thực tài khoản.
 const loginChoices = [
@@ -119,23 +119,22 @@ export default function LoginPage() {
   return (
     <section className="mori-login">
       <div className="mori-login-grid">
-        <div className="mori-login-intro mori-dark relative isolate min-w-0 overflow-hidden text-white">
-          <NightScene/>
-          <div className="mori-login-copy relative z-10 mx-auto w-full max-w-[580px]">
-            <Link href="/" className="inline-flex w-fit rounded-lg text-[38px] leading-none text-primary-50"><MoriLogo /></Link>
-            <div className="mt-9 hidden md:block"><span className="rounded-full border border-primary-100/40 px-3 py-1.5 text-xs font-medium text-primary-50">MoMo Hackathon</span></div>
-            <p className="mt-4 max-w-xl text-[22px] font-medium leading-[1.35] tracking-tight text-primary-50 md:mt-7 md:text-[clamp(2rem,3.3vw,3.8rem)] md:leading-[1.18]">Lần theo dấu vết, nối các ca lẻ thành một chiến dịch.</p>
-            <p className="mt-5 hidden max-w-md text-sm leading-7 text-primary-50 md:block">Khi những lời kể riêng lẻ được đặt cạnh nhau, dấu hiệu lặp lại dần trở nên rõ hơn.</p>
-            <ol className="mt-8 hidden max-w-md divide-y divide-primary-100/20 md:block">
+        <div className="mori-login-intro mori-dark min-w-0 text-white">
+          <div className="mori-login-copy mx-auto w-full">
+            <Link href="/" className="inline-flex w-fit rounded-lg text-[34px] leading-none text-primary-50"><MoriLogo /></Link>
+            <p className="mt-6 max-w-xl text-[22px] font-medium leading-[1.4] tracking-tight text-primary-50 md:mt-8 md:text-[clamp(1.85rem,2.7vw,3.15rem)] md:leading-[1.23]">Lần theo dấu vết, nối các ca lẻ thành một chiến dịch.</p>
+            <p className="mt-4 hidden max-w-md text-sm leading-7 text-primary-50 md:block">Khi những lời kể riêng lẻ được đặt cạnh nhau, dấu hiệu lặp lại dần trở nên rõ hơn.</p>
+            <ol className="mt-6 hidden max-w-lg divide-y divide-primary-100/20 md:block">
               {[
                 ["01", "Một manh mối", "Giữ lại lời kể và những chi tiết quan trọng."],
                 ["02", "Những dấu vết gặp nhau", "Nhìn ra điểm chung giữa các câu chuyện."],
                 ["03", "Cân nhắc bằng chứng", "Đề xuất cần được kiểm tra trước khi xác nhận."],
-              ].map(([number,title,description]) => <li key={number} className="flex gap-4 py-4">
-                <span className="shrink-0 text-sm font-bold tabular-nums text-primary-100">{number}</span>
+              ].map(([number,title,description]) => <li key={number} className="flex gap-4 py-3">
+                <span className="shrink-0 pt-0.5 text-sm font-bold tabular-nums text-primary-100">{number}</span>
                 <div><p className="text-sm font-semibold text-white">{title}</p><p className="mt-1 text-xs leading-6 text-primary-50">{description}</p></div>
               </li>)}
             </ol>
+            <NightScenePanel className="mori-login-art mt-6"/>
           </div>
         </div>
         <div className="mori-login-card flex min-w-0 items-center justify-center bg-primary-50">

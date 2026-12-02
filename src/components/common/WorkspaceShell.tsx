@@ -76,7 +76,7 @@ export function WorkspaceShell({ role, items, children }: { role: WorkspaceRole;
         <div className="hidden px-3 pb-6 md:block">
           <div className="mb-3 flex items-center gap-2 border-y border-line px-3 py-3 text-xs font-semibold text-ink-600">{role === "user" ? "Công cụ cá nhân" : role === "analyst" ? "Nghiệp vụ xử lý" : "Quản lý chương trình"} <ArrowRight aria-hidden="true" className="ml-auto size-3"/></div>
           {nav(false)}
-          <p className="mt-8 px-3 text-xs text-ink-600">MoMo Hackathon · Dữ liệu giả lập</p>
+          <p className="mt-8 px-3 text-xs text-ink-600">Dữ liệu giả lập</p>
         </div>
       </aside>
       <main id="main-content" className="min-w-0 flex-1 bg-bg"><PageTrail pathname={pathname} role={role}/>{children}</main>

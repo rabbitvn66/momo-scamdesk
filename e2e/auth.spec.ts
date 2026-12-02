@@ -52,6 +52,9 @@ test("Login has three Vietnamese choices, password visibility and reduced motion
     await page.goto("/login");
     await expect(page.getByRole("heading",{name:"Đăng nhập",exact:true})).toBeVisible();
     await expect(page.getByRole("main")).not.toContainText(/\b(?:analyst|admin|staff)\b/i);
+    await expect(page.locator("body")).not.toContainText(/MoMo Hackathon/i);
+    await expect(page.locator(".mori-login-art .mori-night-scene")).toBeVisible();
+    expect(await page.locator(".mori-login-copy").evaluate(el => { const p=el.querySelector("p")!.getBoundingClientRect(); const art=el.querySelector(".mori-login-art")!.getBoundingClientRect(); return p.bottom <= art.top; })).toBe(true);
     await expect(page.getByRole("navigation", {name:"Đường dẫn trang"}).getByRole("link",{name:"Về trang chủ"})).toHaveAttribute("href","/");
     await expect(page.getByRole("navigation", {name:"Điều hướng không gian",exact:true})).toHaveCount(0);
     const group=page.getByRole("group",{name:"Chọn không gian đăng nhập"});
@@ -79,6 +82,9 @@ test("Guest homepage is an animated story, not a workspace", async ({page},testI
     await page.emulateMedia({reducedMotion:"no-preference"});
     await page.goto("/");
     await expect(page.getByRole("heading",{name:"Hai cuộc gọi, cùng một lời dặn"})).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(/MoMo Hackathon/i);
+    await expect(page.locator(".mori-home-art .mori-night-scene")).toBeVisible();
+    expect(await page.locator(".mori-hero-reveal").evaluate(el => { const copy=el.getBoundingClientRect(); const art=el.parentElement!.querySelector(".mori-home-art")!.getBoundingClientRect(); return copy.right <= art.left || copy.bottom <= art.top; })).toBe(true);
     await expect(page.getByRole("link",{name:"Đăng nhập",exact:true}).first()).toBeVisible();
     const forbidden=["/report","/precheck","/lookup","/alerts","/admin","/analyst","/me","/practice","/security-report"];
     const links=await page.getByRole("link").evaluateAll(items=>items.map(item=>item.getAttribute("href")||""));

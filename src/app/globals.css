@@ -86,18 +86,28 @@
 .mori-step::before { content:""; position:absolute; left:8px; top:20px; width:16px; height:16px; border-radius:50%; background:var(--surface); border:3px solid var(--brand-600); box-shadow:0 0 0 5px var(--brand-100); }
 .mori-login { position:relative; min-height:calc(100svh - 110px); background:var(--brand-50); }
 .mori-login-grid { display:grid; min-height:inherit; grid-template-columns:minmax(0,1.06fr) minmax(0,0.94fr); }
-.mori-login-intro { display:flex; align-items:center; min-width:0; padding:clamp(2rem,5.5vw,5.5rem); }
-.mori-login-intro::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,var(--plum-900) 0%,transparent 100%); opacity:.42; pointer-events:none; }
+.mori-login-intro { display:flex; align-items:center; min-width:0; padding:clamp(1.75rem,3.5vw,4.5rem); }
 .mori-login-card { min-width:0; padding:clamp(1.5rem,4.5vw,4.5rem); }
 .mori-login-copy { max-width:580px; }
 .mori-light-card { box-shadow:0 1px 2px rgb(31 35 48 / .06),0 4px 16px rgb(31 35 48 / .06); }
-.mori-public-hero::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,var(--plum-900) 0%, transparent 100%); opacity:.44; z-index:0; pointer-events:none; }
+/* Art always occupies its own clipped box. No illustration sits behind copy. */
+.mori-scene-panel { position:relative; isolation:isolate; min-width:0; overflow:hidden; border:1px solid var(--brand-700); border-radius:16px; background:var(--plum-900); }
+.mori-scene-panel .mori-night-scene > svg { filter:grayscale(1); transition:filter 450ms ease; }
+.mori-scene-panel:hover .mori-night-scene > svg { filter:grayscale(0); }
+.mori-scene-panel:hover .mori-scene-map { filter:grayscale(0); }
+.mori-login-art { height:clamp(130px,15vw,210px); }
+.mori-home-art { aspect-ratio:16/11; }
+.mori-role-art { width:clamp(112px,17vw,220px); aspect-ratio:16/10; flex-shrink:0; }
+@media (hover:none) { .mori-scene-panel .mori-night-scene > svg { filter:grayscale(0); } }
+@media (prefers-reduced-motion:reduce) { .mori-scene-panel .mori-night-scene > svg { transition:none; } }
 @keyframes mori-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
 @keyframes mori-glow { from { opacity:.65; } to { opacity:1; } }
 @keyframes mori-drift { from { transform:translate(-8px,4px); } to { transform:translate(12px,-8px); } }
 @media (max-width:767px) {
   .mori-login-grid { grid-template-columns:minmax(0,1fr); min-height:0; }
-  .mori-login-intro { min-height:200px; padding:24px 20px; }
+  .mori-login-intro { padding:24px 20px; }
+  .mori-login-art { height:112px; }
+  .mori-home-art { aspect-ratio:16/8; }
   .mori-login-card { padding:24px 16px 40px; }
 }
 @media (prefers-reduced-motion:reduce) {

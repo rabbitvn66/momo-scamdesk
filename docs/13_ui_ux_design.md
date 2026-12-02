@@ -1,13 +1,13 @@
 # Mori — UI/UX Design (phong cách lấy cảm hứng từ MoMo)
 
-Tên hiển thị: Mori; logo kính lúp và bố cục theo yêu cầu đổi nhận diện mới của owner thay thế hướng dẫn header/trang vào cũ; giữ toàn bộ token màu. Theo yêu cầu owner cập nhật, trang chủ chỉ kể chuyện và dẫn đến đăng nhập, không bày module; sau xác thực hiển thị thanh điều hướng riêng cho Người dùng / Nhân viên / Quản trị viên. Cổng đăng nhập có ba lựa chọn không gian ở dưới biểu mẫu; lựa chọn không cấp quyền, tài khoản được máy chủ xác thực mới quyết định vai trò. Giữ lối báo cáo ẩn danh ở đó. Trang kể chuyện có chuyển động CSS nhẹ, tắt khi người dùng yêu cầu giảm chuyển động.
+Tên hiển thị: Mori; logo kính lúp và bố cục theo yêu cầu đổi nhận diện mới của owner thay thế hướng dẫn header/trang vào cũ; giữ toàn bộ token màu. Theo yêu cầu owner cập nhật, trang chủ chỉ kể chuyện và dẫn đến đăng nhập, không bày module; sau xác thực hiển thị thanh điều hướng riêng cho Người dùng / Nhân viên / Quản trị viên. Cổng đăng nhập có ba lựa chọn không gian ở dưới biểu mẫu; lựa chọn không cấp quyền, tài khoản được máy chủ xác thực mới quyết định vai trò. Giữ lối báo cáo ẩn danh ở đó. Trang kể chuyện có chuyển động CSS nhẹ, tắt khi người dùng yêu cầu giảm chuyển động. Theo cập nhật mới nhất, bỏ nhãn MoMo Hackathon khỏi giao diện; minh họa động nằm trong vùng riêng, không phủ dưới chữ.
 
 > Tài liệu cho coder restyle giao diện. **Chỉ đổi giao diện** (Tailwind, CSS, markup). Không đổi logic, API, schema, tên `data-testid`.
 > Cập nhật: 29/11/2026. Hạn đóng băng tính năng: 01/12.
 
 ## 0. Nguyên tắc (đọc trước)
 
-1. **Lấy cảm hứng, không sao chép.** Dùng tông hồng berry, bo góc lớn, nền sáng, chữ sans tròn. **Không** dùng logo MoMo, biểu tượng, mascot, ảnh hay minh họa của MoMo. Thương hiệu hiển thị vẫn là **Mori**. Chip "MoMo Hackathon" giữ dạng chữ thường (tên cuộc thi), không phải logo.
+1. **Lấy cảm hứng, không sao chép.** Dùng tông hồng berry, bo góc lớn, nền sáng, chữ sans tròn. **Không** dùng logo MoMo, biểu tượng, mascot, ảnh hay minh họa của MoMo. Thương hiệu hiển thị vẫn là **Mori**. Không hiển thị nhãn cuộc thi trong giao diện.
 2. **Lý do an toàn:** đây là sản phẩm chống lừa đảo. Giao diện giống hệt MoMo sẽ trông như hàng giả mạo. Hướng dẫn thương hiệu của MoMo cho đối tác cũng khuyên không dùng màu trùng hoặc quá giống màu thương hiệu MoMo.
 3. **Không có mã màu chính thức của MoMo** trong tài liệu công khai mà nhóm tra được. Bảng màu dưới đây là **tông xấp xỉ do nhóm chọn**, đặt toàn bộ trong biến để đổi một chỗ. Nếu muốn khớp hơn, lấy mẫu màu từ ảnh chụp màn hình app MoMo rồi sửa 3 biến `--brand-*`.
 4. Giữ `SyntheticBanner` trên mọi trang (ngoại lệ trang luyện tập, nếu làm, đã ghi ở `docs/decisions`).
