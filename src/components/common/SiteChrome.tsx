@@ -66,7 +66,7 @@ export function SiteChrome({ children, role = "anonymous" }: {
           </Link>
           {signedIn ? (
             <div className="flex items-center gap-2">
-              <span className="hidden rounded-full bg-primary-50 px-3 py-2 text-xs font-bold text-plum-900 sm:inline-flex">{roleDisplayName[role]}</span>
+              <span className="hidden rounded-full bg-primary-50 px-3 py-2 text-xs font-bold text-plum-900 sm:inline-flex">{role === "anonymous" ? "" : roleDisplayName[role]}</span>
               {navigation(false)}
               <div className="hidden lg:block">
                 <LogoutButton redirectTo="/login" className={`inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold text-ink-600 hover:border-primary hover:text-primary ${focusClass}`} />
