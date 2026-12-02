@@ -52,7 +52,8 @@ test("Login has three Vietnamese choices, password visibility and reduced motion
     await page.goto("/login");
     await expect(page.getByRole("heading",{name:"Đăng nhập",exact:true})).toBeVisible();
     await expect(page.getByRole("main")).not.toContainText(/\b(?:analyst|admin|staff)\b/i);
-    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await expect(page.getByRole("navigation", {name:"Đường dẫn trang"}).getByRole("link",{name:"Về trang chủ"})).toHaveAttribute("href","/");
+    await expect(page.getByRole("navigation", {name:"Điều hướng không gian",exact:true})).toHaveCount(0);
     const group=page.getByRole("group",{name:"Chọn không gian đăng nhập"});
     for (const label of ["Quản trị viên","Nhân viên","Người dùng"]) {
       const choice=group.getByRole("radio",{name:label,exact:true});
@@ -89,4 +90,19 @@ test("Guest homepage is an animated story, not a workspace", async ({page},testI
     expect(await page.locator(".mori-hero-reveal h1").evaluate(el=>getComputedStyle(el).animationName)).toBe("none");
     await page.screenshot({path:testInfo.outputPath("mori-story-"+width+".png"),fullPage:true});
   }
+});
+
+test("Public subpages have a safe return route, even when opened directly", async ({ page }) => {
+  await page.setViewportSize({width:375,height:800});
+  for (const path of ["/login", "/report", "/lookup", "/precheck", "/alerts", "/security-report"]) {
+    await page.goto(path);
+    const back = page.getByRole("navigation",{name:"Đường dẫn trang"}).getByRole("link",{name:"Về trang chủ",exact:true});
+    await expect(back).toBeVisible();
+    await expect(back).toHaveAttribute("href","/");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+    await back.click();
+    await expect(page).toHaveURL(/\/$/);
+  }
+  await page.goto("/report/DEMO-mobile");
+  await expect(page.getByRole("navigation",{name:"Đường dẫn trang"}).getByRole("link",{name:"Về gửi báo cáo",exact:true})).toHaveAttribute("href","/report");
 });

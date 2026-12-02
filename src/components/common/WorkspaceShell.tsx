@@ -7,6 +7,7 @@ import { Menu, ArrowRight, LayoutDashboard, FileText, Search, ShieldCheck, Bell,
 import { MoriLogo } from "@/components/brand/MoriLogo";
 import { SyntheticBanner } from "@/components/common/SyntheticBanner";
 import { LogoutButton } from "@/components/common/LogoutButton";
+import { PageTrail } from "@/components/common/PageTrail";
 
 export type WorkspaceRole = "user" | "analyst" | "admin";
 export type WorkspaceItem = { href: string; label: string; badge?: number; group?: string };
@@ -78,7 +79,7 @@ export function WorkspaceShell({ role, items, children }: { role: WorkspaceRole;
           <p className="mt-8 px-3 text-xs text-ink-600">MoMo Hackathon · Dữ liệu giả lập</p>
         </div>
       </aside>
-      <main id="main-content" className="min-w-0 flex-1 bg-bg">{children}</main>
+      <main id="main-content" className="min-w-0 flex-1 bg-bg"><PageTrail pathname={pathname} role={role}/>{children}</main>
     </div>
   </>;
 }

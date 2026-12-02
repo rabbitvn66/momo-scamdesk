@@ -84,7 +84,7 @@
 .mori-timeline::before { content:""; position:absolute; left:15px; top:20px; bottom:30px; width:2px; background:var(--brand-500); opacity:.75; }
 .mori-step { position:relative; padding-left:3.15rem; }
 .mori-step::before { content:""; position:absolute; left:8px; top:20px; width:16px; height:16px; border-radius:50%; background:var(--surface); border:3px solid var(--brand-600); box-shadow:0 0 0 5px var(--brand-100); }
-.mori-login { position:relative; min-height:calc(100svh - 54px); background:var(--brand-50); }
+.mori-login { position:relative; min-height:calc(100svh - 110px); background:var(--brand-50); }
 .mori-login-grid { display:grid; min-height:inherit; grid-template-columns:minmax(0,1.06fr) minmax(0,0.94fr); }
 .mori-login-intro { display:flex; align-items:center; min-width:0; padding:clamp(2rem,5.5vw,5.5rem); }
 .mori-login-intro::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,var(--plum-900) 0%,transparent 100%); opacity:.42; pointer-events:none; }

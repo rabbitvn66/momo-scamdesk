@@ -50,13 +50,13 @@ export function DrillAdminPanel() {
     <div className="grid gap-3 sm:grid-cols-3">
       {[["Đã tạo",data?.assignments.length],["Đang chờ",data?.assignments.filter(item=>item.status==="pending").length],["Hoàn tất",data?.assignments.filter(item=>item.status==="completed").length]].map(([title,count])=><div className="mori-card rounded-2xl border border-line bg-surface p-5" key={title}><p className="text-sm text-ink-600">{title}</p><p className="mt-2 text-3xl font-bold tabular-nums text-plum-900">{count ?? "—"}</p></div>)}
     </div>
-    <div id="kich-hoat" className="mori-card scroll-mt-6 grid gap-5 rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div id="kich-hoat" className="mori-card scroll-mt-20 grid gap-5 rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div><h2 className="text-xl font-bold text-plum-900">Kích hoạt diễn tập</h2><p className="mt-3 max-w-md text-sm leading-6 text-ink-600">Tạo tình huống hỗ trợ CNTT khi đã thông báo chương trình cho nhân viên.</p>
         <div className="mt-5 flex flex-wrap items-center gap-3"><button className={primaryButton} disabled={busy} onClick={() => void mutate()}>{busy ? "Đang xử lý…" : "Kích hoạt diễn tập"}</button><button className={secondaryButton} disabled={busy} onClick={() => void refresh()}>Làm mới kết quả</button></div>
       </div>
       <ol className="mori-timeline space-y-3">{[["Kích hoạt","Quản trị viên giao tình huống."],["Gặp tình huống","Nhân viên xử lý yêu cầu trong hộp thư công việc."],["Giải thích và học","Hiện kết quả, tiêu chí và phản hồi sau khi kết thúc."]].map(([title,text])=><li className="mori-step pt-3" key={title}><h3 className="font-semibold text-plum-900">{title}</h3><p className="mt-1 text-sm text-ink-600">{text}</p></li>)}</ol>
     </div>
-    <h2 id="ket-qua" className="scroll-mt-6 text-xl font-bold text-plum-900">Các đợt đã tạo</h2>
+    <h2 id="ket-qua" className="scroll-mt-20 text-xl font-bold text-plum-900">Các đợt đã tạo</h2>
     {error && <p role="alert" className="rounded-xl bg-danger-bg p-4 text-danger">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-primary-50 p-4 text-plum-900">{notice}</p>}
     {!data && !error && <p role="status">Đang tải các đợt đã tạo...</p>}

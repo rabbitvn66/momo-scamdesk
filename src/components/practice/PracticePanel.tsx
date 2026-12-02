@@ -47,6 +47,11 @@ export function PracticePanel({ assignmentId }: { assignmentId?: string }) {
   useEffect(() => { void send(); }, [send]);
 
   return <div className="mx-auto max-w-2xl space-y-5 px-4 py-8" data-testid="work-inbox" aria-busy={busy}>
+    <div className="border-b border-line pb-2">
+      <Link href="/analyst" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-ink-600 hover:bg-bg hover:text-primary">
+        <span aria-hidden="true">←</span> Về công việc
+      </Link>
+    </div>
     <h1 className="text-2xl font-bold text-plum-900">Hộp thư công việc</h1>
     {loaded && !session && !error && <section className="rounded-2xl border border-line bg-surface p-5"><p>Không có yêu cầu cần xử lý lúc này.</p></section>}
     {session && !session.finished && <section
@@ -89,6 +94,5 @@ export function PracticePanel({ assignmentId }: { assignmentId?: string }) {
       <p ref={focusResult} tabIndex={-1} role="alert" className="text-danger">{error}</p>
       <button type="button" className={secondaryButton} disabled={busy} onClick={() => void send()}>Tải lại yêu cầu</button>
     </div>}
-    <Link href="/analyst" className="inline-flex min-h-11 items-center text-primary underline">Về công việc</Link>
   </div>;
 }

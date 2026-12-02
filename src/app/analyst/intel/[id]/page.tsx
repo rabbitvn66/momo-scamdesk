@@ -27,7 +27,7 @@ export default async function AnalystIntelDetailPage({
       <header className="mb-6 flex items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-plum-900">Biên soạn cảnh báo</h1>
         <Link href="/analyst/intel" className={secondaryButton}>
-          Quay lại Advisory Studio
+          Quay lại bản tin và cảnh báo
         </Link>
       </header>
       <AdvisoryEditorClient initialItem={res.item} />
