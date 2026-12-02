@@ -60,6 +60,39 @@ export async function markAllExpiredFiles(): Promise<number> {
   return (result as unknown as { rowCount?: number }).rowCount ?? 0;
 }
 
+/** Lấy metadata các file đính kèm của ca (không trả bytes) */
+export async function getCaseFilesMetadata(caseId: string) {
+  const rows = await db
+    .select({
+      id: caseFiles.id,
+      mime_type: caseFiles.mime_type,
+      size_bytes: caseFiles.size_bytes,
+      delete_after: caseFiles.delete_after,
+      deleted_at: caseFiles.deleted_at,
+      has_data: sql<boolean>`${caseFiles.data} IS NOT NULL`,
+    })
+    .from(caseFiles)
+    .where(eq(caseFiles.case_id, caseId));
+  return rows;
+}
+
+/** Lấy nội dung nhị phân của 1 file đính kèm thuộc ca */
+export async function getCaseFileById(caseId: string, fileId: string) {
+  const rows = await db
+    .select({
+      id: caseFiles.id,
+      mime_type: caseFiles.mime_type,
+      size_bytes: caseFiles.size_bytes,
+      data: caseFiles.data,
+      delete_after: caseFiles.delete_after,
+      deleted_at: caseFiles.deleted_at,
+    })
+    .from(caseFiles)
+    .where(and(eq(caseFiles.id, fileId), eq(caseFiles.case_id, caseId)))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 /** Chèn file đính kèm mới */
 export async function insertCaseFile(params: InsertCaseFileParams): Promise<void> {
   await db.insert(caseFiles).values({

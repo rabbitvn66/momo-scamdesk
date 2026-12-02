@@ -15,6 +15,7 @@ import {
   insertEntities,
 } from "@/lib/db/queries/entities";
 import { getEvidenceByCaseId } from "@/lib/db/queries/evidence";
+import { getCaseFilesMetadata, markCaseFilesExpired } from "@/lib/db/queries/caseFiles";
 import { buildReporterReview } from "@/lib/cases/review";
 import { runMatchingAfterConfirm } from "@/lib/cases/matching-hook";
 import { normalizeEntityValue, maskIdentifier } from "@/lib/matching/normalize";
@@ -91,9 +92,13 @@ export async function GET(
   // 4. Phản hồi cho Analyst: trả đầy đủ chi tiết ca
   const caseRow = await getCaseById(id);
   if (!caseRow) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
-  const entitiesList = await getEntitiesByCaseId(id);
-  const evidenceList = await getEvidenceByCaseId(id);
-  const linkedCount = await getLinkedCount(id);
+  await markCaseFilesExpired(id).catch(() => 0);
+  const [entitiesList, evidenceList, linkedCount, filesList] = await Promise.all([
+    getEntitiesByCaseId(id),
+    getEvidenceByCaseId(id),
+    getLinkedCount(id),
+    getCaseFilesMetadata(id),
+  ]);
 
   return NextResponse.json({
     case: {
@@ -101,6 +106,7 @@ export async function GET(
       entities: entitiesList,
       evidence_refs: evidenceList,
       linked_count: linkedCount,
+      files: filesList,
     },
   });
 }

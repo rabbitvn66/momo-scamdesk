@@ -14,12 +14,14 @@ import { colorTransition, controlFocus, primaryButton, secondaryButton } from "@
 
 type Evidence = { id: string; field_path: string; excerpt: string | null; provenance: string; level: string; source: string; verified_verbatim: boolean | null };
 type Entity = { id: string; type: string; value_masked: string; confirmed_by: string | null; needs_confirmation: boolean | null };
+type CaseFileMeta = { id: string; mime_type: string; size_bytes: number; delete_after: string; deleted_at: string | null; created_at: string; has_data: boolean };
 type Case = {
   id: string; status: string; summary: string | null; raw_text: string | null;
   tactic_profile: unknown; scenario_family: string | null; amount_vnd: number | null;
   urgency_score: number | null; transaction_time: string | null; field_state: Record<string, string> | null;
   owner: string | null; due_at: string | null; outcome: string | null;
   created_at: string; is_synthetic: boolean; entities: Entity[]; evidence_refs: Evidence[];
+  files?: CaseFileMeta[];
 };
 type FieldResult = { field: string; status: string; reason: string; evidence_a: string | null; evidence_b: string | null };
 type CaseLink = {
@@ -54,6 +56,8 @@ export default function CaseDetailPage() {
   const id = params.id;
   const [item, setItem] = useState<Case | null>(null);
   const [links, setLinks] = useState<CaseLink[]>([]);
+  const [linksError, setLinksError] = useState<string | null>(null);
+  const [previewFileId, setPreviewFileId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,14 +67,29 @@ export default function CaseDetailPage() {
   const [outcome, setOutcome] = useState("");
   const [reason, setReason] = useState<Record<string, string>>({});
   const load = useCallback(async () => {
-    const [caseData, linkData] = await Promise.all([
-      api<{ case: Case }>(`/api/cases/${id}`), api<{ links: CaseLink[] }>(`/api/cases/${id}/links`)
+    const [caseRes, linkRes] = await Promise.allSettled([
+      api<{ case: Case }>(`/api/cases/${id}`),
+      api<{ links: CaseLink[] }>(`/api/cases/${id}/links`),
     ]);
+    if (caseRes.status === "rejected") {
+      throw caseRes.reason;
+    }
+    const caseData = caseRes.value;
     setItem(caseData.case);
-    setLinks(linkData.links);
     setOwner(caseData.case.owner || "");
     setDueAt(caseData.case.due_at ? caseData.case.due_at.slice(0, 10) : "");
     setOutcome(caseData.case.outcome || "");
+    if (linkRes.status === "fulfilled") {
+      setLinks(linkRes.value.links);
+      setLinksError(null);
+    } else {
+      setLinks([]);
+      setLinksError(
+        linkRes.reason instanceof Error
+          ? linkRes.reason.message
+          : "Không tải được danh sách ca liên kết.",
+      );
+    }
   }, [id]);
   useEffect(() => {
     let active = true;
@@ -103,7 +122,10 @@ export default function CaseDetailPage() {
   const profile: TacticProfile | null = parsedProfile?.success ? parsedProfile.data : null;
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:px-6 md:py-8">
-      <Link href="/analyst" className={`inline-flex min-h-11 items-center text-sm ${linkClass}`}>← Hàng đợi ca</Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/analyst" className={`inline-flex min-h-11 items-center text-sm ${linkClass}`}>← Hàng đợi ca</Link>
+        <Link href={`/analyst/audit?target_id=${id}`} className={`inline-flex min-h-11 items-center text-sm ${linkClass}`}>Xem nhật ký kiểm toán →</Link>
+      </div>
       {loading ? (
         <p role="status" className={`${cardClass} text-ink-600`}>Đang tải hồ sơ…</p>
       ) : error && !item ? (
@@ -131,6 +153,70 @@ export default function CaseDetailPage() {
           {notice && <p role="status" className="rounded-xl border-l-4 border-success bg-surface p-4 text-success">{notice}</p>}
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className="min-w-0 space-y-5">
+              <section className={cardClass}>
+                <h2 className={titleClass}>Báo cáo gốc & Ảnh đính kèm</h2>
+                <p className="mb-3 text-sm text-ink-600">Nội dung nguyên văn do người báo cáo cung cấp (tách biệt với phần diễn giải AI).</p>
+                <div className="rounded-xl border border-line bg-bg p-3 text-sm whitespace-pre-wrap break-words text-ink-900">
+                  {item.raw_text || "Không có nội dung văn bản."}
+                </div>
+                {item.files && item.files.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    <h3 className="text-sm font-semibold text-plum-900">Ảnh tải lên ({item.files.length})</h3>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {item.files.map((file) => {
+                        const expired = file.deleted_at !== null || !file.has_data || new Date(file.delete_after).getTime() <= Date.now();
+                        return (
+                          <div key={file.id} className="rounded-xl border border-line bg-bg p-2 text-xs">
+                            {expired ? (
+                              <div className="flex h-28 items-center justify-center rounded-lg bg-surface p-2 text-center text-ink-600">
+                                Đã hết hạn lưu trữ
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setPreviewFileId(file.id)}
+                                className={`block w-full overflow-hidden rounded-lg ${controlFocus}`}
+                              >
+                                <img
+                                  src={`/api/cases/${id}/files/${file.id}`}
+                                  alt={`Ảnh đính kèm ${file.id.slice(0, 8)}`}
+                                  className="h-28 w-full object-cover"
+                                />
+                              </button>
+                            )}
+                            <p className="mt-1 truncate text-ink-600">
+                              {(file.size_bytes / 1024).toFixed(1)} KB · {expired ? "Hết hạn" : `Lưu đến ${new Date(file.delete_after).toLocaleDateString("vi-VN")}`}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </section>
+              {previewFileId && (
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+                  onClick={() => setPreviewFileId(null)}
+                >
+                  <div className="relative max-h-[90vh] max-w-4xl overflow-auto rounded-2xl bg-surface p-3" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewFileId(null)}
+                      className={`mb-2 rounded-lg border border-line px-3 py-1 text-xs font-semibold ${controlFocus}`}
+                    >
+                      Đóng ảnh
+                    </button>
+                    <img
+                      src={`/api/cases/${id}/files/${previewFileId}`}
+                      alt="Ảnh đính kèm phóng to"
+                      className="max-h-[80vh] w-auto rounded-lg object-contain"
+                    />
+                  </div>
+                </div>
+              )}
               <section className={cardClass}>
                 <h2 className={titleClass}>Hồ sơ thủ đoạn</h2>
                 <p className="mb-4 text-sm text-ink-600">Thông tin do AI trích xuất; kiểm tra nguồn trước khi kết luận.</p>
@@ -180,7 +266,9 @@ export default function CaseDetailPage() {
               <section className={cardClass}>
                 <h2 className={titleClass}>Ca có thể liên quan</h2>
                 <p className="mb-4 text-sm text-ink-600">Điểm tương đồng được tính theo quy tắc. Định danh trùng được hiển thị riêng.</p>
-                {links.length === 0 ? (
+                {linksError ? (
+                  <p role="alert" className="rounded-xl border-l-4 border-danger bg-danger-bg p-3 text-sm text-danger">{linksError}</p>
+                ) : links.length === 0 ? (
                   <p className="text-sm text-ink-600">Chưa có ứng viên liên kết hoặc các liên kết trước đó đã được gỡ.</p>
                 ) : (
                   <div className="space-y-4">
