@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { displayLabel, caseReference } from "@/lib/analyst/labels";
 import { mapApiErrorToMessage } from "@/lib/client/api";
-import { colorTransition, controlFocus, secondaryButton } from "@/components/ui/button-styles";
+import { colorTransition, controlFocus } from "@/components/ui/button-styles";
 
 type QueueCase = {
   id: string; is_synthetic: boolean; status: string; summary: string | null;
@@ -22,11 +23,11 @@ const queueColumns = [
     render: (item: QueueCase) => (
       <>
         <Link href={`/analyst/cases/${item.id}`} className={`rounded-sm font-mono font-semibold text-primary underline underline-offset-2 hover:text-primary-700 ${controlFocus}`}>
-          #{item.id.slice(0, 8)}
+          {caseReference(item.id)}
         </Link>
         <p className="mt-1 line-clamp-2 break-words">{item.summary || "Chưa có tóm tắt"}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-600">
-          <span>{item.scenario_family?.replaceAll("_", " ") || "Chưa phân loại"}</span>
+          <span>{displayLabel(item.scenario_family, "Chưa phân loại")}</span>
           <span className="rounded-full bg-primary-100 px-2 py-1 font-semibold text-plum-900">
             {item.is_synthetic ? "Mô phỏng" : "Chưa xác định"}
           </span>
@@ -52,7 +53,7 @@ const queueColumns = [
     label: "Trạng thái",
     render: (item: QueueCase) => (
       <span className="inline-flex min-h-6 items-center whitespace-nowrap rounded-full bg-bg px-2 text-xs font-semibold text-ink-600">
-        {statusLabels[item.status] || item.status}
+        {displayLabel(item.status)}
       </span>
     ),
   },
@@ -102,7 +103,7 @@ export default function AnalystQueuePage() {
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:px-6 md:py-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-primary">Analyst workspace</p>
+          <p className="text-sm font-semibold text-primary">Không gian xử lý</p>
           <h1 className="mt-1 text-3xl font-bold text-plum-900">Hàng đợi ca</h1>
           <p className="mt-2 text-sm text-ink-600">Ưu tiên điều tra và theo dõi các báo cáo mô phỏng.</p>
         </div>
@@ -119,7 +120,7 @@ export default function AnalystQueuePage() {
           Họ kịch bản
           <select value={family} onChange={(event) => setFamily(event.target.value)} className={filterClass}>
             <option value="all">Tất cả</option>
-            {families.map((value) => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}
+            {families.map((value) => <option key={value} value={value}>{displayLabel(value)}</option>)}
           </select>
         </label>
         <label className="min-w-0 text-xs font-semibold text-ink-600">
@@ -178,7 +179,7 @@ export default function AnalystQueuePage() {
       )}
       {!loading && !error && (
         <div className="space-y-1 text-xs text-ink-600">
-          <p>Hiển thị {visible.length} / {cases.length} ca trong 50 ca gần nhất theo API.</p>
+          <p>Hiển thị {visible.length} / {cases.length} ca trong 50 ca gần nhất.</p>
           <p>Mức ưu tiên là thứ tự xử lý theo quy tắc, không phải xác suất lừa đảo.</p>
         </div>
       )}

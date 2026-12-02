@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth/session";
+import { verifySessionToken, SESSION_COOKIE_NAME } from "@/lib/auth/token";
 import { decideAccess } from "@/lib/auth/access";
 
 /**
  * @file middleware.ts
- * @description Bảo vệ các route /analyst/* (trừ /analyst/login) và /me/*.
+ * @description Bảo vệ trang theo vai trò. Các API tự xác thực ở server.
  */
 
 export async function middleware(req: NextRequest) {
@@ -21,5 +21,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/analyst/:path*", "/me/:path*"],
+  matcher: ["/analyst/:path*", "/admin/:path*", "/me/:path*", "/practice/:path*"],
 };

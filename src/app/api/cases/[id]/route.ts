@@ -64,12 +64,6 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const caseRow = await getCaseById(id);
-
-  if (!caseRow) {
-    return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
-  }
-
   // 1. Kiểm tra session analyst
   const session = await getSession();
   const isAnalyst = session.role === "analyst";
@@ -78,6 +72,7 @@ export async function GET(
   let isAuthorizedReporter = false;
   if (!isAnalyst) {
     const tokenHeader = req.headers.get("x-case-token");
+    if (!tokenHeader) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
     const storedHash = await getCaseAccessToken(id);
     isAuthorizedReporter = verifyReporterToken(tokenHeader, storedHash);
   }
@@ -94,6 +89,8 @@ export async function GET(
   }
 
   // 4. Phản hồi cho Analyst: trả đầy đủ chi tiết ca
+  const caseRow = await getCaseById(id);
+  if (!caseRow) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
   const entitiesList = await getEntitiesByCaseId(id);
   const evidenceList = await getEvidenceByCaseId(id);
   const linkedCount = await getLinkedCount(id);
@@ -146,12 +143,6 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const caseRow = await getCaseById(id);
-
-  if (!caseRow) {
-    return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
-  }
-
   let bodyUnknown: unknown;
   try {
     bodyUnknown = await req.json();
@@ -166,22 +157,29 @@ export async function PATCH(
   }
 
   const body = parseResult.data;
+  const session = await getSession();
+  if (body.action === "analyst_update" && session.role !== "analyst") {
+    return createErrorResponse("unauthorized", "Bạn không có quyền truy cập nội dung này.");
+  }
+  if (body.action === "reporter_confirm") {
+    const tokenHeader = req.headers.get("x-case-token");
+    if (!tokenHeader) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
+    const storedHash = await getCaseAccessToken(id);
+    if (!verifyReporterToken(tokenHeader, storedHash)) {
+      return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
+    }
+  }
+  const caseRow = await getCaseById(id);
+  if (!caseRow) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
 
   // ==========================================
   // NHÁNH 1: REPORTER CONFIRM
   // ==========================================
   if (body.action === "reporter_confirm") {
-    // Xác thực bằng x-case-token
-    const tokenHeader = req.headers.get("x-case-token");
-    const storedHash = await getCaseAccessToken(id);
-    if (!verifyReporterToken(tokenHeader, storedHash)) {
-      return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
-    }
-
     if (caseRow.status !== "needs_confirmation" && caseRow.status !== "degraded") {
       return createErrorResponse(
         "invalid_input",
-        `Không thể xác nhận ca ở trạng thái '${caseRow.status}'. Chỉ chấp nhận ca đang ở trạng thái 'needs_confirmation' hoặc 'degraded'.`
+        "Chỉ có thể xác nhận ca đang chờ bổ sung hoặc cần xác nhận thông tin."
       );
     }
 
@@ -194,7 +192,7 @@ export async function PATCH(
     for (const ent of body.entities) {
       const current = existingEntitiesMap.get(ent.id);
       if (!current) {
-        return createErrorResponse("invalid_input", `Không tìm thấy định danh có mã ${ent.id}`);
+        return createErrorResponse("invalid_input", "Không tìm thấy định danh cần cập nhật.");
       }
 
       const normResult = normalizeEntityValue(current.type, ent.value);
@@ -227,7 +225,7 @@ export async function PATCH(
       if (!canAddManualEntities) {
         return createErrorResponse(
           "invalid_input",
-          "Chỉ được thêm định danh thủ công khi ca ở trạng thái degraded hoặc chưa có định danh nào"
+          "Chỉ được thêm định danh thủ công khi ca cần bổ sung hoặc chưa có định danh nào"
         );
       }
 
@@ -276,7 +274,7 @@ export async function PATCH(
     if (!hasEntityOrAmount) {
       return createErrorResponse(
         "invalid_input",
-        "Ca cần ít nhất một định danh hợp lệ hoặc số tiền thiệt hại để chuyển sang trạng thái sẵn sàng (ready)"
+        "Ca cần ít nhất một định danh hợp lệ hoặc số tiền thiệt hại để chuyển sang trạng thái sẵn sàng"
       );
     }
 
@@ -337,11 +335,6 @@ export async function PATCH(
   // ==========================================
   // NHÁNH 2: ANALYST UPDATE
   // ==========================================
-  const session = await getSession();
-  if (session.role !== "analyst") {
-    return createErrorResponse("unauthorized", "Yêu cầu quyền truy cập của Analyst");
-  }
-
   // Kiểm tra chuyển trạng thái: ready -> in_progress -> closed (không nhảy cóc)
   if (body.status !== undefined && body.status !== caseRow.status) {
     const currentStatus = caseRow.status;
@@ -360,7 +353,7 @@ export async function PATCH(
     if (!allowed.includes(targetStatus as CaseStatus)) {
       return createErrorResponse(
         "invalid_input",
-        `Không thể chuyển trạng thái từ '${currentStatus}' sang '${targetStatus}'. Thứ tự hợp lệ: ready -> in_progress -> closed.`
+        "Ca cần được tiếp nhận và xử lý trước khi đóng. Vui lòng kiểm tra trạng thái hiện tại."
       );
     }
 
@@ -368,7 +361,7 @@ export async function PATCH(
     if (targetStatus === "closed" && !body.outcome && !caseRow.outcome) {
       return createErrorResponse(
         "invalid_input",
-        "Bắt buộc chọn kết luận xử lý (outcome: confirmed_scam, not_scam, hoặc unknown) khi đóng ca"
+        "Vui lòng chọn kết luận xử lý trước khi đóng ca."
       );
     }
   }

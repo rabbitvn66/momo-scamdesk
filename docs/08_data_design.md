@@ -25,12 +25,12 @@ cases ─┬─ case_files
        └─ owner_action_packages
 audit_events · ai_cache · rate_limits
 sim_campaigns ─ sim_variants     eval_pairs ─ eval_runs
-practice_sessions (P1)
+drill_assignments (diễn tập nội bộ do admin kích hoạt)
 ```
 
 ## 3. Schema mục tiêu (rút gọn)
 
-Schema dưới đây là **thiết kế dữ liệu mục tiêu**, không khẳng định mọi bảng đã được hiện thực. Đối chiếu repo ngày 26/11/2026: `src/lib/db/schema.ts` hiện có `cases`, `case_files`, `entities`, `evidence_refs`, `case_links`, `owner_action_packages`, `audit_events`, `ai_cache`, `rate_limits`, `sim_campaigns`, `sim_variants`, `eval_pairs`; **chưa khai báo `eval_runs` và `practice_sessions`**. `scripts/eval-run.ts` hiện cũng chưa có logic ghi kết quả vào DB.
+Đối chiếu code ngày 02/12/2026: schema có 16 bảng (12 bảng lõi, `security_alerts`, `security_reports`, `advisories`, `drill_assignments`). `eval_runs` dưới đây vẫn chỉ là thiết kế; đánh giá xuất file, không lưu bảng này. `practice_sessions` không được triển khai; trạng thái diễn tập lưu trong `drill_assignments` theo ngoại lệ được owner duyệt.
 
 Không sửa schema Drizzle hoặc hợp đồng DB chỉ bằng cách sửa tài liệu. Nếu cần persistence cho W14 hoặc lưu `eval_runs`, phải tạo thay đổi code/schema/migration riêng, rà soát quyền sở hữu file và cập nhật contract nếu ảnh hưởng hợp đồng.
 
@@ -149,8 +149,16 @@ eval_runs(
   baseline JSONB, errors JSONB
 )
 
--- P1
-practice_sessions(id UUID PK, campaign_id TEXT, turns JSONB, summary JSONB NULL, created_at TIMESTAMPTZ)
+-- Diễn tập được admin giao (ngoại lệ chốt nộp)
+drill_assignments(
+  id UUID PK DEFAULT gen_random_uuid(),
+  scenario_version TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending', -- pending | in_progress | completed | cancelled
+  created_by TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  started_at TIMESTAMPTZ NULL, completed_at TIMESTAMPTZ NULL,
+  result JSONB NULL,
+  is_synthetic BOOLEAN NOT NULL DEFAULT TRUE CHECK (is_synthetic = true)
+)
 ```
 
 ## 4. Quy tắc xử lý dữ liệu
@@ -190,9 +198,9 @@ practice_sessions(id UUID PK, campaign_id TEXT, turns JSONB, summary JSONB NULL,
 | Cache và giới hạn | `ai_cache`, `rate_limits` | Có khai báo |
 | Simulator | `sim_campaigns`, `sim_variants` | Có khai báo |
 | Evaluation | `eval_pairs`, `eval_runs` | Chỉ `eval_pairs` có khai báo; `eval_runs` chưa có |
-| Staff Security Training / Practice-lite | `practice_sessions` | Chưa có khai báo; W14 hiện cần quyết định rõ lưu phiên hay chỉ giữ trạng thái phía client |
+| Staff Security Training | `drill_assignments` | Đã có schema/migration và query nguyên tử cho tạo, bắt đầu, trả lời, kết thúc, hủy |
 
-**Phạm vi W14:** acceptance hiện yêu cầu một buổi luyện tập giới hạn lượt và tổng kết dựa trên danh sách dấu hiệu có sẵn. Không tự động mở rộng thành hệ thống LMS, quản lý tiến độ dài hạn hoặc bảng điểm phức tạp. Với scope hiện tại, có thể giữ trạng thái phiên trong client trong một buổi; không bắt buộc thêm `practice_sessions`. Nếu cần lưu lịch sử phiên hoặc tiếp tục buổi tập giữa các lần truy cập, phải bổ sung schema/API riêng sau khi thống nhất trường dữ liệu tối thiểu.
+**Phạm vi W14:** lưu tối thiểu trong `drill_assignments`, không thêm `practice_sessions` hoặc LMS. Pending có `result = null`; in_progress lưu `{ analyst_id, choices }`; completed bổ sung `score`, `results` (đạt/chưa đạt và giải thích mỗi tiêu chí), `feedback`, `feedback_source`, phiên bản kịch bản/rubric/prompt. JWT gắn assignment và analyst; DB compare-and-swap trên trạng thái và choices chống replay. Chỉ admin tạo/hủy pending và đọc danh sách kết quả, analyst chỉ truy cập đợt đã giao. Không có endpoint công khai tự tạo phiên.
 
 **Phạm vi W13:** theo `docs/10_mvp_scope.md`, kết quả đánh giá được xuất ra `reports/eval-results.json`. Bảng `eval_runs` chỉ cần triển khai nếu nhóm quyết định lưu lịch sử đánh giá trong DB; hiện không được mô tả như đã hoạt động.
 
@@ -201,9 +209,9 @@ practice_sessions(id UUID PK, campaign_id TEXT, turns JSONB, summary JSONB NULL,
 
 - Database là **Supabase PostgreSQL**, truy cập qua `postgres` (postgres-js) + Drizzle. Contract quy định không dùng Supabase Auth, Storage hoặc Realtime trong MVP.
 - Ảnh đã nén lưu trực tiếp trong cột `bytea` của `case_files`; không có bucket/Object Storage trong kiến trúc hiện tại. Vì vậy phải giữ giới hạn dung lượng chặt và chính sách `delete_after`.
-- `src/lib/db/schema.ts` hiện khai báo 12 bảng: `cases`, `case_files`, `entities`, `evidence_refs`, `case_links`, `owner_action_packages`, `audit_events`, `ai_cache`, `rate_limits`, `sim_campaigns`, `sim_variants`, `eval_pairs`. Chưa có `eval_runs` và `practice_sessions`.
-- `scripts/eval-run.ts` hiện chưa thực hiện đánh giá và ghi kết quả DB; W13 theo scope xuất file `reports/eval-results.json`. Không mô tả `eval_runs` là tính năng đang hoạt động.
-- `POST /api/cases` hiện chưa insert vào `cases`; do đó các bảng/schema đã khai báo không đồng nghĩa luồng nghiệp vụ đã persistence. Việc bổ sung bảng không thay thế việc hoàn thiện query và API.
+- `src/lib/db/schema.ts` khai báo 16 bảng; 4 bảng bổ sung được ghi dưới đây. Không có `eval_runs` và `practice_sessions`.
+- `scripts/eval-run.ts` xuất báo cáo đánh giá ra file; không ghi `eval_runs`. Không xem sự tồn tại của schema là bằng chứng đã migrate database triển khai.
+- `POST /api/cases` lưu ca và khởi chạy pipeline; GET/PATCH kiểm tra analyst hoặc token của đúng người báo cáo trước truy vấn. Các API nội bộ kiểm tra vai trò riêng, không dựa vào middleware trang.
 
 > **Cập nhật 01/12/2026 (D21):** Quy tắc `lookup_eligible` đã được hiện thực qua `evaluateIndicatorEligibility` (`src/lib/indicators/eligibility.ts`) và `POST /api/cases/[id]/indicators` (yêu cầu `outcome = 'confirmed_scam'`, `confirmed_by IS NOT NULL`, `needs_confirmation = false`, và >= 2 ca phân biệt không phải `sim`; tự động thu hồi khi đổi `outcome` khỏi `confirmed_scam`).
 
@@ -218,3 +226,13 @@ Lưu báo cáo sự cố bảo mật công khai tối giản (`category`, `area`
 ### Bảng 15: `advisories` (Ngoại lệ D10 lần ba theo D28)
 
 Lưu gợi ý, bản nháp và cảnh báo đã xuất bản (`status: suggested|draft|published|rejected|archived`, `audience: public|staff`, `category: fraud|cyber`, `origin: system_cases|system_security|news|manual`), bật RLS, CHECK constraints và index `(status, audience, published_at)`.
+
+### Bảng 16: `drill_assignments` (ngoại lệ owner duyệt 02/12/2026)
+
+Migration `drizzle/0003_drill_assignments.sql`: CHECK trạng thái và synthetic, bật RLS, index `(status, created_at)`. API dùng kết nối server DB; không cấp policy truy cập trực tiếp từ client. Admin hủy chỉ khi pending; bắt đầu và lưu lựa chọn cùng audit trong transaction. `drill_*` bị lọc khỏi audit analyst, gồm cả metadata training cũ. Không lưu ghi chú tự do của học viên, mật khẩu hay thông tin cá nhân trong kết quả.
+
+Kịch bản `staff_helpdesk.v1` có ngoại lệ tên gửi/mã yêu cầu tự nhiên trước reveal theo `06` §6.3 và `AGENTS` §3.3; dữ liệu DB vẫn synthetic. Kết quả chỉ dùng đào tạo, không kỷ luật/xếp hạng.
+
+### Nạp lại nội dung seed khi chốt
+
+`npm run db:seed -- --refresh-content` cập nhật nội dung của đúng ca seed synthetic và evidence tương ứng, giữ định danh, trạng thái/đánh giá/quyết định xử lý đã có. Không dùng `--reset` để cập nhật nội dung trên DB đã có quyết định. Kiểm tra lại liên kết đã lưu nếu chúng dựa vào evidence cũ; không tự sửa quyết định của analyst.

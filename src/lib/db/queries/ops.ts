@@ -31,8 +31,8 @@ async function safeMetric<T>(fn: () => Promise<T>): Promise<MetricResult<T>> {
   try {
     const value = await fn();
     return { ok: true, value };
-  } catch (error) {
-    console.error("[Ops Metric Error]:", error);
+  } catch {
+    console.error("[Ops Metric Error]");
     return { ok: false, value: null };
   }
 }

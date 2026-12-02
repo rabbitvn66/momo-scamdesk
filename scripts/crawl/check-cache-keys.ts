@@ -1,6 +1,5 @@
 import { readFileSync } from "fs";
 import { computeCacheKey } from "../../src/lib/ai/cache";
-import { EXTRACT_PROMPT_V2 } from "../../src/lib/ai/prompts/extract.v2";
 
 const items = JSON.parse(readFileSync("data/sources/summaries.json", "utf-8"));
 const keys: string[] = [];

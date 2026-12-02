@@ -31,8 +31,12 @@ export async function GET() {
     return analystGuard;
   }
 
-  const casesList = await getCasesList();
-  return NextResponse.json({ cases: casesList });
+  try {
+    const casesList = await getCasesList();
+    return NextResponse.json({ cases: casesList });
+  } catch {
+    return createErrorResponse("db_unavailable", "Chưa tải được hàng đợi ca. Vui lòng thử lại sau.");
+  }
 }
 
 export async function POST(req: NextRequest) {

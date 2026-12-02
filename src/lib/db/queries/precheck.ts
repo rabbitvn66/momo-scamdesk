@@ -51,8 +51,8 @@ export async function lookupConfirmedRecipient(
     }
 
     return { available: true, matched: false };
-  } catch (error) {
-    console.error("[Precheck Intel Query Error]:", error);
+  } catch {
+    console.error("[Precheck Intel Query Error]");
     return { available: false, matched: false };
   }
 }
@@ -97,8 +97,8 @@ export async function lookupConfirmedDomain(
     }
 
     return { available: true, matched: false };
-  } catch (error) {
-    console.error("[Precheck Domain Intel Query Error]:", error);
+  } catch {
+    console.error("[Precheck Domain Intel Query Error]");
     return { available: false, matched: false };
   }
 }

@@ -26,7 +26,7 @@ describe("audit server page", () => {
   it("checks the session before reading any audit rows", async () => {
     vi.mocked(getSession).mockResolvedValue({ role: "anonymous" });
     await expect(AuditPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
-      "redirect:/analyst/login"
+      "redirect:/login"
     );
     expect(getAuditEventsPage).not.toHaveBeenCalled();
   });
@@ -57,7 +57,7 @@ describe("audit server page", () => {
     });
     expect(html).toContain("Trang trước");
     expect(html).toContain("Trang tiếp");
-    expect(html).toContain("extract_case");
+    expect(html).toContain("Trích xuất hồ sơ");
     expect(html).not.toContain("PRIVATE INPUT");
     expect(html).not.toContain("DEMO-CASE-01");
   });

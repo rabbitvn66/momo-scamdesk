@@ -6,7 +6,7 @@ import {
   TACTIC_PROFILE_SCHEMA_VERSION,
   SlugSchema,
 } from "../lib/ai/schemas/tactic-profile";
-import { toSlug, SLUG_REGEX } from "../lib/ai/schemas/vocab";
+import { toSlug } from "../lib/ai/schemas/vocab";
 import { CaseExtractionResultSchema } from "../lib/ai/schemas/extraction";
 
 const validBase = {

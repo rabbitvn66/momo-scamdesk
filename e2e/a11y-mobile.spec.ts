@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const routes = ["/", "/report", "/report/DEMO-mobile", "/alerts", "/precheck", "/lookup", "/practice", "/security-report", "/analyst/login"];
+const routes = ["/", "/report", "/report/DEMO-mobile", "/alerts", "/precheck", "/lookup", "/practice", "/security-report", "/login", "/analyst/login"];
 
 for (const width of [360, 390]) {
   test(`@mock public pages at ${width}px: headings, labels, targets and overflow`, async ({ page }, testInfo) => {
@@ -16,7 +16,7 @@ for (const width of [360, 390]) {
       for (const button of await page.getByRole("main").getByRole("button").all()) {
         if (await button.isVisible()) expect((await button.boundingBox())!.height, path).toBeGreaterThanOrEqual(44);
       }
-      if (["/lookup", "/precheck", "/report"].includes(path)) {
+      if (["/", "/lookup", "/precheck", "/report"].includes(path)) {
         await page.screenshot({ path: testInfo.outputPath(`${path.slice(1)}-${width}.png`), fullPage: true });
       }
     }
@@ -69,7 +69,9 @@ test("@mock reporter degraded review supports labeled manual input on mobile", a
 });
 
 test("health và trang hệ thống backend thật (opt-in)", async ({ page }, testInfo) => {
-  test.skip(process.env.E2E_WITH_DB !== "1", "Bật E2E_WITH_DB=1 để kiểm tra vận hành thật.");
+  test.skip((!process.env.BASE_URL && process.env.E2E_WITH_DB !== "1") ||
+    !process.env.ANALYST_DEMO_EMAIL || !process.env.ANALYST_DEMO_PASSWORD,
+    "Cần tài khoản analyst và BASE_URL Preview hoặc E2E_WITH_DB=1 để kiểm tra vận hành thật.");
   test.setTimeout(90000);
   const health = await page.request.get("/api/health");
   expect(health.status()).toBe(200);

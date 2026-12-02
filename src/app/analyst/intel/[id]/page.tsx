@@ -1,3 +1,6 @@
+import { getSession } from "@/lib/auth/session";
+import { roleHome } from "@/lib/auth/access";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdvisoryById } from "@/lib/db/queries/advisories";
@@ -11,6 +14,8 @@ export default async function AnalystIntelDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const session = await getSession();
+  if (session.role !== "analyst") redirect(roleHome(session.role));
   const { id } = await params;
   const res = await getAdvisoryById(id);
   if (!res.ok || !res.item) {

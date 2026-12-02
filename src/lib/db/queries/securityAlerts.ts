@@ -59,8 +59,8 @@ export async function upsertSecurityAlert(
       });
 
     return { ok: true };
-  } catch (error) {
-    console.error("[SecurityAlerts Upsert Error]:", error);
+  } catch {
+    console.error("[SecurityAlerts Upsert Error]");
     return { ok: false };
   }
 }
@@ -75,8 +75,8 @@ export async function countOpenSecurityAlerts(): Promise<{
       .from(securityAlerts)
       .where(eq(securityAlerts.status, "open"));
     return { ok: true, count: Number(rows[0]?.value ?? 0) };
-  } catch (error) {
-    console.error("[SecurityAlerts Count Error]:", error);
+  } catch {
+    console.error("[SecurityAlerts Count Error]");
     return { ok: false, count: 0 };
   }
 }
@@ -104,8 +104,8 @@ export async function listSecurityAlerts(filters?: {
 
     const openRes = await countOpenSecurityAlerts();
     return { ok: true, items, openCount: openRes.count };
-  } catch (error) {
-    console.error("[SecurityAlerts List Error]:", error);
+  } catch {
+    console.error("[SecurityAlerts List Error]");
     return { ok: false, items: [], openCount: 0 };
   }
 }
@@ -120,8 +120,8 @@ export async function getSecurityAlertById(
       .where(eq(securityAlerts.id, id))
       .limit(1);
     return { ok: true, item: rows[0] ?? null };
-  } catch (error) {
-    console.error("[SecurityAlerts GetById Error]:", error);
+  } catch {
+    console.error("[SecurityAlerts GetById Error]");
     return { ok: false, item: null };
   }
 }
@@ -148,8 +148,8 @@ export async function updateSecurityAlertStatus(
       .where(eq(securityAlerts.id, id))
       .returning();
     return { ok: true, item: rows[0] ?? null };
-  } catch (error) {
-    console.error("[SecurityAlerts UpdateStatus Error]:", error);
+  } catch {
+    console.error("[SecurityAlerts UpdateStatus Error]");
     return { ok: false, item: null };
   }
 }
@@ -167,8 +167,8 @@ export async function saveSecurityAlertAiNote(
       })
       .where(eq(securityAlerts.id, id));
     return { ok: true };
-  } catch (error) {
-    console.error("[SecurityAlerts SaveAiNote Error]:", error);
+  } catch {
+    console.error("[SecurityAlerts SaveAiNote Error]");
     return { ok: false };
   }
 }

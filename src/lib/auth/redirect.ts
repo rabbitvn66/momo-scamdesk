@@ -1,3 +1,5 @@
+import { roleHome, type AccessRole } from "./access";
+
 const DEFAULT_ANALYST_PATH = "/analyst";
 const MAX_REDIRECT_LENGTH = 200;
 
@@ -68,4 +70,12 @@ export function sanitizeRedirectPath(
   }
 
   return defaultPath;
+}
+
+/** Chỉ giữ đường dẫn quay lại nằm trong không gian của vai trò đã xác thực. */
+export function redirectForRole(role: Exclude<AccessRole, "anonymous">, from?: string | null): string {
+  const home = roleHome(role);
+  const prefixes = role === "analyst" ? ["/analyst", "/practice"] : [home];
+  const redirect = sanitizeRedirectPath(from, { allowedPrefixes: prefixes, defaultPath: home });
+  return redirect.split("?")[0].replace(/\/$/, "") === "/analyst/login" ? home : redirect;
 }

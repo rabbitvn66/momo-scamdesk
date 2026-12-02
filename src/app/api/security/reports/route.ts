@@ -139,8 +139,8 @@ export async function POST(req: NextRequest) {
         ip: ip12,
       },
     });
-  } catch (err) {
-    console.error("[SecurityReport Audit Error]:", err);
+  } catch {
+    console.error("[SecurityReport Audit Error]");
   }
 
   return NextResponse.json(

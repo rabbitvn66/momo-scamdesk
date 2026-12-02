@@ -1,5 +1,6 @@
 "use client";
 
+import { caseReference } from "@/lib/analyst/labels";
 import { useResultFocus } from "@/lib/client/use-result-focus";
 
 import React, { useState, useEffect, useCallback, use } from "react";
@@ -296,7 +297,7 @@ export default function ReportDetailPage({
             Cảm ơn bạn đã đối soát và xác nhận dữ kiện. Hồ sơ đã được chuyển sang trạng thái sẵn sàng để phân tích mạng lưới thủ đoạn.
           </p>
           <div className="mb-6 inline-block rounded-xl border border-line bg-bg p-3 font-mono text-sm text-ink-600">
-            Mã hồ sơ ca: <strong className="font-bold text-ink-900">{id.slice(0, 8)}</strong>
+            Mã hồ sơ ca: <strong className="font-bold text-ink-900">{caseReference(id)}</strong>
           </div>
           <div className="mb-6 rounded-xl border-l-4 border-warning bg-warning-bg p-4 text-left text-sm text-ink-900">
             <strong>Lưu ý:</strong> ScamDesk là môi trường mô phỏng nghiên cứu & luyện tập phòng chống gian lận. Hệ thống không cam kết thu hồi tiền và không thay thế cơ quan chức năng.
@@ -342,7 +343,7 @@ export default function ReportDetailPage({
             <h1 className="text-2xl font-bold leading-8 text-plum-900 md:text-[28px] md:leading-9">
               Kiểm tra & Xác nhận hồ sơ
             </h1>
-            <span className="font-mono text-sm text-ink-600">#{id.slice(0, 8)}</span>
+            <span className="font-mono text-sm text-ink-600">{caseReference(id)}</span>
           </div>
           <p className="text-sm text-ink-600">
             Hãy đối chiếu lại các dữ kiện AI đã trích xuất từ nội dung bạn cung cấp.

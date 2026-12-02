@@ -64,42 +64,7 @@ export function PrecheckClient() {
   useEffect(() => {
     if (countdown <= 0) return;
     const timer = setTimeout(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
-    async function handleRefer() {
-    const amount = Number(amountStr.replace(/[^\d]/g, ""));
-    const typical = typicalAmountStr.trim()
-      ? Number(typicalAmountStr.replace(/[^\d]/g, ""))
-      : null;
-
-    setReferLoading(true);
-    try {
-      const res = await fetchClient("/api/precheck/refer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          recipient: recipient.trim(),
-          recipient_bank: recipientBank.trim() || undefined,
-          amount_vnd: amount,
-          memo,
-          link: link.trim() || undefined,
-          context: {
-            first_time_recipient: firstTime,
-            typical_amount_vnd: typical,
-            guided_by_third_party: guidedByThirdParty,
-          },
-        }),
-      });
-      const data = await readClientJson(res, z.object({ message: z.string() }));
-      setSimActionNote(
-        data?.message ?? "Đã gửi chuyên viên xem xét (mô phỏng). Hệ thống không tự chặn hay hoàn tiền."
-      );
-    } catch (error) {
-      setSimActionNote(error instanceof Error ? error.message : "Lỗi kết nối khi gửi chuyên viên xem xét.");
-    } finally {
-      setReferLoading(false);
-    }
-  }
-
-  return () => clearTimeout(timer);
+    return () => clearTimeout(timer);
   }, [countdown]);
 
   function applySample(input: PrecheckInput) {

@@ -36,8 +36,8 @@ export async function getPublicAlertsAggregate(): Promise<AlertsQueryResult> {
       ok: true,
       data: aggregateAlerts(sanitized),
     };
-  } catch (error) {
-    console.error("[Alerts Query Error]:", error);
+  } catch {
+    console.error("[Alerts Query Error]");
     return {
       ok: false,
       data: null,

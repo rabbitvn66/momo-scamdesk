@@ -2,7 +2,7 @@
 
 HỒI QUY SO VỚI ĐẶC TẢ, KHÔNG PHẢI ĐỘ CHÍNH XÁC THỰC TẾ
 
-Commit: `73b0b6beecf49319b10ec5ba8dd859d95fb40ffe`; chạy UTC: 2026-12-01T10:13:54.288Z.
+Commit: `5614c9b5a0ac61fedd31808d12d50d80edd85d86`; chạy UTC: 2026-12-02T06:17:47.370Z.
 Config: Precheck precheck_config_v2; URL precheck_config_v2; bảo mật security_rules_v1.
 
 - precheck: 60/60 khớp; 0 không khớp

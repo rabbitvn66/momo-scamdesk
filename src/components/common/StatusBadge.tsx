@@ -1,4 +1,5 @@
 import React from "react";
+import { displayLabel } from "@/lib/analyst/labels";
 
 /**
  * @file StatusBadge.tsx
@@ -12,10 +13,10 @@ export function StatusBadge({ status }: { status: string }) {
     ready: { label: "Sẵn sàng", color: "bg-bg text-success" },
     in_progress: { label: "Đang xử lý", color: "bg-primary-100 text-plum-900" },
     closed: { label: "Đã đóng", color: "bg-bg text-ink-600" },
-    degraded: { label: "Suy giảm AI", color: "bg-danger-bg text-danger" },
+    degraded: { label: "Cần nhập tay", color: "bg-danger-bg text-danger" },
   };
 
-  const item = map[status] || { label: status, color: "bg-bg text-ink-600" };
+  const item = map[status] || { label: displayLabel(status), color: "bg-bg text-ink-600" };
 
   return (
     <span className={`inline-flex min-h-6 items-center rounded-full px-2 text-xs font-semibold ${item.color}`}>

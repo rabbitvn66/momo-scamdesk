@@ -36,8 +36,8 @@ export async function createSecurityReport(input: {
       .returning({ id: securityReports.id });
 
     return { ok: true, id: rows[0]?.id ?? null };
-  } catch (error) {
-    console.error("[SecurityReports Create Error]:", error);
+  } catch {
+    console.error("[SecurityReports Create Error]");
     return { ok: false, id: null };
   }
 }
@@ -52,8 +52,8 @@ export async function countNewSecurityReports(): Promise<{
       .from(securityReports)
       .where(eq(securityReports.status, "new"));
     return { ok: true, count: Number(rows[0]?.value ?? 0) };
-  } catch (error) {
-    console.error("[SecurityReports CountNew Error]:", error);
+  } catch {
+    console.error("[SecurityReports CountNew Error]");
     return { ok: false, count: 0 };
   }
 }
@@ -72,8 +72,8 @@ export async function countNewSecurityReportsBySubject(
         )
       );
     return { ok: true, count: Number(rows[0]?.value ?? 0) };
-  } catch (error) {
-    console.error("[SecurityReports CountBySubject Error]:", error);
+  } catch {
+    console.error("[SecurityReports CountBySubject Error]");
     return { ok: false, count: 0 };
   }
 }
@@ -103,8 +103,8 @@ export async function listSecurityReports(filters?: {
 
     const newRes = await countNewSecurityReports();
     return { ok: true, items, newCount: newRes.count };
-  } catch (error) {
-    console.error("[SecurityReports List Error]:", error);
+  } catch {
+    console.error("[SecurityReports List Error]");
     return { ok: false, items: [], newCount: 0 };
   }
 }
@@ -119,8 +119,8 @@ export async function getSecurityReportById(
       .where(eq(securityReports.id, id))
       .limit(1);
     return { ok: true, item: rows[0] ?? null };
-  } catch (error) {
-    console.error("[SecurityReports GetById Error]:", error);
+  } catch {
+    console.error("[SecurityReports GetById Error]");
     return { ok: false, item: null };
   }
 }
@@ -147,8 +147,8 @@ export async function updateSecurityReportStatus(
       .where(eq(securityReports.id, id))
       .returning();
     return { ok: true, item: rows[0] ?? null };
-  } catch (error) {
-    console.error("[SecurityReports UpdateStatus Error]:", error);
+  } catch {
+    console.error("[SecurityReports UpdateStatus Error]");
     return { ok: false, item: null };
   }
 }

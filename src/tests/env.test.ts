@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getEnv, validateEnv } from "../lib/config/env";
+import { getEnv, validateEnv, getAuthEnv } from "../lib/config/env";
 
 describe("Environment Variables Validation (env.ts)", () => {
   const validEnvConfig = {
@@ -67,5 +67,18 @@ describe("Environment Variables Validation (env.ts)", () => {
     const envModule = await import("../lib/config/env");
     expect(typeof envModule.getEnv).toBe("function");
     expect(typeof envModule.validateEnv).toBe("function");
+  });
+});
+
+
+describe("Three-role auth configuration", () => {
+  const common = { SESSION_SECRET: "this-is-a-test-secret-at-least-32-characters" };
+  it("validates the new admin pair independently of database and AI configuration", () => {
+    expect(getAuthEnv({ ...common, ADMIN_DEMO_EMAIL: "admin@demo.example", ADMIN_DEMO_PASSWORD: "admin-password!" }).ADMIN_DEMO_EMAIL).toBe("admin@demo.example");
+  });
+  it("fails closed on incomplete pairs, weak admin passwords or ambiguous roles", () => {
+    expect(() => getAuthEnv({ ...common, ADMIN_DEMO_EMAIL: "admin@demo.example" })).toThrow();
+    expect(() => getAuthEnv({ ...common, ADMIN_DEMO_EMAIL: "admin@demo.example", ADMIN_DEMO_PASSWORD: "short" })).toThrow();
+    expect(() => getAuthEnv({ ...common, ADMIN_DEMO_EMAIL: "same@demo.example", ADMIN_DEMO_PASSWORD: "admin-password!", USER_DEMO_EMAIL: "SAME@demo.example", USER_DEMO_PASSWORD: "user-password!" })).toThrow();
   });
 });

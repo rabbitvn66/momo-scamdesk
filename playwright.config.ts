@@ -8,6 +8,9 @@ const baseURL = process.env.BASE_URL || "http://127.0.0.1:3000";
 // Chỉ tiến trình test local: ký phiên W14 khi chưa có cấu hình. Không ghi file,
 // không giả lập DB/Gemini và không làm smoke P0 được đánh dấu đủ cấu hình.
 const localSessionSecret = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
+// Local role tests sign cookies with the same ephemeral key as the test server.
+// Never substitute a key for a remote deployment.
+if (!process.env.BASE_URL) process.env.SESSION_SECRET = localSessionSecret;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -29,6 +32,9 @@ export default defineConfig({
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
+        ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+          ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } }
+          : {}),
         ...(process.platform === "win32" ? { channel: "msedge" } : {}),
       },
     },

@@ -22,7 +22,7 @@ Nếu hai tài liệu mâu thuẫn: `10_mvp_scope.md` thắng về phạm vi; `0
 
 1. **Không mở rộng phạm vi.** Chỉ làm việc P0 trong `10_mvp_scope.md`. P1/P2 chỉ làm khi người dùng xác nhận rõ. Không thêm module, trang, bảng, dịch vụ ngoài danh sách.
 2. **Chi phí = 0.** Không thêm dịch vụ trả phí, không yêu cầu thẻ tín dụng, không dùng gói dùng thử hết hạn. Mọi dependency phải miễn phí và dùng được cho dự án này. Nếu một dịch vụ có thể phát sinh phí, dừng lại và hỏi.
-3. **Chỉ dữ liệu synthetic.** Không dùng dữ liệu cá nhân thật (số điện thoại, tài khoản, ảnh giấy tờ, lịch sử giao dịch). Định danh giả phải có tiền tố `DEMO` (ví dụ `DEMO-ACC-0012`, `DEMO-PHONE-0007`) và domain dùng đuôi `.example`. Mọi bản ghi demo có `is_synthetic = true` và hiển thị nhãn trong UI.
+3. **Chỉ dữ liệu synthetic.** Không dùng dữ liệu cá nhân thật (số điện thoại, tài khoản, ảnh giấy tờ, lịch sử giao dịch). Định danh giả phải có tiền tố `DEMO` (ví dụ `DEMO-ACC-0012`, `DEMO-PHONE-0007`) và domain dùng đuôi `.example`. Mọi bản ghi demo có `is_synthetic = true` và hiển thị nhãn trong UI. **Ngoại lệ được owner duyệt ngày 02/12/2026, chỉ cho `staff_helpdesk.v1`:** tên người gửi và mã yêu cầu nội bộ trước reveal được dùng dạng tự nhiên (`Bộ phận Hỗ trợ CNTT`, `YC-20418`), không có `DEMO`; không giả mạo người/tổ chức/thương hiệu thật, không link, không yêu cầu mật khẩu/OTP/thanh toán. Bản ghi vẫn synthetic; nhãn và giải thích chỉ hiện sau hoàn tất hoặc chủ động kết thúc. Thông báo chương trình đặt ở README/docs, không có checkbox riêng cho từng lượt.
 4. **AI đề xuất, người quyết định.** AI không tự xác nhận liên kết, không tự đóng ca, không tự gửi gì ra ngoài, không tự khóa/chặn gì. Mọi thay đổi quan trọng cần thao tác của analyst và có audit event.
 5. **Không hardcode kết quả AI** để giả lập tính năng được tuyên bố là chạy thật. Dữ liệu seed được phép nhưng phải gắn nhãn synthetic.
 6. **Không tạo integration giả với MoMo/ngân hàng** và không tuyên bố có kết nối thật. **Không thử nghiệm bảo mật lên hệ thống thật của MoMo hay bên thứ ba.** "Test MoMo" chỉ có nghĩa là chạy biến thể synthetic qua pipeline của ScamDesk và xuất gap report.
@@ -71,7 +71,7 @@ Nếu hai tài liệu mâu thuẫn: `10_mvp_scope.md` thắng về phạm vi; `0
 
 - Chỉ sinh nội dung trong phạm vi synthetic: thương hiệu, tổ chức, định danh đều hư cấu, dùng tiền tố `DEMO` và `.example`.
 - Chế độ luyện tập chỉ chạy trong ứng dụng; không sinh thông điệp để gửi ra ngoài, không sinh liên kết thật, không đề cập thương hiệu thật.
-- Hiển thị banner "Mô phỏng phục vụ huấn luyện" và kết thúc mỗi buổi bằng phần giải thích dấu hiệu nhận biết.
+- Hiển thị nhãn synthetic trong các màn demo thông thường. Riêng diễn tập mù do admin kích hoạt theo §3.3 và `docs/06_ai_design.md` §6.3: không banner/nhãn trước kết thúc; reveal rõ và giải thích từng tiêu chí sau đó.
 - Nếu nhà cung cấp LLM từ chối hoặc lọc nội dung, chuyển sang kịch bản mẫu dựng sẵn thay vì cố vượt qua bộ lọc.
 
 ## 9. Định nghĩa "xong" cho một việc
@@ -104,3 +104,6 @@ Dừng lại, nêu: bạn đang cố làm gì, đã thử gì, giả định nà
 - Không yêu cầu owner gửi DATABASE_URL, GEMINI_API_KEY hoặc các secret qua chat.
 - Nếu deployment bị Blocked, báo nguyên nhân cụ thể, không tìm cách vượt qua kiểm soát bảo mật.
 - Khi báo cáo hoàn thành, đính kèm branch, commit SHA, PR URL, Preview URL và kết quả kiểm thử thực tế.
+## 13. Ngoại lệ chốt nộp ngày 02/12/2026
+
+Owner chỉ cho phép 5 nhóm việc: cổng đăng nhập chung và admin; diễn tập do admin giao với duy nhất bảng mới `drill_assignments`; trang chủ mới; biên tập seed/nhãn UI; kiểm thử và sửa lỗi trong phạm vi. Làm trên `final/polish`, lấy từ `main`, push Preview, không merge Production trong đợt này. Đây là ngoại lệ cụ thể cho §3.1/§10; không cho phép thêm module, dependency mới, LMS, trang hay bảng ngoài các mục được duyệt. Dùng npm theo `package-lock.json`.

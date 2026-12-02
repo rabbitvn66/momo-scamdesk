@@ -47,8 +47,8 @@ export async function upsertSuggestedAdvisory(input: {
       });
 
     return { ok: true };
-  } catch (error) {
-    console.error("[Advisories Upsert Error]:", error);
+  } catch {
+    console.error("[Advisories Upsert Error]");
     return { ok: false };
   }
 }
@@ -63,8 +63,8 @@ export async function countPendingAdvisories(): Promise<{
       .from(advisories)
       .where(inArray(advisories.status, ["suggested", "draft"]));
     return { ok: true, count: Number(rows[0]?.value ?? 0) };
-  } catch (error) {
-    console.error("[Advisories CountPending Error]:", error);
+  } catch {
+    console.error("[Advisories CountPending Error]");
     return { ok: false, count: 0 };
   }
 }
@@ -91,8 +91,8 @@ export async function listAdvisories(filters?: {
       .offset(filters?.offset ?? 0);
 
     return { ok: true, items };
-  } catch (error) {
-    console.error("[Advisories List Error]:", error);
+  } catch {
+    console.error("[Advisories List Error]");
     return { ok: false, items: [] };
   }
 }
@@ -107,8 +107,8 @@ export async function getAdvisoryById(
       .where(eq(advisories.id, id))
       .limit(1);
     return { ok: true, item: rows[0] ?? null };
-  } catch (error) {
-    console.error("[Advisories GetById Error]:", error);
+  } catch {
+    console.error("[Advisories GetById Error]");
     return { ok: false, item: null };
   }
 }
@@ -150,8 +150,8 @@ export async function createAdvisory(input: {
       })
       .returning();
     return { ok: true, item: rows[0] ?? null };
-  } catch (error) {
-    console.error("[Advisories Create Error]:", error);
+  } catch {
+    console.error("[Advisories Create Error]");
     return { ok: false, item: null };
   }
 }
@@ -181,8 +181,8 @@ export async function updateAdvisory(
       .where(eq(advisories.id, id))
       .returning();
     return { ok: true, item: rows[0] ?? null };
-  } catch (error) {
-    console.error("[Advisories Update Error]:", error);
+  } catch {
+    console.error("[Advisories Update Error]");
     return { ok: false, item: null };
   }
 }
@@ -214,8 +214,8 @@ export async function listPublicFeedAdvisories(filters?: {
       .offset(filters?.offset ?? 0);
 
     return { ok: true, items };
-  } catch (error) {
-    console.error("[Advisories PublicFeed Error]:", error);
+  } catch {
+    console.error("[Advisories PublicFeed Error]");
     return { ok: false, items: [] };
   }
 }

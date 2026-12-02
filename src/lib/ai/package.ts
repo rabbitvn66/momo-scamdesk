@@ -162,8 +162,8 @@ export async function draftActionPackage(
 
     // 4. Quét lại toàn bộ content để che nếu LLM tự chép lại số tài khoản / SĐT đầy đủ
     return maskPackageContent(sanitizedDraft, identifiersToMask);
-  } catch (err) {
-    console.error("[draftActionPackage Error]:", err);
+  } catch {
+    console.error("[draftActionPackage Error]");
     const fallback = buildFallbackPackageDraft(input);
     return maskPackageContent(fallback, identifiersToMask);
   }

@@ -16,7 +16,7 @@
     "split": "holdout",
     "labeled_by": "scenario_author_pre_run",
     "dataset_version": "synthetic-v2",
-    "notes": "Nh?n t? quan h? campaign trong thi?t k? synthetic, g?n tr??c khi ch?y matching; ch?a c? ng??i g?n nh?n ??c l?p.",
+    "notes": "Nhãn từ quan hệ campaign trong thiết kế synthetic, gán trước khi chạy matching; chưa có người gán nhãn độc lập.",
     "labeled_at": "2026-12-01"
   },
   {
@@ -36,7 +36,7 @@
     "split": "holdout",
     "labeled_by": "scenario_author_pre_run",
     "dataset_version": "synthetic-v2",
-    "notes": "Nh?n t? quan h? campaign trong thi?t k? synthetic, g?n tr??c khi ch?y matching; ch?a c? ng??i g?n nh?n ??c l?p.",
+    "notes": "Nhãn từ quan hệ campaign trong thiết kế synthetic, gán trước khi chạy matching; chưa có người gán nhãn độc lập.",
     "labeled_at": "2026-12-01"
   },
   {
@@ -56,7 +56,7 @@
     "split": "holdout",
     "labeled_by": "scenario_author_pre_run",
     "dataset_version": "synthetic-v2",
-    "notes": "Nh?n t? quan h? campaign trong thi?t k? synthetic, g?n tr??c khi ch?y matching; ch?a c? ng??i g?n nh?n ??c l?p.",
+    "notes": "Nhãn từ quan hệ campaign trong thiết kế synthetic, gán trước khi chạy matching; chưa có người gán nhãn độc lập.",
     "labeled_at": "2026-12-01"
   },
   {
@@ -76,7 +76,7 @@
     "split": "holdout",
     "labeled_by": "scenario_author_pre_run",
     "dataset_version": "synthetic-v2",
-    "notes": "Nh?n t? quan h? campaign trong thi?t k? synthetic, g?n tr??c khi ch?y matching; ch?a c? ng??i g?n nh?n ??c l?p.",
+    "notes": "Nhãn từ quan hệ campaign trong thiết kế synthetic, gán trước khi chạy matching; chưa có người gán nhãn độc lập.",
     "labeled_at": "2026-12-01"
   },
   {
@@ -96,7 +96,7 @@
     "split": "holdout",
     "labeled_by": "scenario_author_pre_run",
     "dataset_version": "synthetic-v2",
-    "notes": "Nh?n t? quan h? campaign trong thi?t k? synthetic, g?n tr??c khi ch?y matching; ch?a c? ng??i g?n nh?n ??c l?p.",
+    "notes": "Nhãn từ quan hệ campaign trong thiết kế synthetic, gán trước khi chạy matching; chưa có người gán nhãn độc lập.",
     "labeled_at": "2026-12-01"
   },
   {
@@ -116,7 +116,7 @@
     "split": "holdout",
     "labeled_by": "scenario_author_pre_run",
     "dataset_version": "synthetic-v2",
-    "notes": "Nh?n t? quan h? campaign trong thi?t k? synthetic, g?n tr??c khi ch?y matching; ch?a c? ng??i g?n nh?n ??c l?p.",
+    "notes": "Nhãn từ quan hệ campaign trong thiết kế synthetic, gán trước khi chạy matching; chưa có người gán nhãn độc lập.",
     "labeled_at": "2026-12-01"
   },
   {
@@ -136,7 +136,7 @@
     "split": "holdout",
     "labeled_by": "scenario_author_pre_run",
     "dataset_version": "synthetic-v2",
-    "notes": "Nh?n t? quan h? campaign trong thi?t k? synthetic, g?n tr??c khi ch?y matching; ch?a c? ng??i g?n nh?n ??c l?p.",
+    "notes": "Nhãn từ quan hệ campaign trong thiết kế synthetic, gán trước khi chạy matching; chưa có người gán nhãn độc lập.",
     "labeled_at": "2026-12-01"
   },
   {
@@ -156,7 +156,7 @@
     "split": "holdout",
     "labeled_by": "scenario_author_pre_run",
     "dataset_version": "synthetic-v2",
-    "notes": "Nh?n t? quan h? campaign trong thi?t k? synthetic, g?n tr??c khi ch?y matching; ch?a c? ng??i g?n nh?n ??c l?p.",
+    "notes": "Nhãn từ quan hệ campaign trong thiết kế synthetic, gán trước khi chạy matching; chưa có người gán nhãn độc lập.",
     "labeled_at": "2026-12-01"
   },
   {
@@ -176,7 +176,7 @@
     "split": "holdout",
     "labeled_by": "scenario_author_pre_run",
     "dataset_version": "synthetic-v2",
-    "notes": "Nh?n t? quan h? campaign trong thi?t k? synthetic, g?n tr??c khi ch?y matching; ch?a c? ng??i g?n nh?n ??c l?p.",
+    "notes": "Nhãn từ quan hệ campaign trong thiết kế synthetic, gán trước khi chạy matching; chưa có người gán nhãn độc lập.",
     "labeled_at": "2026-12-01"
   },
   {
@@ -196,7 +196,7 @@
     "split": "holdout",
     "labeled_by": "scenario_author_pre_run",
     "dataset_version": "synthetic-v2",
-    "notes": "Nh?n t? quan h? campaign trong thi?t k? synthetic, g?n tr??c khi ch?y matching; ch?a c? ng??i g?n nh?n ??c l?p.",
+    "notes": "Nhãn từ quan hệ campaign trong thiết kế synthetic, gán trước khi chạy matching; chưa có người gán nhãn độc lập.",
     "labeled_at": "2026-12-01"
   }
 ]

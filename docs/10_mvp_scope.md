@@ -115,3 +115,11 @@ Quyết định cần chốt sớm vì ảnh hưởng nhiều việc: schema Tac
 > **Cập nhật 01/12/2026 (D23):** Bổ sung **W17 — Module phát hiện tấn công vào hệ thống & hàng đợi bảo mật** (`/analyst/security`, `security_alerts`, thu sự kiện bảo mật, luật minh họa, ghi chú AI theo yêu cầu).
 
 > **Cập nhật 01/12/2026 (D26):** Bổ sung **W18 — Cổng báo cáo sự cố bảo mật công khai tối giản** (`/security-report`, `security_reports`, `/analyst/security/reports`) và `docs/14_threat_model.md`.
+
+## 10. Chốt code 02/12/2026 — phạm vi owner duyệt
+
+Năm nhóm thay đổi được duyệt cho nhánh `final/polish`: (1) đăng nhập chung ba vai user/analyst/admin và kiểm tra quyền ở từng API; (2) admin giao diễn tập mù, duy nhất bảng mới `drill_assignments`; (3) trang chủ minh họa cơ chế lõi bằng ca seed; (4) viết lại seed có bằng chứng nguyên văn, giữ ID/định danh/họ kịch bản và nhãn eval; (5) rà lỗi, kiểm thử, tài liệu và đóng gói. Không mở rộng LMS hoặc thêm tính năng khác.
+
+**Tiêu chí W14 cập nhật:** admin tạo/hủy pending; analyst nhận thông báo công việc và đi qua tối đa ba lượt; trước kết thúc không lộ nhãn, tên đợt, người tạo hoặc DEMO; kết thúc reveal, chấm bằng code, lưu kết quả từng tiêu chí và feedback_source để admin xem. Tách quyền admin/analyst; drill audit chỉ admin thấy. Thông báo chương trình ở cấp tổ chức; không checkbox từng lượt.
+
+**Kiểm thử chốt:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run regression:rules`, `npm run e2e:new`. E2E cấu hình thật được báo riêng với mock/skip; không gọi skip là pass. Push để tạo Preview, kiểm tra health và chức năng trước khi đề nghị duyệt; không tự merge main.

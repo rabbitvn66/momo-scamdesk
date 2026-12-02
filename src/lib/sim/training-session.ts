@@ -10,6 +10,8 @@ import {
 } from "./training-schema";
 
 const SessionSchema = z.object({
+  assignmentId: z.string().uuid(),
+  analystId: z.string().min(1),
   choices: z.array(TrainingChoiceSchema).max(TRAINING_MAX_TURNS),
   scenario_version: z.literal(TRAINING_SCENARIO_VERSION),
   rubric_version: z.literal(TRAINING_RUBRIC_VERSION),
@@ -18,8 +20,10 @@ function key() {
   return new TextEncoder().encode(getSessionSecret());
 }
 
-export async function signTrainingSession(choices: TrainingChoice[]) {
+export async function signTrainingSession(choices: TrainingChoice[], assignmentId: string, analystId: string) {
   return new SignJWT({
+    assignmentId,
+    analystId,
     choices,
     scenario_version: TRAINING_SCENARIO_VERSION,
     rubric_version: TRAINING_RUBRIC_VERSION,

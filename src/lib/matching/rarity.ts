@@ -94,8 +94,8 @@ export async function getEnumRarityCounts(
     }
 
     return { N, counts };
-  } catch (error) {
-    console.error("[getEnumRarityCounts Error]:", error);
+  } catch {
+    console.error("[getEnumRarityCounts Error]");
     return { N: 0, counts: {} };
   }
 }

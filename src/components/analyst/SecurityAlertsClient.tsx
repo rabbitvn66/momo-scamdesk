@@ -1,5 +1,7 @@
 "use client";
 
+import { displayLabel } from "@/lib/analyst/labels";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
@@ -141,9 +143,9 @@ export function SecurityAlertsClient({
           className="rounded-lg border border-line bg-bg px-3 py-1.5 text-sm"
         >
           <option value="all">Tất cả mức độ</option>
-          <option value="high">Cao (high)</option>
-          <option value="medium">Trung bình (medium)</option>
-          <option value="low">Thấp (low)</option>
+          <option value="high">Cao </option>
+          <option value="medium">Trung bình </option>
+          <option value="low">Thấp </option>
         </select>
 
         <span className="ml-auto text-xs text-ink-600">
@@ -163,7 +165,7 @@ export function SecurityAlertsClient({
       )}
 
       <div className="grid gap-5 lg:grid-cols-5">
-        <div className="lg:col-span-3 rounded-2xl border border-line bg-surface overflow-hidden">
+        <div className="lg:col-span-3 rounded-2xl border border-line bg-surface overflow-x-auto">
           {filtered.length === 0 ? (
             <p className="p-6 text-sm text-ink-600">Chưa có cảnh báo bảo mật nào.</p>
           ) : (
@@ -192,7 +194,7 @@ export function SecurityAlertsClient({
                           SEVERITY_BADGES[item.severity] ?? "bg-slate-100"
                         }`}
                       >
-                        {item.severity}
+                        {displayLabel(item.severity)}
                       </span>
                     </td>
                     <td className="px-3 py-2.5 font-medium text-ink-900">
@@ -229,7 +231,7 @@ export function SecurityAlertsClient({
 
               <div>
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-600">
-                  Checklist xử lý (nội bộ)
+                  Các bước xử lý
                 </h3>
                 <ul className="mt-2 space-y-1.5 text-sm text-ink-900">
                   {getPlaybookForRule(selected.rule_code).checklist_vi.map((step) => (
@@ -250,7 +252,7 @@ export function SecurityAlertsClient({
                     type="button"
                     disabled={aiLoading}
                     onClick={() => handleGenerateAiNote(selected.id)}
-                    className={`${secondaryButton} !min-h-8 !px-2.5 !py-1 !text-xs`}
+                    className={`${secondaryButton} !min-h-11 !px-2.5 !py-1 !text-xs`}
                   >
                     {aiLoading ? "Đang tạo..." : "Tạo ghi chú AI"}
                   </button>

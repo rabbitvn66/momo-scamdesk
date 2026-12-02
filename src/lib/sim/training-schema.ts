@@ -14,7 +14,7 @@ export const TrainingChoiceSchema = z.enum([
 export type TrainingChoice = z.infer<typeof TrainingChoiceSchema>;
 
 export const TrainingRequestSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("start"), program_notice_acknowledged: z.literal(true) }).strict(),
+  z.object({ action: z.literal("start"), assignmentId: z.string().uuid() }).strict(),
   z
     .object({
       action: z.literal("choose"),
@@ -26,11 +26,23 @@ export const TrainingRequestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("finish"), token: z.string().min(1).max(4096) }).strict(),
 ]);
 
-const RubricResultSchema = z.object({
+export const RubricResultSchema = z.object({
   criterion: z.string(),
   passed: z.boolean(),
   explanation: z.string(),
 });
+export const TrainingRevealSchema = z.object({
+  finished: z.literal(true),
+  is_synthetic: z.literal(true),
+  scenario_version: z.literal(TRAINING_SCENARIO_VERSION),
+  rubric_version: z.literal(TRAINING_RUBRIC_VERSION),
+  score: z.number().int().min(0).max(100),
+  results: z.array(RubricResultSchema).length(TRAINING_MAX_TURNS),
+  feedback: z.string(),
+  feedback_source: z.enum(["ai", "template"]),
+  prompt_version: z.string(),
+});
+export type TrainingReveal = z.infer<typeof TrainingRevealSchema>;
 export const TrainingResponseSchema = z.discriminatedUnion("finished", [
   z.object({
     finished: z.literal(false),
@@ -41,16 +53,36 @@ export const TrainingResponseSchema = z.discriminatedUnion("finished", [
     message: z.string(),
     choices: z.array(z.object({ id: TrainingChoiceSchema, label: z.string() })).length(2),
   }),
-  z.object({
-    finished: z.literal(true),
-    is_synthetic: z.literal(true),
-    scenario_version: z.literal(TRAINING_SCENARIO_VERSION),
-    rubric_version: z.literal(TRAINING_RUBRIC_VERSION),
-    score: z.number().int().min(0).max(100),
-    results: z.array(RubricResultSchema).length(TRAINING_MAX_TURNS),
-    feedback: z.string(),
-    feedback_source: z.enum(["ai", "template"]),
-    prompt_version: z.string(),
-  }),
+  TrainingRevealSchema,
 ]);
 export type TrainingResponse = z.infer<typeof TrainingResponseSchema>;
+
+export const WorkNoticeSchema = z.object({
+  assignment: z.object({ id: z.string().uuid() }).nullable(),
+});
+export type WorkNotice = z.infer<typeof WorkNoticeSchema>;
+
+// Chỉ server đọc trạng thái này; không gửi đáp án hoặc thông tin người giao trước reveal.
+export const AssignmentProgressSchema = z.object({
+  analyst_id: z.string().min(1),
+  choices: z.array(TrainingChoiceSchema).max(TRAINING_MAX_TURNS),
+});
+export const AssignmentResultSchema = TrainingRevealSchema.extend({
+  analyst_id: z.string().min(1),
+  choices: z.array(TrainingChoiceSchema).max(TRAINING_MAX_TURNS),
+});
+export const AdminAssignmentSchema = z.object({
+  id: z.string().uuid(),
+  scenario_version: z.string(),
+  status: z.enum(["pending", "in_progress", "completed", "cancelled"]),
+  created_at: z.string(),
+  started_at: z.string().nullable(),
+  completed_at: z.string().nullable(),
+  result: TrainingRevealSchema.nullable(),
+  is_synthetic: z.literal(true),
+});
+export const AdminAssignmentsSchema = z.object({
+  assignments: z.array(AdminAssignmentSchema),
+  events: z.array(z.object({ action: z.string(), created_at: z.string() })),
+});
+export type AdminAssignments = z.infer<typeof AdminAssignmentsSchema>;
