@@ -11,7 +11,7 @@ import { ADVISORY_CATEGORIES } from "../src/lib/db/schema";
 const NewsSeedItemSchema = z.object({
   source_name: z.string().min(2).max(100),
   source_url: z.string().url().refine((u) => u.startsWith("https://"), "Phải là https://"),
-  source_published_at: z.string().min(4),
+  source_published_at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày đăng phải là YYYY-MM-DD"),
   category: z.enum(ADVISORY_CATEGORIES),
   scenario_family: z.string().nullable(),
   title_vi: z.string().min(5).max(160),
@@ -37,11 +37,15 @@ export async function runSeedAdvisories(options?: {
 
   const raw = JSON.parse(fs.readFileSync(targetPath, "utf8"));
   const items = Array.isArray(raw) ? raw : [];
+  const allowedSources = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), "data/sources/sources.json"), "utf8")
+  ) as Array<{ url: string; publisher: string }>;
+  const allowlist = new Map(allowedSources.map((source) => [source.url, source.publisher]));
   let inserted = 0;
   let skipped = 0;
 
   if (options?.publish) {
-    console.warn("CẢNH BÁO: đang chạy với cờ --publish, các mục hợp lệ sẽ được xuất bản công khai.");
+    throw new Error("Seed bản tin phải là bản nháp; chuyên viên duyệt và xuất bản trong Studio.");
   }
 
   for (const item of items) {
@@ -52,6 +56,11 @@ export async function runSeedAdvisories(options?: {
     }
 
     const d = parsed.data;
+    // Strict allowlist: unknown URL/publisher pairs must not enter the public workflow.
+    if (allowlist.get(d.source_url) !== d.source_name) {
+      skipped += 1;
+      continue;
+    }
     const content = AdvisoryContentSchema.safeParse({
       hook: `Khi bạn đọc thấy thông tin tương tự: ${d.title_vi.slice(0, 100)}`,
       story: d.summary_vi,
@@ -78,10 +87,9 @@ export async function runSeedAdvisories(options?: {
       .digest("hex")
       .slice(0, 24)}`;
 
-    const now = new Date();
     const res = await createAdvisory({
       dedupe_key: dedupeKey,
-      status: options?.publish ? "published" : "draft",
+      status: "draft",
       audience: "public",
       category: d.category,
       origin: "news",
@@ -96,11 +104,9 @@ export async function runSeedAdvisories(options?: {
         },
       ],
       created_by: "seed",
-      published_by: options?.publish ? "seed" : null,
-      published_at: options?.publish ? now : null,
-      expires_at: options?.publish
-        ? new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000)
-        : null,
+      published_by: null,
+      published_at: null,
+      expires_at: null,
     });
 
     if (res.ok) inserted += 1;
