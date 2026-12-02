@@ -18,6 +18,9 @@ const labels: Record<string, string> = {
   processing: "Đang xử lý", needs_confirmation: "Chờ xác nhận", ready: "Sẵn sàng", in_progress: "Đang điều tra", closed: "Đã đóng", degraded: "Cần nhập tay",
   suspected_link: "Nghi liên quan", confirmed_link: "Đã xác nhận", rejected_link: "Đã từ chối", removed_link: "Đã gỡ", match: "Khớp", partial_match: "Khớp một phần", different: "Khác biệt",
   confirmed_scam: "Xác nhận lừa đảo", not_scam: "Không phải lừa đảo", ai_extracted: "AI trích xuất", reporter_confirmed: "Người báo cáo xác nhận", analyst_confirmed: "Chuyên viên xác nhận",
+  fraud: "Lừa đảo", cyber: "An ninh mạng", system_cases: "Từ các hồ sơ", system_security: "Từ sự cố bảo mật", news: "Tin tham khảo", manual: "Biên soạn thủ công",
+  suggested: "Gợi ý", draft: "Bản nháp", published: "Đã xuất bản", rejected: "Đã từ chối", archived: "Đã lưu trữ",
+  hook: "Câu mở", story: "Câu chuyện tổng hợp", how_they_manipulate: "Cách dẫn dắt", stop_moment: "Khoảnh khắc dừng lại", if_happened: "Khi sự việc đã xảy ra", reassurance: "Lời nhắn hỗ trợ", warning_signs: "Dấu hiệu cảnh báo", safe_script: "Cách phản hồi an toàn",
 };
 
 export function displayLabel(value: string | null | undefined, fallback = "Chưa rõ"): string {

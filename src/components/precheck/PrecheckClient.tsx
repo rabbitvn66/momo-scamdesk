@@ -8,6 +8,7 @@ import { PrecheckResponseSchema } from "@/lib/client/response-schemas";
 import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
 import { PRECHECK_SAMPLES } from "@/lib/precheck/samples";
+import { URL_SIGNAL_REASONS } from "@/lib/precheck/score";
 import type { PrecheckInput, PrecheckResult } from "@/lib/precheck/types";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 
@@ -352,7 +353,7 @@ export function PrecheckClient() {
           </div>
 
           <p className="text-xs text-ink-600">
-            Nhãn: <code>illustrative</code> ({result.config_version}) — Ngưỡng và trọng số mang tính
+            Minh họa — Ngưỡng và trọng số mang tính
             minh họa, không phải cam kết độ chính xác hay ngăn chặn lừa đảo.
           </p>
 
@@ -411,7 +412,7 @@ export function PrecheckClient() {
                   <li key={uf.host_defanged}>
                     <span className="font-mono font-semibold">{uf.host_defanged}</span>:{" "}
                     {uf.signals.length > 0
-                      ? uf.signals.join(", ")
+                      ? uf.signals.map((signal) => URL_SIGNAL_REASONS[signal] ?? "Liên kết có dấu hiệu kỹ thuật cần lưu ý.").join(" ")
                       : "Không ghi nhận dấu hiệu kỹ thuật nổi bật"}
                   </li>
                 ))}

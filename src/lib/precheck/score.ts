@@ -9,7 +9,7 @@ import type {
   RiskLevel,
 } from "./types";
 
-const URL_SIGNAL_REASONS: Record<string, string> = {
+export const URL_SIGNAL_REASONS: Record<string, string> = {
   url_ip_host: "Liên kết sử dụng địa chỉ IP trực tiếp thay vì tên miền.",
   url_punycode: "Tên miền liên kết sử dụng mã hóa ký tự quốc tế (punycode).",
   url_userinfo: "Liên kết chứa thông tin đăng nhập (dạng user@host) dễ gây nhầm lẫn tên miền.",
