@@ -37,13 +37,13 @@ const CasesQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 
-export async function GET(req?: NextRequest) {
+export async function GET(req: NextRequest) {
   const analystGuard = await requireAnalyst();
   if (analystGuard instanceof NextResponse) {
     return analystGuard;
   }
 
-  const sp = req?.nextUrl?.searchParams ?? new URLSearchParams();
+  const sp = req.nextUrl.searchParams;
   const parsed = CasesQuerySchema.safeParse({
     q: sp.get("q") ?? undefined,
     status: sp.get("status") ?? undefined,

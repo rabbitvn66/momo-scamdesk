@@ -230,7 +230,7 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
     it("trả lỗi DB bằng tiếng Việt và không lộ nội dung lỗi driver", async () => {
       vi.mocked(requireAnalyst).mockResolvedValueOnce({ role: "analyst", userId: "demo" });
       vi.mocked(getCasesList).mockRejectedValueOnce(new Error("PRIVATE-DB-CONNECTION"));
-      const res = await getCases();
+      const res = await getCases(new NextRequest("http://localhost/api/cases"));
       expect(res.status).toBe(503);
       const body = await res.text();
       expect(body).toContain("Chưa tải được hàng đợi ca");
@@ -242,7 +242,7 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
         createErrorResponse("unauthorized", "Yêu cầu đăng nhập tài khoản Analyst")
       );
 
-      const res = await getCases();
+      const res = await getCases(new NextRequest("http://localhost/api/cases"));
       expect(res.status).toBe(401);
     });
 
@@ -299,7 +299,7 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
         totalPages: 1,
       });
 
-      const res = await getCases();
+      const res = await getCases(new NextRequest("http://localhost/api/cases"));
       expect(res.status).toBe(200);
       const json = await res.json();
       expect(json.cases).toHaveLength(1);
