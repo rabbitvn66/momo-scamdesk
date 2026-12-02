@@ -211,11 +211,15 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
       <div>
         <h2 className="mb-3 text-sm font-bold text-plum-900">Xem như người dùng thấy</h2>
         <AdvisoryCard
+          expanded
           item={{
             title,
             category: item.category,
             origin: item.origin,
             content,
+            sources: Array.isArray(item.sources)
+              ? (item.sources as Array<{ name: string; url: string; published_at?: string }>)
+              : null,
             evidence: item.evidence as { total?: number; window_days?: number } | null,
             published_at: item.published_at ? new Date(item.published_at).toISOString() : null,
           }}
