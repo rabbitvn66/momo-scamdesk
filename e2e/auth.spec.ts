@@ -14,7 +14,7 @@ for (const account of [
   { role: "analyst", prefix: "ANALYST", home: "/analyst", denied: ["/admin", "/me"], deniedApis: ["/api/admin/drills", "/api/me"] },
   { role: "admin", prefix: "ADMIN", home: "/admin", denied: ["/analyst", "/me"], deniedApis: ["/api/cases", "/api/health/details", "/api/me"] },
 ] as const) {
-  test(`@db unified login and isolated ${account.role} permissions`, async ({ page }) => {
+  test(`@db unified login and isolated ${account.role} permissions`, async ({ page }, testInfo) => {
     // Real login, multiple page redirects and API denials share this test budget.
     test.setTimeout(120000);
     const email = process.env[`${account.prefix}_DEMO_EMAIL`];
@@ -27,6 +27,9 @@ for (const account of [
     await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
     expect((await login).status()).toBe(200);
     await expect(page).toHaveURL(new RegExp(`${account.home}$`));
+    await expect(page.getByRole("navigation", { name: "Điều hướng không gian", exact: true })).toBeVisible();
+    await expect(page.getByText(account.role === "user" ? "Người dùng" : account.role === "analyst" ? "Chuyên viên" : "Quản trị viên", { exact: true }).first()).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath(`mori-${account.role}.png`), fullPage: true });
     const cookies = await page.context().cookies();
     const session = cookies.find((cookie) => cookie.name === "scamdesk_session");
     expect(session?.httpOnly).toBe(true);
@@ -39,3 +42,22 @@ for (const account of [
     }
   });
 }
+
+test("Mori login is neutral and supports keyboard and reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { name: "Đăng nhập", exact: true })).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText(/nhân viên|analyst|admin|staff|người dùng|vai trò/i);
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await page.getByLabel("Mật khẩu", { exact: true }).fill("sample-only");
+    await page.getByRole("button", { name: "Hiện nội dung mật khẩu" }).click();
+    await expect(page.getByLabel("Mật khẩu", { exact: true })).toHaveAttribute("type", "text");
+    await page.getByRole("button", { name: "Ẩn nội dung mật khẩu" }).click();
+    await expect(page.getByLabel("Mật khẩu", { exact: true })).toHaveAttribute("type", "password");
+    await expect(page.getByRole("link", { name: "Gửi báo cáo không cần đăng nhập" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    expect(await page.locator(".mori-thread").evaluate(el => parseFloat(getComputedStyle(el).animationDuration))).toBeLessThan(.01);
+  }
+});

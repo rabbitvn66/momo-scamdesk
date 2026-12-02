@@ -3,55 +3,36 @@ import { roleHome } from "@/lib/auth/access";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { DEMO_USER_PROFILE } from "@/lib/user/demo-profile";
-import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
+import { RoleHero } from "@/components/brand/RoleHero";
+import { ClueIllustration } from "@/components/brand/ClueIllustration";
+import { displayLabel } from "@/lib/analyst/labels";
+
+const actions = [
+  { href: "/report", kind: "report" as const, title: "Gửi báo cáo", description: "Ghi lại nội dung đáng ngờ và giữ bằng chứng." },
+  { href: "/precheck", kind: "check" as const, title: "Kiểm tra trước khi chuyển", description: "Thử đối chiếu dấu hiệu với giao dịch giả lập." },
+  { href: "/lookup", kind: "search" as const, title: "Tra cứu", description: "Xem chỉ báo đã được chuyên viên duyệt." },
+];
 
 export default async function UserMePage() {
   const session = await getSession();
   if (session.role !== "user") redirect(roleHome(session.role));
-  return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 md:px-6 md:py-10">
-      <header className="rounded-2xl border border-primary-100 bg-primary-50 p-5 md:p-6">
-        <span className="inline-block rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-primary">
-          Tài khoản và hồ sơ mô phỏng (cố định)
-        </span>
-        <h1 className="mt-2 text-2xl font-bold text-plum-900">
-          Xin chào, {DEMO_USER_PROFILE.display_name}
-        </h1>
-        <p className="mt-1 text-sm text-ink-600">
-          Hồ sơ giao dịch mô phỏng dưới đây là dữ liệu synthetic cố định, không lưu vào cơ sở dữ
-          liệu.
-        </p>
-      </header>
-
-      <div className="grid gap-5 md:grid-cols-2">
-        <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
-          <h2 className="text-base font-bold text-plum-900">Kiểm tra trước khi chuyển</h2>
-          <p className="mt-1.5 text-sm text-ink-600">
-            Dùng hồ sơ mô phỏng để điền nhanh mức giao dịch thông thường và danh sách người nhận
-            quen.
-          </p>
-          <div className="mt-4">
-            <Link href="/precheck" className={primaryButton}>
-              Mở Precheck mô phỏng
-            </Link>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
-          <h2 className="text-base font-bold text-plum-900">Cảnh báo mới nhất</h2>
-          <p className="mt-1.5 text-sm text-ink-600">
-            Xem tổng hợp các thủ đoạn lừa đảo phổ biến và khuyến cáo an toàn.
-          </p>
-          <div className="mt-4">
-            <Link href="/alerts" className={secondaryButton}>
-              Xem cảnh báo lừa đảo
-            </Link>
-          </div>
-        </section>
-      </div>
-
+  return <div className="mx-auto max-w-7xl space-y-6 px-4 py-5 md:px-6 md:py-8">
+    <RoleHero eyebrow="Không gian của bạn" title={`Xin chào, ${DEMO_USER_PROFILE.display_name}`} description="Chia sẻ manh mối, dành thêm một bước kiểm tra trước khi chuyển tiền và tra cứu dấu hiệu nghi vấn."/>
+    <div className="grid gap-4 lg:grid-cols-3">
+      {actions.map(({href,kind,title,description}) => <Link href={href} key={href} className="mori-card min-w-0 rounded-2xl border border-line bg-surface p-5">
+        <ClueIllustration kind={kind}/><h2 className="mt-5 text-lg font-bold text-plum-900">{title}</h2><p className="mt-2 text-sm leading-6 text-ink-600">{description}</p><span className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary">Mở công cụ →</span>
+      </Link>)}
+    </div>
+    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <h2 className="text-xl font-bold text-plum-900">Mori hỗ trợ bạn thế nào</h2>
+      <ol className="mori-timeline mt-5 space-y-4">
+        {[["Ghi lại manh mối", "Giữ nguyên lời kể và bằng chứng trong báo cáo."],["Kiểm tra dấu hiệu", "Đọc dữ kiện và so sánh với thông tin đã có."],["Cân nhắc trước khi quyết định", "Chuyên viên xác nhận kết quả; bạn có thêm thông tin để tự cân nhắc."]].map(([title,text])=><li key={title} className="mori-step pt-3"><h3 className="font-semibold text-plum-900">{title}</h3><p className="mt-1 text-sm text-ink-600">{text}</p></li>)}
+      </ol>
+      <Link href="/alerts" className="mt-4 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">Xem cảnh báo mới nhất</Link>
+    </section>
       <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
         <h2 className="text-base font-bold text-plum-900">Hồ sơ giao dịch mô phỏng</h2>
+        <p className="mt-2 text-sm text-ink-600">Dữ liệu minh họa cố định, không lưu vào cơ sở dữ liệu.</p>
         <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
           <div className="rounded-xl bg-bg p-3">
             <dt className="text-xs text-ink-600">Mức chuyển tiền thông thường</dt>
@@ -62,12 +43,12 @@ export default async function UserMePage() {
           <div className="rounded-xl bg-bg p-3">
             <dt className="text-xs text-ink-600">Kênh hay dùng</dt>
             <dd className="mt-0.5 font-semibold text-ink-900">
-              {DEMO_USER_PROFILE.preferred_channel}
+              {displayLabel(DEMO_USER_PROFILE.preferred_channel)}
             </dd>
           </div>
         </dl>
 
-        <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink-600">
+        <h3 className="mt-4 text-xs font-semibold  text-ink-600">
           Người nhận quen (dạng che)
         </h3>
         <ul className="mt-2 divide-y divide-line text-sm">

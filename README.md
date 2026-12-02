@@ -1,6 +1,6 @@
-# ScamDesk
+# Mori
 
-**Từ báo cáo rời rạc đến chiến dịch có bằng chứng.** ScamDesk giúp đội tiếp nhận và xử lý rủi ro đọc báo cáo, đối chiếu thủ đoạn giữa các ca, rồi duyệt liên kết, chỉ báo và bản tin. AI đề xuất, người duyệt quyết định.
+**Lần theo dấu vết, nối các ca lẻ thành một chiến dịch.** Mori giúp đội tiếp nhận và xử lý rủi ro đọc báo cáo, đối chiếu thủ đoạn giữa các ca, rồi duyệt liên kết, chỉ báo và bản tin. AI đề xuất, người duyệt quyết định.
 
 Bản demo dự thi MoMo “Imagine the Future Workspace”, hạn nộp 03/12/2026. Tài liệu này mô tả code của đợt chốt ngày **02/12/2026**, không thay thế kết quả kiểm thử của từng deployment. Toàn bộ đầu vào demo phải là dữ liệu giả lập; ứng dụng không kết nối MoMo, ngân hàng hoặc ví điện tử, không thực hiện chuyển tiền, chặn tài khoản hay thu hồi tiền.
 
@@ -67,8 +67,8 @@ Các giá trị dưới đây là **mẫu công khai trong `.env.example` dành 
 | Vai trò | Email mẫu | Mật khẩu mẫu | Đích sau đăng nhập |
 |---|---|---|---|
 | User | `user@demo.example` | `DemoUserPassword123!` | `/me` |
-| Analyst | `analyst@scamdesk.example` | `demo_analyst_password_2026` | `/analyst` |
-| Admin | `admin@scamdesk.example` | `DemoAdminPassword123!` | `/admin` |
+| Analyst | `analyst@mori.example` | `demo_analyst_password_2026` | `/analyst` |
+| Admin | `admin@mori.example` | `DemoAdminPassword123!` | `/admin` |
 
 Cả ba dùng **`/login` và `POST /api/auth/login`**. Vai trò nằm trong JWT do server ký; cookie `scamdesk_session` có `HttpOnly`, `SameSite=Lax` và `Secure` trong production. Cookie cũ không được chấp nhận. `/analyst/login` chuyển về `/login`; endpoint user cũ chỉ redirect về verifier chung. Admin không vào `/analyst` hoặc API analyst; analyst không vào `/admin` hoặc API admin; user chỉ có không gian riêng `/me`. Người gửi báo cáo không cần đăng nhập.
 
@@ -76,7 +76,7 @@ Cả ba dùng **`/login` và `POST /api/auth/login`**. Vai trò nằm trong JWT 
 
 ### Thông báo chương trình ở cấp tổ chức
 
-Nhân viên tham gia môi trường dùng thử được thông báo trước rằng tổ chức có thể tổ chức diễn tập an ninh định kỳ **bên trong ScamDesk**. Mục đích là luyện cách xác minh yêu cầu, dừng trước áp lực và báo cáo qua kênh chính thức. Thời điểm, nội dung và dấu hiệu của từng tình huống không được thông báo trước.
+Nhân viên tham gia môi trường dùng thử được thông báo trước rằng tổ chức có thể tổ chức diễn tập an ninh định kỳ **bên trong Mori**. Mục đích là luyện cách xác minh yêu cầu, dừng trước áp lực và báo cáo qua kênh chính thức. Thời điểm, nội dung và dấu hiệu của từng tình huống không được thông báo trước.
 
 Hệ thống ghi phiên bản kịch bản/rubric, thời điểm, các lựa chọn theo lượt, điểm theo tiêu chí và nguồn phản hồi; ghi chú tự do không được lưu hoặc đưa vào prompt. Chỉ sử dụng dữ liệu synthetic, không nhập thông tin khách hàng hoặc đồng nghiệp thật. Đầu mối giải đáp và xem lại kết quả là người phụ trách chương trình giữ tài khoản admin của nhóm. Kết quả chỉ phục vụ đào tạo và cải thiện chương trình, **không dùng kỷ luật, bêu tên hoặc xếp hạng cá nhân**.
 

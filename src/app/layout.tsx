@@ -11,7 +11,8 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "ScamDesk - AI Workspace Phòng Chống Lừa Đảo Số",
+  title: "Mori – lần theo dấu vết",
+  openGraph: { title: "Mori – lần theo dấu vết", description: "Lần theo dấu vết, nối các ca lẻ thành một chiến dịch.", type: "website" },
   description:
     "Không gian làm việc AI hỗ trợ đội Risk & CSKH liên kết thủ đoạn và điều phối xử lý lừa đảo số",
 };

@@ -4,7 +4,7 @@
 
 ## 1. Ranh giới hệ thống
 
-ScamDesk là một ứng dụng **Next.js App Router + TypeScript** gồm UI, Route Handlers và logic nghiệp vụ; Drizzle/postgres-js kết nối PostgreSQL. Toàn bộ lời gọi Gemini đi qua `src/lib/ai/adapter.ts`. Không có worker thường trực, Redis, cron bắt buộc, kết nối ngân hàng hoặc hành động gửi thông điệp ra ngoài.
+Mori là một ứng dụng **Next.js App Router + TypeScript** gồm UI, Route Handlers và logic nghiệp vụ; Drizzle/postgres-js kết nối PostgreSQL. Toàn bộ lời gọi Gemini đi qua `src/lib/ai/adapter.ts`. Không có worker thường trực, Redis, cron bắt buộc, kết nối ngân hàng hoặc hành động gửi thông điệp ra ngoài.
 
 | Thành phần | Đường dẫn | Vai trò |
 |---|---|---|

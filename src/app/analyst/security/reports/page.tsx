@@ -21,7 +21,7 @@ export default async function AnalystSecurityReportsPage() {
             Báo cáo sự cố bảo mật từ công khai
           </h1>
           <p className="mt-1 text-sm text-ink-600">
-            Hàng đợi tiếp nhận báo cáo sự cố liên quan đến ScamDesk demo.
+            Hàng đợi tiếp nhận báo cáo sự cố liên quan đến Mori demo.
           </p>
         </div>
 

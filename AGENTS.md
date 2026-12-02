@@ -1,10 +1,12 @@
-# AGENTS.md — Hướng dẫn cho AI coding agent (ScamDesk)
+# AGENTS.md — Hướng dẫn cho AI coding agent (Mori)
 
-Tài liệu này là **quy tắc làm việc bắt buộc** khi bạn (agent) viết code cho ScamDesk. Đọc hết trước khi sửa bất kỳ file nào.
+Tên hiển thị mới: Mori; tên repo/URL và định danh kỹ thuật hiện có được giữ nguyên.
+
+Tài liệu này là **quy tắc làm việc bắt buộc** khi bạn (agent) viết code cho Mori. Đọc hết trước khi sửa bất kỳ file nào.
 
 ## 1. Bối cảnh ngắn
 
-- ScamDesk: không gian làm việc AI cho đội Risk/CSKH của fintech, biến báo cáo lừa đảo rời rạc thành hồ sơ có cấu trúc, liên kết các ca theo **Tactic Profile**, và điều phối xử lý có người duyệt. Có thêm **simulator** (AI đóng vai kẻ lừa, dữ liệu 100% synthetic) để sinh dữ liệu đánh giá và một chế độ luyện tập.
+- Mori: không gian làm việc AI cho đội Risk/CSKH của fintech, biến báo cáo lừa đảo rời rạc thành hồ sơ có cấu trúc, liên kết các ca theo **Tactic Profile**, và điều phối xử lý có người duyệt. Có thêm **simulator** (AI đóng vai kẻ lừa, dữ liệu 100% synthetic) để sinh dữ liệu đánh giá và một chế độ luyện tập.
 - Dự thi cuộc thi MoMo "Imagine the Future Workspace". **Hạn nộp 03/12/2026; mục tiêu nộp xong 02/12.** Đóng băng tính năng 01/12.
 - Nhóm 3 người, mỗi người ~3 giờ/ngày. **Chi phí phải bằng 0.**
 - Ngôn ngữ giao diện: tiếng Việt. Code, identifier, tên file, commit: tiếng Anh.
@@ -25,7 +27,7 @@ Nếu hai tài liệu mâu thuẫn: `10_mvp_scope.md` thắng về phạm vi; `0
 3. **Chỉ dữ liệu synthetic.** Không dùng dữ liệu cá nhân thật (số điện thoại, tài khoản, ảnh giấy tờ, lịch sử giao dịch). Định danh giả phải có tiền tố `DEMO` (ví dụ `DEMO-ACC-0012`, `DEMO-PHONE-0007`) và domain dùng đuôi `.example`. Mọi bản ghi demo có `is_synthetic = true` và hiển thị nhãn trong UI. **Ngoại lệ được owner duyệt ngày 02/12/2026, chỉ cho `staff_helpdesk.v1`:** tên người gửi và mã yêu cầu nội bộ trước reveal được dùng dạng tự nhiên (`Bộ phận Hỗ trợ CNTT`, `YC-20418`), không có `DEMO`; không giả mạo người/tổ chức/thương hiệu thật, không link, không yêu cầu mật khẩu/OTP/thanh toán. Bản ghi vẫn synthetic; nhãn và giải thích chỉ hiện sau hoàn tất hoặc chủ động kết thúc. Thông báo chương trình đặt ở README/docs, không có checkbox riêng cho từng lượt.
 4. **AI đề xuất, người quyết định.** AI không tự xác nhận liên kết, không tự đóng ca, không tự gửi gì ra ngoài, không tự khóa/chặn gì. Mọi thay đổi quan trọng cần thao tác của analyst và có audit event.
 5. **Không hardcode kết quả AI** để giả lập tính năng được tuyên bố là chạy thật. Dữ liệu seed được phép nhưng phải gắn nhãn synthetic.
-6. **Không tạo integration giả với MoMo/ngân hàng** và không tuyên bố có kết nối thật. **Không thử nghiệm bảo mật lên hệ thống thật của MoMo hay bên thứ ba.** "Test MoMo" chỉ có nghĩa là chạy biến thể synthetic qua pipeline của ScamDesk và xuất gap report.
+6. **Không tạo integration giả với MoMo/ngân hàng** và không tuyên bố có kết nối thật. **Không thử nghiệm bảo mật lên hệ thống thật của MoMo hay bên thứ ba.** "Test MoMo" chỉ có nghĩa là chạy biến thể synthetic qua pipeline của Mori và xuất gap report.
 7. **Không tuyên bố quá mức.** Không ghi "đã xác minh" cho thứ chưa xác minh (ví dụ mẫu đề nghị tự viết phải gắn nhãn `illustrative`). Không gọi số lượng match là độ chính xác. Không tuyên bố thu hồi tiền hay ngăn chặn lừa đảo.
 8. **Bí mật.** API key chỉ nằm ở biến môi trường phía server. Không commit `.env*`. Không đưa key vào bundle frontend, log hay tài liệu.
 
@@ -94,7 +96,7 @@ Dừng lại, nêu: bạn đang cố làm gì, đã thử gì, giả định nà
 
 ## 12. QUY TẮC TRIỂN KHAI VERCEL
 
-- Repo ScamDesk đã tích hợp Vercel tự động deployment từ GitHub.
+- Repo Mori đã tích hợp Vercel tự động deployment từ GitHub.
 - Agent chủ động commit và push lên nhánh được giao để tạo Preview.
 - Sau khi push, tự kiểm tra trạng thái deployment và lấy URL Preview mới nhất.
 - Kiểm tra /api/health và các chức năng thuộc phạm vi task.

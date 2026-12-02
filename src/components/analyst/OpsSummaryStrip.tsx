@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import type { OpsSummary } from "@/lib/db/queries/ops";
+import { displayLabel } from "@/lib/analyst/labels";
 
 function formatTimeHHmm(iso: string): string {
   const d = new Date(iso);
@@ -27,7 +28,7 @@ function KpiCard({
   return (
     <div className="rounded-xl border border-line bg-surface p-3.5 shadow-sm">
       <div className="text-xs font-medium text-ink-600">{label}</div>
-      <div className="mt-1 text-2xl font-bold text-plum-900">{value}</div>
+      <div className="mt-1 break-words text-xl font-bold text-plum-900">{value}</div>
       {sub && <div className="mt-0.5 text-[11px] text-ink-600">{sub}</div>}
     </div>
   );
@@ -57,7 +58,7 @@ export function OpsSummaryStrip({ summary }: { summary: OpsSummary }) {
         </div>
       </div>
 
-      <div className="grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         <KpiCard
           label="Ca chờ xử lý"
           value={
@@ -107,7 +108,7 @@ export function OpsSummaryStrip({ summary }: { summary: OpsSummary }) {
           }
           sub={
             summary.openSecurityAlerts.ok && summary.openSecurityAlerts.value
-              ? `${summary.openSecurityAlerts.value.high} mức high`
+              ? `${summary.openSecurityAlerts.value.high} mức cao`
               : undefined
           }
         />
@@ -152,7 +153,7 @@ export function OpsSummaryStrip({ summary }: { summary: OpsSummary }) {
 
         <div className="rounded-xl border border-line bg-surface p-4">
           <div className="flex items-center justify-between text-xs text-ink-600">
-            <span className="font-semibold text-plum-900">Chiến dịch đang nổi (30 ngày)</span>
+            <span className="font-semibold text-plum-900">Cụm hồ sơ đã xác nhận (30 ngày)</span>
             <span>Cập nhật lúc {updatedTime}</span>
           </div>
           {!summary.clusters.ok || !summary.clusters.value ? (
@@ -164,13 +165,20 @@ export function OpsSummaryStrip({ summary }: { summary: OpsSummary }) {
               {summary.clusters.value.map((cl) => (
                 <li
                   key={cl.representative_case_id}
-                  className="flex items-center justify-between py-1.5"
+                  className="flex flex-wrap items-center justify-between gap-2 py-3"
                 >
-                  <div>
-                    <span className="font-semibold text-ink-900">{cl.scenario_family}</span>{" "}
+                  <div className="flex min-w-0 items-center gap-3">
+                    <svg viewBox="0 0 88 44" aria-hidden="true" className="h-11 w-[88px] shrink-0 rounded-lg bg-primary-50">
+                      <ellipse cx="44" cy="22" rx="37" ry="16" fill="none" stroke="var(--brand-500)" strokeDasharray="3 4"/>
+                      {Array.from({length: Math.min(7,cl.size)},(_,index) => {
+                        const angle = index * 2 * Math.PI / Math.min(7,cl.size);
+                        return <circle key={index} cx={44 + 25*Math.cos(angle)} cy={22 + 11*Math.sin(angle)} r="3.3" fill="var(--brand-600)"/>;
+                      })}
+                    </svg>
+                    <div><span className="font-semibold text-ink-900">{displayLabel(cl.scenario_family)}</span>{" "}
                     <span className="text-ink-600">
-                      ({cl.size} ca, {cl.shared_indicators_count} liên kết)
-                    </span>
+                      ({cl.size} ca, {cl.shared_indicators_count} chỉ báo chung)
+                    </span></div>
                   </div>
                   <Link
                     href={`/analyst/cases/${cl.representative_case_id}`}

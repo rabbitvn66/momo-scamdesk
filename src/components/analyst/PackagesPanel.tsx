@@ -136,7 +136,7 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
     >
       <h2 className="text-lg font-bold text-plum-900">Gói đề nghị xử lý</h2>
       <p className="text-sm text-ink-600">
-        Analyst tự gửi qua kênh chính thức; ScamDesk không gửi hộ
+        Chuyên viên tự gửi qua kênh chính thức; Mori không gửi hộ
       </p>
       {caseStatus !== "ready" && (
         <p id="packages-unavailable" className="rounded-xl border-l-4 border-warning bg-warning-bg p-3 text-sm">Chỉ có thể soạn nháp khi ca ở trạng thái sẵn sàng (ready).</p>

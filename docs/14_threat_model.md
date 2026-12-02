@@ -1,7 +1,7 @@
-# Mô hình mối đe dọa (Threat Model) — ScamDesk Demo
+# Mô hình mối đe dọa (Threat Model) — Mori Demo
 
 ## 1. Phạm vi và nguyên tắc
-- Tài liệu này chỉ áp dụng cho **ScamDesk bản demo** (dữ liệu 100% synthetic, tiền tố `DEMO`, domain `.example`).
+- Tài liệu này chỉ áp dụng cho **Mori bản demo** (dữ liệu 100% synthetic, tiền tố `DEMO`, domain `.example`).
 - Không tuyên bố bảo vệ hệ thống MoMo hay bên thứ ba; không tuyên bố tuân thủ chuẩn (OWASP, MITRE, ISO); không tuyên bố độ chính xác hay "đã bảo mật".
 - Mọi biện pháp nêu dưới đây đều ánh xạ trực tiếp tới file code và unit test hiện có trong repo.
 
@@ -56,7 +56,7 @@
 - **Tactic Profile** -> mô tả thủ đoạn; **Định danh** -> chỉ báo (indicator); **Ca & liên kết** -> truy vết chiến dịch; **Gói đề nghị & hàng đợi bảo mật** -> phản ứng có người duyệt. *(Đây là ánh xạ khái niệm, không phải tuân thủ MITRE/OWASP/STIX.)*
 
 ## 7. Giới hạn đã biết & điều KHÔNG làm
-- Không quét lỗ hổng, không phát hiện xâm nhập mạng, không SIEM, không tự chặn IP/khóa tài khoản, không tích hợp MoMo, không bảo vệ hệ thống ngoài phạm vi ScamDesk demo.
+- Không quét lỗ hổng, không phát hiện xâm nhập mạng, không SIEM, không tự chặn IP/khóa tài khoản, không tích hợp MoMo, không bảo vệ hệ thống ngoài phạm vi Mori demo.
 
 ## 8. Việc người thật cần làm trước khi nộp
 - [ ] Chạy `npm audit` và xử lý cảnh báo nghiêm trọng.
@@ -66,7 +66,7 @@
 - [ ] Xác nhận `npm run db:push` và `npm run db:verify` đã chạy cho `security_alerts` và `security_reports`.
 
 ## 9. Nội dung đề xuất cho 1 slide
-- ScamDesk demo áp dụng phòng thủ theo lớp: rate limit theo IP băm, kiểm tra URL tĩnh (chống SSRF), vá open redirect và security headers.
+- Mori demo áp dụng phòng thủ theo lớp: rate limit theo IP băm, kiểm tra URL tĩnh (chống SSRF), vá open redirect và security headers.
 - Vòng lặp chỉ báo: định danh chỉ vào danh sách tra cứu khi analyst xác nhận đủ >= 2 ca (D21), không tự động khóa tài khoản.
 - Hai hàng đợi cho staff: xử lý ca lừa đảo và theo dõi cảnh báo bảo mật hệ thống (`security_alerts`) kèm báo cáo sự cố công khai (`security_reports`).
 - AI chỉ hỗ trợ giải thích từ dữ liệu tổng hợp hoặc dữ liệu không tin cậy có hậu kiểm, không tự quyết định mức độ hay hành động.

@@ -64,3 +64,44 @@
     opacity: 1;
   }
 }
+
+/* Mori's original map illustration. All pigments use existing design tokens. */
+.mori-night-scene { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+.mori-dark { background:var(--plum-900); }
+.mori-dark:focus-visible, .mori-dark a:focus-visible, .mori-dark button:focus-visible { outline-color:var(--brand-50) !important; }
+.mori-dark .mori-light-card :focus-visible { outline-color:var(--brand-600) !important; }
+.mori-scene-map { filter:grayscale(1); transition:filter 320ms ease; }
+.mori-dark:hover .mori-scene-map, .mori-dark:focus-within .mori-scene-map { filter:grayscale(0); }
+.mori-thread { stroke-dasharray:1; stroke-dashoffset:0; animation:mori-draw 3.2s ease-out both; }
+.mori-pin { animation:mori-glow 5.5s ease-in-out infinite alternate; }
+.mori-lens { transform-box:fill-box; transform-origin:center; animation:mori-drift 16s ease-in-out infinite alternate; }
+.mori-art { filter:grayscale(1); transition:filter 280ms ease, transform 280ms ease; }
+.mori-card { transition:box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease; box-shadow:0 1px 2px rgb(31 35 48 / .06),0 4px 16px rgb(31 35 48 / .06); }
+.mori-card:hover, .mori-card:focus-visible, .mori-card:focus-within { border-color:var(--brand-500); }
+.mori-card:hover .mori-art, .mori-card:focus-visible .mori-art, .mori-card:focus-within .mori-art { filter:grayscale(0); transform:translateY(-2px); }
+.mori-card:hover { transform:translateY(-2px); }
+.mori-timeline { position:relative; }
+.mori-timeline::before { content:""; position:absolute; left:15px; top:20px; bottom:30px; width:2px; background:var(--brand-500); opacity:.75; }
+.mori-step { position:relative; padding-left:3.15rem; }
+.mori-step::before { content:""; position:absolute; left:8px; top:20px; width:16px; height:16px; border-radius:50%; background:var(--surface); border:3px solid var(--brand-600); box-shadow:0 0 0 5px var(--brand-100); }
+.mori-login { position:relative; isolation:isolate; min-height:calc(100svh - 54px); background:var(--plum-900); }
+.mori-login::after { content:""; position:absolute; z-index:0; inset:0; pointer-events:none; background:linear-gradient(90deg,var(--plum-900),transparent 95%); opacity:.35; }
+.mori-login-grid { position:relative; z-index:1; max-width:1320px; margin-inline:auto; padding:clamp(1rem,5vw,5rem); display:grid; gap:3rem; min-height:inherit; grid-template-columns:minmax(0,1.15fr) minmax(0,0.85fr); align-items:center; }
+.mori-light-card { box-shadow:0 1px 2px rgb(31 35 48 / .06),0 4px 16px rgb(31 35 48 / .06); }
+.mori-public-hero::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,var(--plum-900) 0%, transparent 100%); opacity:.44; z-index:0; pointer-events:none; }
+@keyframes mori-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+@keyframes mori-glow { from { opacity:.65; } to { opacity:1; } }
+@keyframes mori-drift { from { transform:translate(-8px,4px); } to { transform:translate(12px,-8px); } }
+@media (max-width:767px) {
+  .mori-login { background:var(--bg); }
+  .mori-login > .mori-night-scene, .mori-login::after { height:220px; bottom:auto; }
+  .mori-login-grid { grid-template-columns:minmax(0,1fr); gap:0; padding:0 1rem 2rem; align-items:start; }
+  .mori-login-intro { display:flex; flex-direction:column; justify-content:center; min-height:180px; padding:16px 4px; }
+  .mori-login-card { padding-top:0; }
+  .mori-dark .mori-light-card { color:var(--ink-900); }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important; }
+  .mori-thread { stroke-dashoffset:0; }
+  .mori-card:hover,.mori-card:hover .mori-art,.mori-card:focus-within .mori-art { transform:none; }
+}

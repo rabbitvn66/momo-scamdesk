@@ -11,6 +11,7 @@ const labels: Record<string, string> = {
   telegram: "Telegram", zalo: "Zalo", whatsapp: "WhatsApp", fake_app: "Ứng dụng giả", remote_desktop_anydesk: "Công cụ điều khiển từ xa", remote_desktop_teamviewer: "Công cụ điều khiển từ xa", fake_portal: "Cổng thông tin giả", sms_brandname_fake: "Tin nhắn giả tên gửi",
   bank_transfer: "Chuyển khoản", ewallet: "Ví điện tử", qr_payment: "Thanh toán QR", cryptocurrency: "Tài sản mã hóa", telecom_scratch_card: "Thẻ cào điện thoại", game_card: "Thẻ trò chơi", pawn_or_loan: "Cầm cố hoặc vay tiền",
   high: "Cao", medium: "Vừa", low: "Thấp", unknown: "Chưa rõ", null: "Chưa rõ", undefined: "Chưa rõ",
+  DB_CONNECTION: "Kết nối cơ sở dữ liệu", DATABASE_URL: "Cấu hình kết nối cơ sở dữ liệu", GEMINI_API_KEY: "Khóa truy cập AI", GEMINI_MODEL: "Mô hình AI", SESSION_SECRET: "Khóa phiên đăng nhập", USER_DEMO_EMAIL: "Email tài khoản dùng thử", USER_DEMO_PASSWORD: "Mật khẩu tài khoản dùng thử", ANALYST_DEMO_EMAIL: "Email chuyên viên", ANALYST_DEMO_PASSWORD: "Mật khẩu chuyên viên", ADMIN_DEMO_EMAIL: "Email quản trị", ADMIN_DEMO_PASSWORD: "Mật khẩu quản trị", RATE_LIMIT_PER_HOUR: "Giới hạn yêu cầu mỗi giờ", MAX_UPLOAD_BYTES: "Giới hạn kích thước tệp", AI_KEY_CONFIGURED: "Cấu hình khóa AI", AI_MODEL_CONFIGURED: "Cấu hình mô hình AI",
   account: "Tài khoản", phone: "Số điện thoại", url: "Đường dẫn", domain: "Tên miền", text: "Văn bản", file: "Tệp đính kèm",
   analyst: "Chuyên viên", reporter: "Người báo cáo", system: "Hệ thống", ai: "AI", admin: "Quản trị viên", user: "Người dùng",
   in_material: "Trong tài liệu", reporter_statement: "Lời người báo cáo", inferred: "Chưa có bằng chứng trực tiếp",
@@ -26,10 +27,10 @@ const labels: Record<string, string> = {
 
 export function displayLabel(value: string | null | undefined, fallback = "Chưa rõ"): string {
   if (!value?.trim()) return fallback;
-  const key = value.replace(/^tactic_profile\./, "");
-  if (labels[key]) return labels[key];
+  const key = value.replace(/^tactic_profile\./, "").replace(/\.value$/, "");
+  if (Object.hasOwn(labels, key)) return labels[key];
   // Unknown enum slugs must not leak into prose. Free text/evidence is preserved.
-  return /^[a-z0-9]+(?:_[a-z0-9]+)+$/.test(key) ? "Chưa có nhãn" : value;
+  return /^[a-z0-9]+(?:_[a-z0-9]+)+$/i.test(key) ? "Chưa có nhãn" : value;
 }
 
 export function displayProfileValue(value: string | string[] | null): string {

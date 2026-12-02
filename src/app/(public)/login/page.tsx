@@ -6,7 +6,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { redirectForRole } from "@/lib/auth/redirect";
 import { useResultFocus } from "@/lib/client/use-result-focus";
-import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
+import { primaryButton } from "@/components/ui/button-styles";
+import { Eye, EyeOff } from "lucide-react";
+import { MoriLogo } from "@/components/brand/MoriLogo";
+import { NightScene } from "@/components/brand/NightScene";
 
 function LoginForm() {
   const router = useRouter();
@@ -15,6 +18,7 @@ function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const focusResult = useResultFocus(error);
@@ -34,7 +38,7 @@ function LoginForm() {
       const data: unknown = await res.json();
       if (!res.ok) {
         const errorResult = z.object({ error: z.object({ message: z.string() }) }).safeParse(data);
-        setError(errorResult.success ? errorResult.data.error.message : "Đăng nhập thất bại. Vui lòng thử lại.");
+        setError(res.status === 429 ? "Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau." : errorResult.success ? errorResult.data.error.message : "Đăng nhập thất bại. Vui lòng thử lại.");
         setLoading(false);
         return;
       }
@@ -52,66 +56,50 @@ function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-[400px] rounded-2xl border border-line bg-surface p-6 shadow-sm md:p-8">
-      <div className="mb-5 text-center">
-        <h1 className="text-2xl font-bold leading-8 text-plum-900">Đăng nhập</h1>
-        <p className="mt-1 text-sm text-ink-600">
-          Dùng tài khoản được cấp để vào không gian của bạn.
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <label className="block">
-          <span className="mb-1.5 block text-[13px] font-semibold">Email</span>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="ten@scamdesk.example"
-            autoComplete="username"
-            disabled={loading}
-            className="block h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm focus:border-primary focus:outline-none"
-          />
-        </label>
-
-        <label className="block">
-          <span className="mb-1.5 block text-[13px] font-semibold">Mật khẩu</span>
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            disabled={loading}
-            className="block h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm focus:border-primary focus:outline-none"
-          />
-        </label>
-
-        {error && (
-          <div ref={focusResult} tabIndex={-1} role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
-            {error}
+    <div className="mori-light-card w-full max-w-[400px] rounded-2xl border border-line bg-surface p-6 text-ink-900 sm:p-8">
+      <h1 className="mb-7 text-[28px] font-bold leading-9 tracking-tight text-plum-900">Đăng nhập</h1>
+      <form onSubmit={handleSubmit} className="space-y-5" aria-busy={loading}>
+        <div>
+          <label htmlFor="login-email" className="mb-2 block text-[13px] font-semibold">Email</label>
+          <input id="login-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
+            placeholder="ten@mori.example" autoComplete="username" disabled={loading}
+            className="block h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm focus:border-primary"/>
+        </div>
+        <div>
+          <label htmlFor="login-password" className="mb-2 block text-[13px] font-semibold">Mật khẩu</label>
+          <div className="relative">
+            <input id="login-password" type={showPassword ? "text" : "password"} autoComplete="current-password"
+              required value={password} onChange={(e) => setPassword(e.target.value)} disabled={loading}
+              className="block h-12 w-full rounded-xl border border-line bg-surface pl-3 pr-12 text-sm focus:border-primary"/>
+            <button type="button" aria-label={showPassword ? "Ẩn nội dung mật khẩu" : "Hiện nội dung mật khẩu"} aria-pressed={showPassword}
+              onClick={() => setShowPassword((value) => !value)} disabled={loading}
+              className="absolute right-1 top-0.5 flex size-11 items-center justify-center rounded-lg text-ink-600 hover:bg-primary-50 hover:text-primary">
+              {showPassword ? <EyeOff aria-hidden="true" className="size-5"/> : <Eye aria-hidden="true" className="size-5"/>}
+            </button>
           </div>
-        )}
-
-        <button type="submit" disabled={loading} className={`${primaryButton} w-full`}>
-          {loading ? "Đang đăng nhập..." : "Đăng nhập"}
-        </button>
-
-        <Link href="/report" className={`${secondaryButton} w-full text-center`}>
-          Tiếp tục với tư cách khách
-        </Link>
+        </div>
+        {error && <div ref={focusResult} tabIndex={-1} role="alert" className="rounded-xl border border-danger bg-danger-bg px-3 py-3 text-sm text-danger">{error}</div>}
+        <button type="submit" disabled={loading} className={`${primaryButton} w-full`}>{loading ? "Đang đăng nhập…" : "Đăng nhập"}</button>
       </form>
+      <Link href="/report" className="mt-5 inline-flex min-h-11 w-full items-center justify-center text-center text-sm font-semibold text-primary underline-offset-4 hover:underline">Gửi báo cáo không cần đăng nhập</Link>
     </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-[70vh] items-center justify-center px-4 py-10">
-      <Suspense fallback={<div className="text-sm text-ink-600">Đang tải...</div>}>
-        <LoginForm />
-      </Suspense>
-    </div>
+    <section className="mori-login mori-dark">
+      <NightScene />
+      <div className="mori-login-grid">
+        <div className="mori-login-intro min-w-0 text-white">
+          <Link href="/" className="w-fit rounded-lg text-[38px] leading-none text-primary-50"><MoriLogo /></Link>
+          <p className="mt-5 max-w-xl text-[23px] font-medium leading-[1.35] tracking-tight text-primary-50 md:mt-12 md:text-[clamp(2.6rem,4vw,4.5rem)] md:leading-[1.15]">Lần theo dấu vết, nối các ca lẻ thành một chiến dịch.</p>
+          <div className="mt-8 hidden max-w-md border-t border-primary-100/30 pt-6 md:block"><p className="text-sm leading-7 text-primary-50">Đọc từng manh mối, đối chiếu dấu hiệu và đưa bằng chứng về cùng một nơi.</p><p className="mt-5 inline-flex rounded-full border border-primary-100/40 px-3 py-1 text-xs font-medium text-primary-50">MoMo Hackathon</p></div>
+        </div>
+        <div className="mori-login-card flex min-w-0 justify-center md:justify-end">
+          <Suspense fallback={<div className="mori-light-card rounded-2xl bg-surface p-6 text-ink-600">Đang tải…</div>}><LoginForm /></Suspense>
+        </div>
+      </div>
+    </section>
   );
 }

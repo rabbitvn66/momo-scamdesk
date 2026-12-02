@@ -1,10 +1,10 @@
-# 12. ScamDesk Source Code Audit Report
+# 12. Mori Source Code Audit Report
 
 > **Cập nhật 29/11/2026:** `src/lib/ai/adapter.ts` đã được triển khai (cache, quota, Gemini, Zod, audit); DB có bản ghi cache và audit từ ngày 28/11. Smoke test Gemini chính thức vẫn mở (xem `docs/decisions/DECISIONS.md`, D09). Các phát hiện khác trong báo cáo này chưa được kiểm tra lại.
 
 
 **Thời điểm thực hiện:** 26/11/2026  
-**Mục tiêu:** Đánh giá toàn diện mã nguồn hiện tại của ScamDesk, đối chiếu hiện trạng triển khai so với yêu cầu sản phẩm (`docs/01`–`11`, `CONTRACT.md`), phát hiện khoảng cách (gaps), phân loại mức độ sẵn sàng và kiến nghị lộ trình thực hiện tiếp theo.  
+**Mục tiêu:** Đánh giá toàn diện mã nguồn hiện tại của Mori, đối chiếu hiện trạng triển khai so với yêu cầu sản phẩm (`docs/01`–`11`, `CONTRACT.md`), phát hiện khoảng cách (gaps), phân loại mức độ sẵn sàng và kiến nghị lộ trình thực hiện tiếp theo.  
 **Nguyên tắc thực hiện:** Chỉ kiểm toán mã nguồn; không sửa đổi code, không đổi cấu hình, không thay đổi dependencies, không chạy thao tác phá hủy DB.
 
 ---
@@ -12,7 +12,7 @@
 ## 1. Executive Summary
 
 ### 1.1. Mức độ trưởng thành tổng thể (Overall Implementation Maturity)
-Mã nguồn hiện tại của ScamDesk đang ở trạng thái **Khung sườn kiến trúc (Architectural Skeleton / Scaffolding)**:
+Mã nguồn hiện tại của Mori đang ở trạng thái **Khung sườn kiến trúc (Architectural Skeleton / Scaffolding)**:
 - **Ưu điểm:** Cấu trúc dự án Next.js 15 App Router, TypeScript strict, Drizzle ORM, Zod schemas, quy ước bảo mật, bảng dữ liệu và các route API đã được dựng đúng chuẩn theo thiết kế kiến trúc (`docs/07`, `docs/08`). Hệ thống build (`npm run build`), kiểm tra kiểu (`npm run typecheck`), linting (`npm run lint`), và 6 bộ unit test cơ bản (`npm run test`) đều **PASS 100%**.
 - **Khoảng cách thực tế:** Hầu hết logic nghiệp vụ thực chất (AI integration, persistent database CRUD, session signing, rate limiting, matching pipeline, simulator, frontend interactivity) hiện đang là **Stub / Mock / Placeholder**.
   - `src/lib/ai/adapter.ts` chưa gọi Gemini SDK thật mà luôn trả về `degraded: true`.

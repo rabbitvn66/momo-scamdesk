@@ -4,7 +4,7 @@ for (const from of ["https://evil.example", "//evil.example"]) {
   test(`@mock login rejects external redirect ${from}`, async ({ page, baseURL }) => {
     await page.route("**/api/auth/login", (route) => route.fulfill({ json: { success: true, role: "analyst", redirectTo: from } }));
     await page.goto(`/login?from=${encodeURIComponent(from)}`);
-    await page.getByRole("textbox", { name: /^Email$/ }).fill("analyst@scamdesk.example");
+    await page.getByRole("textbox", { name: /^Email$/ }).fill("analyst@mori.example");
     await page.getByLabel("Mật khẩu").fill("DEMO-PASSWORD");
     await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
     await expect(page).toHaveURL(/\/(?:analyst|login)(?:\?|$)/);

@@ -300,7 +300,7 @@ export default function ReportDetailPage({
             Mã hồ sơ ca: <strong className="font-bold text-ink-900">{caseReference(id)}</strong>
           </div>
           <div className="mb-6 rounded-xl border-l-4 border-warning bg-warning-bg p-4 text-left text-sm text-ink-900">
-            <strong>Lưu ý:</strong> ScamDesk là môi trường mô phỏng nghiên cứu & luyện tập phòng chống gian lận. Hệ thống không cam kết thu hồi tiền và không thay thế cơ quan chức năng.
+            <strong>Lưu ý:</strong> Mori là môi trường mô phỏng nghiên cứu & luyện tập phòng chống gian lận. Hệ thống không xử lý hoàn tiền và không thay thế cơ quan chức năng.
           </div>
           <Link
             href="/report"

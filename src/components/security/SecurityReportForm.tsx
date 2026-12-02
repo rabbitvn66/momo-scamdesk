@@ -127,7 +127,7 @@ export function SecurityReportForm() {
           rows={5}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Mô tả ngắn gọn vấn đề kỹ thuật hoặc hành vi đáng ngờ trên ScamDesk demo. Không dán mật khẩu, API key, token hay dữ liệu cá nhân."
+          placeholder="Mô tả ngắn gọn vấn đề kỹ thuật hoặc hành vi đáng ngờ trên Mori demo. Không dán mật khẩu, API key, token hay dữ liệu cá nhân."
           className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
         />
       </div>

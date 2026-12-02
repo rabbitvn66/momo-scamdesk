@@ -1,4 +1,4 @@
-# Quyết định dự án ScamDesk
+# Quyết định dự án Mori
 
 **Cập nhật lần cuối:** 29/11/2026. Đây là nguồn sự thật duy nhất cho các quyết định đã chốt. Khi có thay đổi, thêm dòng mới, không xóa dòng cũ.
 
@@ -45,13 +45,13 @@
 
 - **D22 (01/12/2026):** Baseline bảo mật: throttle đăng nhập theo IP băm (không khóa tài khoản), vá open redirect, header bảo mật, ưu tiên header IP của nền tảng, audit đăng nhập; giới hạn đã biết: kẻ có nhiều IP vượt được throttle, CSP chưa chặn script vì Next.js cần inline.
 
-- **D23 (01/12/2026):** Thêm module cảnh báo bảo mật hệ thống (W17): một bảng `security_alerts` (ngoại lệ có chủ đích của D10), luật minh họa (`SECURITY_RULES_V1`), AI chỉ ghi chú theo yêu cầu analyst từ số liệu tổng hợp; không tự chặn; chỉ phạm vi ScamDesk demo.
+- **D23 (01/12/2026):** Thêm module cảnh báo bảo mật hệ thống (W17): một bảng `security_alerts` (ngoại lệ có chủ đích của D10), luật minh họa (`SECURITY_RULES_V1`), AI chỉ ghi chú theo yêu cầu analyst từ số liệu tổng hợp; không tự chặn; chỉ phạm vi Mori demo.
 
 - **D24 (01/12/2026):** Precheck kiểm tra liên kết bằng heuristic xác định (`url-check.ts`), không truy cập mạng, không danh sách thương hiệu; trần `+40`; khớp domain đã xác nhận (`lookup_eligible = true`) ép `high`; hạn chế: heuristic dễ bị né, chưa đánh giá độ chính xác, thiếu public-suffix list nên chỉ khớp chính xác hoặc tên miền con của domain đã xác nhận.
 
 - **D25 (01/12/2026):** Mở rộng seed demo bằng các cụm synthetic; hai cụm `synthetic pre-confirmed` là ngoại lệ có nhãn của D21, không chứng minh thao tác promote đã chạy. Bộ hồi quy luật xác định chỉ so với đặc tả, không phải độ chính xác trên dữ liệu lừa đảo thật. Nhãn kỳ vọng được viết và commit trước lần chạy đầu; sai lệch giữ nguyên trong dataset v1, ghi baseline và câu hỏi đặc tả.
 
-- **D26 (01/12/2026):** Cổng báo cáo sự cố bảo mật công khai tối giản (`/security-report`): bảng `security_reports` (ngoại lệ D10 lần hai), AI không đọc nội dung công khai, chặn bí mật, honeypot, rate limit chặt (3/giờ/IP băm), trần backlog (300 toàn hệ thống / 5 theo IP), lưu 30 ngày; chỉ phạm vi ScamDesk demo.
+- **D26 (01/12/2026):** Cổng báo cáo sự cố bảo mật công khai tối giản (`/security-report`): bảng `security_reports` (ngoại lệ D10 lần hai), AI không đọc nội dung công khai, chặn bí mật, honeypot, rate limit chặt (3/giờ/IP băm), trần backlog (300 toàn hệ thống / 5 theo IP), lưu 30 ngày; chỉ phạm vi Mori demo.
 
 - **D27 (01/12/2026):** Lookup dùng định nghĩa chỉ báo chung D21; Lookup/Practice ghi sự kiện bảo mật đã băm, Practice không chặn lựa chọn vì tín hiệu injection. Health công khai chỉ trả trạng thái và thời điểm; chẩn đoán chi tiết chỉ analyst, không lộ giá trị môi trường, không gọi LLM. Phạm vi a11y/di động: chín trang công khai và đăng nhập, bổ sung thuộc tính/CSS, giữ nguyên chữ hiện có.
 

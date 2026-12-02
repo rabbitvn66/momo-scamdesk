@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const routes = ["/", "/report", "/report/DEMO-mobile", "/alerts", "/precheck", "/lookup", "/practice", "/security-report", "/login", "/analyst/login"];
 
-for (const width of [360, 390]) {
+for (const width of [375, 768, 1280]) {
   test(`@mock public pages at ${width}px: headings, labels, targets and overflow`, async ({ page }, testInfo) => {
     test.setTimeout(180000);
     await page.setViewportSize({ width, height: 740 });
@@ -16,7 +16,7 @@ for (const width of [360, 390]) {
       for (const button of await page.getByRole("main").getByRole("button").all()) {
         if (await button.isVisible()) expect((await button.boundingBox())!.height, path).toBeGreaterThanOrEqual(44);
       }
-      if (["/", "/lookup", "/precheck", "/report"].includes(path)) {
+      if (["/", "/login", "/lookup", "/precheck", "/report"].includes(path)) {
         await page.screenshot({ path: testInfo.outputPath(`${path.slice(1)}-${width}.png`), fullPage: true });
       }
     }
@@ -89,6 +89,6 @@ test("health và trang hệ thống backend thật (opt-in)", async ({ page }, t
   console.info("Health checks chưa đạt:", body.checks.filter((check) => !check.ok).map((check) => check.code));
   await page.goto("/analyst/system");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Hệ thống");
-  await expect(page.getByText("DB_CONNECTION", { exact: false })).toBeVisible();
+  await expect(page.getByText("Đạt: Kết nối cơ sở dữ liệu", { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("analyst-system.png"), fullPage: true });
 });
