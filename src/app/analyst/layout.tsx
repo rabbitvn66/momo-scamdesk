@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { roleHome } from "@/lib/auth/access";
-import { Menu } from "lucide-react";
+import { Menu, ShieldCheck } from "lucide-react";
+import { isActiveNavigationPath } from "@/lib/ui/roleNavigation";
 import { getSession } from "@/lib/auth/session";
 import { countOpenSecurityAlerts } from "@/lib/db/queries/securityAlerts";
 import { countNewSecurityReports } from "@/lib/db/queries/securityReports";
@@ -55,8 +56,8 @@ export default async function AnalystLayout({
       <div className="flex flex-1 flex-col md:flex-row">
         <aside className="border-b border-line bg-surface md:w-64 md:shrink-0 md:border-b-0 md:border-r">
           <div className="flex items-center justify-between px-4 py-3 md:border-b md:border-line">
-            <Link href="/analyst" className="text-base font-bold text-primary">
-              ScamDesk
+            <Link href="/analyst" className="inline-flex min-h-11 items-center gap-2 text-base font-bold text-primary">
+              <ShieldCheck aria-hidden="true" className="size-5" /> ScamDesk
             </Link>
             <details className="relative md:hidden">
               <summary
@@ -73,11 +74,11 @@ export default async function AnalystLayout({
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="flex min-h-10 items-center justify-between rounded-lg px-3 text-sm font-medium text-ink-900 hover:bg-primary-50"
+                    className="flex min-h-11 items-center justify-between rounded-lg px-3 text-sm font-medium text-ink-900 hover:bg-primary-50"
                   >
                     <span>{item.label}</span>
                     {item.badge !== undefined && (
-                      <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-900">
+                      <span className="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary">
                         {item.badge}
                       </span>
                     )}
@@ -96,11 +97,11 @@ export default async function AnalystLayout({
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex min-h-10 items-center justify-between rounded-lg px-3 text-sm font-medium text-ink-900 hover:bg-primary-50 hover:text-primary"
+                className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-medium text-ink-900 hover:bg-primary-50 hover:text-primary"
               >
                 <span>{item.label}</span>
                 {item.badge !== undefined && (
-                  <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-900">
+                  <span className="rounded-full bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary">
                     {item.badge}
                   </span>
                 )}
