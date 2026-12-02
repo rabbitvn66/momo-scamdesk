@@ -365,11 +365,12 @@ export async function updateCaseAnalyst(
       detail: { changedFields: Object.keys(params).filter(key => params[key as keyof UpdateCaseAnalystParams] !== undefined),
         previous_status: row.status, new_status: params.status ?? row.status, reason: observed?.reason },
     });
-    if (row.outcome === "confirmed_scam" && params.outcome !== undefined && params.outcome !== "confirmed_scam") {
-      await tx.update(entities).set({ lookup_eligible: false }).where(eq(entities.case_id, id));
-      await tx.insert(auditEvents).values({
+    if (params.outcome !== undefined && params.outcome !== "confirmed_scam") {
+      // Explicitly revise even seed-preconfirmed flags when a human records a non-scam/unknown outcome.
+      const revoked = await tx.update(entities).set({ lookup_eligible: false }).where(and(eq(entities.case_id, id), eq(entities.lookup_eligible, true))).returning({ id: entities.id });
+      if (revoked.length) await tx.insert(auditEvents).values({
         actor: "analyst", action: "indicators_revoked_auto", target_type: "case", target_id: id,
-        detail: { previous_outcome: row.outcome, new_outcome: params.outcome, reason: observed?.reason },
+        detail: { previous_outcome: row.outcome, new_outcome: params.outcome, reason: observed?.reason, revoked_count: revoked.length, revoked_ids: revoked.map(entity => entity.id) },
       });
     }
   });

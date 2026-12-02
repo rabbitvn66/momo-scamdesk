@@ -5,26 +5,19 @@ import { getSession } from "@/lib/auth/session";
 import {
   getCaseById,
   getCaseAccessToken,
-  updateCaseAfterConfirm,
   updateCaseAnalyst,
   CaseUpdateConflict,
   getLinkedCount,
 } from "@/lib/db/queries/cases";
-import {
-  getEntitiesByCaseId,
-  updateEntityConfirmed,
-  insertEntities,
-} from "@/lib/db/queries/entities";
+import { getEntitiesByCaseId } from "@/lib/db/queries/entities";
 import { getEvidenceByCaseId } from "@/lib/db/queries/evidence";
 import { getCaseFilesMetadata, markCaseFilesExpired } from "@/lib/db/queries/caseFiles";
 import { buildReporterReview } from "@/lib/cases/review";
 import { runMatchingAfterConfirm } from "@/lib/cases/matching-hook";
-import { normalizeEntityValue, maskIdentifier } from "@/lib/matching/normalize";
-import { calculateUrgencyScore } from "@/lib/triage/urgency";
 import { createErrorResponse } from "@/lib/http/errors";
-import { audit } from "@/lib/audit";
 import { AnalystConfirmSchema, ConfirmationError } from "@/lib/cases/analyst-confirm";
-import { confirmCaseAsAnalyst } from "@/lib/db/queries/analystConfirmation";
+import { confirmCaseAsAnalyst, confirmCaseAsReporter } from "@/lib/db/queries/analystConfirmation";
+import { planReporterConfirmation } from "@/lib/cases/reporter-confirm";
 import { CASE_STATUSES, CASE_OUTCOMES, ENTITY_TYPES } from "@/lib/db/schema";
 import type { CaseStatus } from "@/lib/db/schema";
 
@@ -231,6 +224,7 @@ export async function PATCH(
     return NextResponse.json({ success: true, status: "ready", matching, audit_saved: true });
   }
 
+  let reporterTokenHash: string | null = null;
   // Xác thực trước khi Zod duyệt các trường và mảng do client cung cấp.
   if (input.action === "analyst_update") {
     const session = await getSession();
@@ -245,6 +239,7 @@ export async function PATCH(
     if (!verifyReporterToken(tokenHeader, storedHash)) {
       return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
     }
+    reporterTokenHash = storedHash;
   }
 
   // Zod 3 vẫn duyệt phần tử khi .max() thất bại; giới hạn mảng trước safeParse.
@@ -267,160 +262,24 @@ export async function PATCH(
   // NHÁNH 1: REPORTER CONFIRM
   // ==========================================
   if (body.action === "reporter_confirm") {
-    if (caseRow.status !== "needs_confirmation" && caseRow.status !== "degraded") {
-      return createErrorResponse(
-        "invalid_input",
-        "Chỉ có thể xác nhận ca đang chờ bổ sung hoặc cần xác nhận thông tin."
-      );
+    if (!reporterTokenHash) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
+    try {
+      // Fail early without mutation; the transaction repeats validation under row locks.
+      planReporterConfirmation(body, caseRow, await getEntitiesByCaseId(id));
+      const saved = await confirmCaseAsReporter(id, body, reporterTokenHash);
+      if (saved === "not_found") return createErrorResponse("not_found", "Không tìm thấy hồ sơ.");
+    } catch (error) {
+      if (error instanceof ConfirmationError) return createErrorResponse("invalid_input", error.message);
+      return createErrorResponse("db_unavailable", "Không thể lưu xác nhận và nhật ký. Vui lòng tải lại hồ sơ để kiểm tra.");
     }
-
-    const existingEntities = await getEntitiesByCaseId(id);
-    const existingEntitiesMap = new Map(existingEntities.map((e) => [e.id, e]));
-
-    const updatedEntityFields: string[] = [];
-
-    // 1. Cập nhật các entity đã có
-    for (const ent of body.entities) {
-      const current = existingEntitiesMap.get(ent.id);
-      if (!current) {
-        return createErrorResponse("invalid_input", "Không tìm thấy định danh cần cập nhật.");
-      }
-
-      const normResult = normalizeEntityValue(current.type, ent.value);
-      if (!normResult.isValid) {
-        return createErrorResponse(
-          "invalid_input",
-          `Định dạng ${current.type === "account" ? "số tài khoản" : current.type === "phone" ? "số điện thoại" : "địa chỉ website/tên miền"} không hợp lệ: "${ent.value}"`
-        );
-      }
-
-      const masked = maskIdentifier(normResult.normalized);
-      await updateEntityConfirmed(current.id, {
-        value_normalized: normResult.normalized,
-        value_masked: masked,
-        needs_confirmation: false,
-        confirmed_by: "reporter",
-      });
-
-      if (!updatedEntityFields.includes(current.type)) {
-        updatedEntityFields.push(current.type);
-      }
+    const matching = await runMatchingAfterConfirm(id);
+    try {
+      const review = await buildReporterReview(id);
+      return NextResponse.json({ success: true, status: review.status, review, matching, audit_saved: true },
+        { headers: { "Cache-Control": "private, no-store" } });
+    } catch {
+      return createErrorResponse("db_unavailable", "Xác nhận đã lưu nhưng chưa tải được hồ sơ. Vui lòng tải lại, không gửi lại xác nhận.");
     }
-
-    // 2. Thêm entity thủ công: khi status="degraded" hoặc ca chưa có entity
-    const canAddManualEntities =
-      caseRow.status === "degraded" || existingEntities.length === 0;
-
-    let addedEntitiesCount = 0;
-    if (body.new_entities && body.new_entities.length > 0) {
-      if (!canAddManualEntities) {
-        return createErrorResponse(
-          "invalid_input",
-          "Chỉ được thêm định danh thủ công khi ca cần bổ sung hoặc chưa có định danh nào"
-        );
-      }
-
-      const rowsToInsert = [];
-      for (const newEnt of body.new_entities) {
-        const normResult = normalizeEntityValue(newEnt.type, newEnt.value);
-        if (!normResult.isValid) {
-          return createErrorResponse(
-            "invalid_input",
-            `Định dạng ${newEnt.type === "account" ? "số tài khoản" : newEnt.type === "phone" ? "số điện thoại" : "địa chỉ website/tên miền"} không hợp lệ: "${newEnt.value}"`
-          );
-        }
-
-        const masked = maskIdentifier(normResult.normalized);
-        rowsToInsert.push({
-          case_id: id,
-          type: newEnt.type,
-          value_normalized: normResult.normalized,
-          value_masked: masked,
-          bank: newEnt.bank ?? null,
-          needs_confirmation: false,
-          confirmed_by: "reporter" as const,
-          lookup_eligible: false,
-        });
-
-        if (!updatedEntityFields.includes(newEnt.type)) {
-          updatedEntityFields.push(newEnt.type);
-        }
-      }
-
-      if (rowsToInsert.length > 0) {
-        await insertEntities(rowsToInsert);
-        addedEntitiesCount = rowsToInsert.length;
-      }
-    }
-
-    // 3. Kiểm tra điều kiện sang "ready": cần ít nhất một entity hoặc amount_vnd mới cho sang "ready"
-    const totalEntitiesNow =
-      existingEntities.length + addedEntitiesCount;
-    const finalAmountVnd =
-      body.amount_vnd !== undefined ? body.amount_vnd : caseRow.amount_vnd;
-
-    const hasEntityOrAmount =
-      totalEntitiesNow > 0 || (finalAmountVnd !== null && finalAmountVnd !== undefined);
-
-    if (!hasEntityOrAmount) {
-      return createErrorResponse(
-        "invalid_input",
-        "Ca cần ít nhất một định danh hợp lệ hoặc số tiền thiệt hại để chuyển sang trạng thái sẵn sàng"
-      );
-    }
-
-    const finalTransactionTime =
-      body.transaction_time !== undefined
-        ? body.transaction_time ? new Date(body.transaction_time) : null
-        : caseRow.transaction_time;
-
-    const urgency = calculateUrgencyScore({
-      amountVnd: finalAmountVnd,
-      transactionTime: finalTransactionTime,
-      linkedCasesCount: 0,
-    });
-
-    const currentFieldState = (caseRow.field_state as Record<string, string>) || {};
-    const updatedFieldState = { ...currentFieldState };
-    for (const f of updatedEntityFields) {
-      updatedFieldState[f] = "reporter_confirmed";
-    }
-    if (body.amount_vnd !== undefined) {
-      updatedFieldState["amount_vnd"] = "reporter_confirmed";
-    }
-    if (body.transaction_time !== undefined) {
-      updatedFieldState["transaction_time"] = "reporter_confirmed";
-    }
-
-    await updateCaseAfterConfirm(id, {
-      status: "ready",
-      urgency_score: urgency,
-      field_state: updatedFieldState,
-      amount_vnd: finalAmountVnd,
-      transaction_time: finalTransactionTime,
-    });
-
-    await runMatchingAfterConfirm(id);
-
-    await audit({
-      actor: "reporter",
-      action: "reporter_confirm",
-      targetType: "case",
-      targetId: id,
-      detail: {
-        changedFields: updatedEntityFields,
-        amountConfirmed: body.amount_vnd !== undefined,
-        timeConfirmed: body.transaction_time !== undefined,
-        addedEntitiesCount,
-      },
-    });
-
-    const updatedReview = await buildReporterReview(id);
-    return NextResponse.json({
-      success: true,
-      status: "ready",
-      review: updatedReview,
-    });
   }
 
   // ==========================================

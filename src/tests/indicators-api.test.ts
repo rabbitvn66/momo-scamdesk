@@ -10,6 +10,7 @@ const mockRevokeAllCaseIndicators = vi.fn();
 const mockLogAuditEvent = vi.fn();
 const mockAudit = vi.fn();
 const mockUpdateCaseAnalyst = vi.fn();
+const mockMutateCaseIndicators = vi.fn();
 
 vi.mock("@/lib/auth/session", () => ({
   requireAnalyst: (...args: unknown[]) => mockRequireAnalyst(...args),
@@ -27,6 +28,7 @@ vi.mock("@/lib/db/queries/entities", () => ({
 }));
 
 vi.mock("@/lib/db/queries/indicators", () => ({
+  mutateCaseIndicators: (...args: unknown[]) => mockMutateCaseIndicators(...args),
   countDistinctEligibleCasesForEntity: (...args: unknown[]) => mockCountDistinct(...args),
   setEntitiesLookupEligible: (...args: unknown[]) => mockSetLookupEligible(...args),
   revokeAllCaseIndicators: (...args: unknown[]) => mockRevokeAllCaseIndicators(...args),
@@ -90,6 +92,7 @@ describe("POST /api/cases/[id]/indicators", () => {
     mockLogAuditEvent.mockResolvedValue(undefined);
     mockRevokeAllCaseIndicators.mockResolvedValue({ ok: true });
     mockUpdateCaseAnalyst.mockResolvedValue(undefined);
+    mockMutateCaseIndicators.mockReset();
     mockAudit.mockResolvedValue(undefined);
   });
 
@@ -113,6 +116,7 @@ describe("POST /api/cases/[id]/indicators", () => {
   });
 
   it("promote chỉ đặt cờ cho entity đủ điều kiện, bỏ qua entity ngoài ca / chưa xác nhận, và ghi audit không lộ định danh", async () => {
+    mockMutateCaseIndicators.mockResolvedValue({promoted:[ENT_OK],skipped:[{entity_id:ENT_UNCONFIRMED,reason_code:"entity_not_confirmed"},{entity_id:ENT_OTHER_CASE,reason_code:"not_in_case"}]});
     const res = await indicatorsPost(
       makePost({
         action: "promote",
@@ -128,16 +132,14 @@ describe("POST /api/cases/[id]/indicators", () => {
       { entity_id: ENT_UNCONFIRMED, reason_code: "entity_not_confirmed" },
       { entity_id: ENT_OTHER_CASE, reason_code: "not_in_case" },
     ]);
-    expect(mockSetLookupEligible).toHaveBeenCalledWith(CASE_ID, [ENT_OK], true);
-
-    const auditCall = mockLogAuditEvent.mock.calls[0]?.[0];
-    expect(auditCall.action).toBe("indicators_promoted");
-    const serializedAudit = JSON.stringify(auditCall);
-    expect(serializedAudit).not.toContain("DEMO-ACC-9001");
-    expect(serializedAudit).not.toContain("DEMO-PHONE-0001");
+    expect(mockMutateCaseIndicators).toHaveBeenCalledWith(CASE_ID, expect.objectContaining({action:"promote",entity_ids:[ENT_OK, ENT_UNCONFIRMED, ENT_OTHER_CASE]}), "analyst");
+    expect(data.audit_saved).toBe(true);
+    expect(mockSetLookupEligible).not.toHaveBeenCalled();
+    expect(mockLogAuditEvent).not.toHaveBeenCalled();
   });
 
   it("revoke đặt lookup_eligible = false và ghi audit", async () => {
+    mockMutateCaseIndicators.mockResolvedValue({revoked:[ENT_OK],skipped:[]});
     const res = await indicatorsPost(
       makePost({
         action: "revoke",
@@ -149,10 +151,17 @@ describe("POST /api/cases/[id]/indicators", () => {
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.revoked).toEqual([ENT_OK]);
-    expect(mockSetLookupEligible).toHaveBeenCalledWith(CASE_ID, [ENT_OK], false);
-    expect(mockLogAuditEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "indicators_revoked" })
-    );
+    expect(mockMutateCaseIndicators).toHaveBeenCalledWith(CASE_ID,expect.objectContaining({action:"revoke",entity_ids:[ENT_OK]}),"analyst");
+    expect(data.audit_saved).toBe(true);
+    expect(mockSetLookupEligible).not.toHaveBeenCalled();
+    expect(mockLogAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it("returns an error if the indicator transaction or audit fails", async () => {
+    mockMutateCaseIndicators.mockRejectedValueOnce(new Error("audit unavailable"));
+    const res = await indicatorsPost(makePost({action:"promote",entity_ids:[ENT_OK],reason:"Đã đối chiếu hồ sơ"}), {params:Promise.resolve({id:CASE_ID})});
+    expect(res.status).toBe(503);
+    expect((await res.json()).success).not.toBe(true);
   });
 
   it("PATCH đổi outcome khỏi confirmed_scam tự động revoke toàn bộ chỉ báo và ghi audit", async () => {

@@ -23,6 +23,9 @@ vi.mock("@/lib/cases/process", () => ({
   runMatchingAfterConfirm: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock("@/lib/db/queries/analystConfirmation", () => ({ confirmCaseAsReporter: vi.fn().mockResolvedValue("ready"), confirmCaseAsAnalyst: vi.fn() }));
+vi.mock("@/lib/cases/matching-hook", () => ({ runMatchingAfterConfirm: vi.fn().mockResolvedValue("no_profile") }));
+
 vi.mock("@/lib/cases/review", () => ({
   buildReporterReview: vi.fn(),
 }));
@@ -63,7 +66,8 @@ import { requireAnalyst, getSession } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { getCaseById, getCaseAccessToken, insertCase, getCasesQueue } from "@/lib/db/queries/cases";
 import { buildReporterReview } from "@/lib/cases/review";
-import { getEntitiesByCaseId, insertEntities } from "@/lib/db/queries/entities";
+import { getEntitiesByCaseId } from "@/lib/db/queries/entities";
+import { confirmCaseAsReporter } from "@/lib/db/queries/analystConfirmation";
 import { audit } from "@/lib/audit";
 import { cleanupExpiredFiles } from "../../scripts/cleanup-files";
 
@@ -679,16 +683,7 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
       expect(res.status).toBe(200);
       const json = await res.json();
       expect(json.status).toBe("ready");
-      expect(insertEntities).toHaveBeenCalledWith(
-        expect.arrayContaining([
-          expect.objectContaining({
-            type: "phone",
-            value_normalized: "0912345678",
-            confirmed_by: "reporter",
-            needs_confirmation: false,
-          }),
-        ])
-      );
+      expect(confirmCaseAsReporter).toHaveBeenCalledWith(caseId, expect.objectContaining({new_entities:[expect.objectContaining({type:"phone",value:"0912345678"})]}), hashedToken);
     });
 
     it("reporter_confirm từ chối sang ready khi không có cả entity lẫn amount_vnd", async () => {
