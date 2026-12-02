@@ -60,7 +60,7 @@ export function AdvisoryCard({ item, expanded = false }: { item: AdvisoryCardIte
         <div className="mt-4 space-y-4">
       <div>
         <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-600">
-          Chuyện đang xảy ra
+          {item.origin === "news" ? "Nội dung nguồn tham khảo" : "Tình huống tổng hợp"}
         </h3>
         <p className="mt-1 text-sm leading-6 text-ink-900">{c.story}</p>
       </div>

@@ -27,3 +27,6 @@ Khi agent local có mạng: tải từ trang nguồn; kiểm tra không có ngư
 - `npx tsx scripts/seed-advisories.ts` mặc định validate, không ghi DB. Chỉ `npx tsx --env-file=.env.local scripts/seed-advisories.ts --apply` trên DB test riêng hoặc DB demo được owner cho phép. Không --publish. Toàn bộ file validate trước ghi; dedupe theo URL; lỗi DB không coi là duplicate. Không cập nhật đè bản hiện hữu.
 - Kiểm tra thực tế 10 draft, chạy lại seed, quyền analyst, nguồn/ảnh, đồng thời hai phiên, audit failure rollback, duyệt rồi thu hồi, feed công khai không lộ bản nháp. Không thay đổi polling PR17.
 - Chưa chạy unit/E2E; không seed hay publish DB dùng chung. Ảnh và kiểm thử là blocker.
+
+### Kiểm soát phiên bản và audit
+Các thao tác sửa, soạn AI, xuất bản, từ chối và thu hồi gửi `expected_updated_at` từ bản đang hiển thị. Server khóa dòng, so sánh trạng thái/phiên bản, lưu thay đổi cùng audit trong transaction. Gợi ý làm mới không báo thành công nếu ghi DB thất bại. Chặn xuất bản nguồn news không nằm trong bộ đã đối chiếu hoặc ảnh ngoài manifest. Có nút từ chối/thu hồi thực tế và tab đã từ chối. Không sửa polling của TASK 029. Kiểm thử transaction PostgreSQL thật vẫn cần DB test riêng.

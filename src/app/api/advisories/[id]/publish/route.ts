@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAnalyst } from "@/lib/auth/session";
-import { audit } from "@/lib/audit";
 import { createErrorResponse } from "@/lib/http/errors";
 import { AdvisoryContentSchema } from "@/lib/advisories/content";
 import { lintAdvisoryContent, lintAdvisoryTitle } from "@/lib/advisories/lint";
+import { editorialIssue, matchesAdvisoryVersion } from "@/lib/advisories/editorial";
 import { canPublishPublicSystemAdvisory } from "@/lib/advisories/signals";
 import { getAdvisoryById, updateAdvisory } from "@/lib/db/queries/advisories";
 
@@ -47,7 +47,7 @@ export async function POST(
     );
   }
 
-  if (existing.item.updated_at.getTime() !== new Date(parsed.data.expected_updated_at).getTime()) {
+  if (!matchesAdvisoryVersion(existing.item.updated_at, parsed.data.expected_updated_at)) {
     return createErrorResponse("invalid_input", "Bản nháp đã thay đổi. Tải lại và kiểm tra trước khi xuất bản.");
   }
   const finalReviewNote = parsed.data.review_note ?? existing.item.review_note ?? "";
@@ -63,6 +63,8 @@ export async function POST(
     return createErrorResponse("invalid_input", "Nội dung cảnh báo chưa hợp lệ.");
   }
 
+  const editorial = editorialIssue(existing.item.origin, contentParsed.data, existing.item.sources);
+  if (editorial) return createErrorResponse("invalid_input", editorial);
   const lintIssues = [...lintAdvisoryContent(contentParsed.data), ...lintAdvisoryTitle(existing.item.title)];
   if (lintIssues.length > 0) {
     return createErrorResponse(
@@ -95,22 +97,10 @@ export async function POST(
     published_by: session.userId ?? "analyst",
     published_at: now,
     expires_at: expiresAt,
-  }, existing.item);
+  }, existing.item, { action: "advisory_published", analystId: session.userId ?? "analyst" });
 
-  if (!updated.ok) return createErrorResponse("db_unavailable", "Không thể xuất bản cảnh báo.");
+  if (!updated.ok) return createErrorResponse("db_unavailable", "Không thể xuất bản cảnh báo và nhật ký.");
   if (!updated.item) return createErrorResponse("invalid_input", "Bản nháp đã thay đổi. Vui lòng tải lại.");
-
-  await audit({
-    actor: "analyst",
-    action: "advisory_published",
-    targetType: "advisory",
-    targetId: id,
-    detail: {
-      advisory_id: id,
-      category: updated.item.category,
-      audience: updated.item.audience,
-    },
-  });
 
   return NextResponse.json({ success: true, item: updated.item });
 }

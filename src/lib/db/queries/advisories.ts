@@ -2,6 +2,7 @@ import { and, count, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm"
 import { db } from "@/lib/db/client";
 import {
   advisories,
+  auditEvents,
   type AdvisoryAudience,
   type AdvisoryCategory,
   type AdvisoryOrigin,
@@ -40,7 +41,7 @@ export async function upsertSuggestedAdvisory(input: {
         set: {
           title: sql`excluded.title`,
           evidence: sql`excluded.evidence`,
-          updated_at: new Date(),
+          updated_at: sql`greatest(clock_timestamp(), ${advisories.updated_at} + interval '1 millisecond')`,
         },
         // Không ghi đè bản mà staff đã soạn/duyệt/từ chối/lưu trữ
         setWhere: eq(advisories.status, "suggested"),
@@ -128,9 +129,10 @@ export async function createAdvisory(input: {
   published_by?: string | null;
   published_at?: Date | null;
   expires_at?: Date | null;
-}, options?: { skipDuplicate?: boolean }): Promise<{ ok: boolean; item: AdvisoryRow | null }> {
+}, options?: { skipDuplicate?: boolean; event?: { action: string; analystId: string } }): Promise<{ ok: boolean; item: AdvisoryRow | null }> {
   try {
-    const insert = db
+    const item = await db.transaction(async tx => {
+    const insert = tx
       .insert(advisories)
       .values({
         dedupe_key: input.dedupe_key,
@@ -149,7 +151,14 @@ export async function createAdvisory(input: {
         expires_at: input.expires_at ?? null,
       });
     const rows = await (options?.skipDuplicate ? insert.onConflictDoNothing({ target: advisories.dedupe_key }) : insert).returning();
-    return { ok: true, item: rows[0] ?? null };
+    const item = rows[0] ?? null;
+    if (item && options?.event) await tx.insert(auditEvents).values({
+      actor: "analyst", action: options.event.action, target_type: "advisory", target_id: item.id,
+      detail: { advisory_id: item.id, category: item.category, audience: item.audience, new_status: item.status, analyst_id: options.event.analystId },
+    });
+    return item;
+    });
+    return { ok: true, item };
   } catch {
     console.error("[Advisories Create Error]");
     return { ok: false, item: null };
@@ -170,18 +179,27 @@ export async function updateAdvisory(
     published_at: Date | null;
     expires_at: Date | null;
   }>,
-  observed?: { status: AdvisoryStatus; updated_at: Date }
+  observed: { status: AdvisoryStatus; updated_at: Date },
+  event: { action: string; analystId: string }
 ): Promise<{ ok: boolean; item: AdvisoryRow | null }> {
   try {
-    const rows = await db
-      .update(advisories)
-      .set({
-        ...params,
-        updated_at: new Date(),
-      })
-      .where(observed ? and(eq(advisories.id, id), eq(advisories.status, observed.status), eq(advisories.updated_at, observed.updated_at)) : eq(advisories.id, id))
-      .returning();
-    return { ok: true, item: rows[0] ?? null };
+    const item = await db.transaction(async tx => {
+      const [current] = await tx.select().from(advisories).where(eq(advisories.id, id)).for("update");
+      // Compare Date values under lock, not SQL timestamp equality: PostgreSQL can
+      // retain microseconds that are lost when a value is serialized as a JS Date.
+      if (!current || current.status !== observed.status || current.updated_at.getTime() !== observed.updated_at.getTime()) return null;
+      const [updated] = await tx.update(advisories).set({
+        ...params, updated_at: new Date(Math.max(Date.now(), current.updated_at.getTime() + 1)),
+      }).where(eq(advisories.id, id)).returning();
+      if (!updated) throw new Error("Advisory disappeared during update");
+      await tx.insert(auditEvents).values({
+        actor: "analyst", action: event.action, target_type: "advisory", target_id: id,
+        detail: { advisory_id: id, category: updated.category, audience: updated.audience,
+          previous_status: current.status, new_status: updated.status, analyst_id: event.analystId },
+      });
+      return updated;
+    });
+    return { ok: true, item };
   } catch {
     console.error("[Advisories Update Error]");
     return { ok: false, item: null };

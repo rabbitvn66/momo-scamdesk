@@ -2,10 +2,10 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAnalyst } from "@/lib/auth/session";
-import { audit } from "@/lib/audit";
 import { createErrorResponse } from "@/lib/http/errors";
 import { AdvisoryContentSchema } from "@/lib/advisories/content";
-import { lintAdvisoryContent } from "@/lib/advisories/lint";
+import { editorialIssue } from "@/lib/advisories/editorial";
+import { lintAdvisoryContent, lintAdvisoryTitle } from "@/lib/advisories/lint";
 import { createAdvisory, listAdvisories } from "@/lib/db/queries/advisories";
 import {
   ADVISORY_AUDIENCES,
@@ -73,7 +73,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const lintIssues = lintAdvisoryContent(parsed.data.content);
+  const editorial = editorialIssue("manual", parsed.data.content, null);
+  if (editorial) return createErrorResponse("invalid_input", editorial);
+  const lintIssues = [...lintAdvisoryContent(parsed.data.content), ...lintAdvisoryTitle(parsed.data.title)];
   if (lintIssues.length > 0) {
     return createErrorResponse(
       "invalid_input",
@@ -92,23 +94,11 @@ export async function POST(req: NextRequest) {
     title: parsed.data.title,
     content: parsed.data.content as unknown as Record<string, unknown>,
     created_by: session.userId ?? "analyst",
-  });
+  }, { event: { action: "advisory_drafted", analystId: session.userId ?? "analyst" } });
 
   if (!created.ok || !created.item) {
     return createErrorResponse("db_unavailable", "Không thể tạo bản nháp cảnh báo.");
   }
-
-  await audit({
-    actor: "analyst",
-    action: "advisory_drafted",
-    targetType: "advisory",
-    targetId: created.item.id,
-    detail: {
-      advisory_id: created.item.id,
-      category: created.item.category,
-      audience: created.item.audience,
-    },
-  });
 
   return NextResponse.json({ success: true, item: created.item }, { status: 201 });
 }

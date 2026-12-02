@@ -15,6 +15,7 @@ const TABS = [
   { id: "published", label: "Đã xuất bản" },
   { id: "staff", label: "Bản tin nội bộ" },
   { id: "archived", label: "Lưu trữ" },
+  { id: "rejected", label: "Đã từ chối" },
 ] as const;
 
 export function AdvisoryStudioListClient({
