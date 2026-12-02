@@ -275,6 +275,7 @@ export default function CaseDetailPage() {
                 caseId={id}
                 caseOutcome={item.outcome}
                 isSynthetic={item.is_synthetic}
+                onChanged={load}
                 entities={item.entities.map((e) => ({
                   id: e.id,
                   type: e.type,

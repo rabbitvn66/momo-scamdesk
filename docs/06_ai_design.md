@@ -17,6 +17,7 @@ Nếu bỏ AI: khó đọc ảnh/chat tự do, so sánh các cách diễn đạt
 ## 2. Mô hình và hạ tầng AI
 
 - Nhà cung cấp mặc định: **Gemini API (free tier)**, có vision; tên model đặt qua `GEMINI_MODEL`, không hardcode.
+- Cấu hình Preview `final/polish` ngày 02/12/2026 dùng `gemini-3.5-flash-lite` sau khi model cũ trả HTTP 404. [Tài liệu model](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) xác nhận bản ổn định, nhận ảnh/văn bản, hỗ trợ JSON và có tầng miễn phí. Không bật thanh toán hoặc đổi nhà cung cấp; phải kiểm tra bằng lời gọi mới vì cache thành công không chứng minh model hiện tại còn hoạt động.
 - Toàn bộ lời gọi qua `src/lib/ai/adapter.ts`: `generateStructured({ schema, system, input, images?, cacheKey })`.
 - Không huấn luyện model riêng. Không embedding riêng trong MVP.
 - Bản miễn phí có giới hạn tốc độ và có thể dùng dữ liệu để cải thiện sản phẩm của nhà cung cấp → **chỉ gửi dữ liệu synthetic**.

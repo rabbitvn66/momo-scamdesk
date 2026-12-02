@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { displayLabel } from "@/lib/analyst/labels";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 
@@ -24,13 +23,14 @@ export function IndicatorsPanel({
   caseOutcome,
   isSynthetic,
   entities,
+  onChanged,
 }: {
   caseId: string;
   caseOutcome: string | null;
   isSynthetic: boolean;
   entities: IndicatorEntityItem[];
+  onChanged: () => Promise<void>;
 }) {
-  const router = useRouter();
   const [reason, setReason] = useState("");
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -65,17 +65,17 @@ export function IndicatorsPanel({
 
       if (action === "promote") {
         if (Array.isArray(data.promoted) && data.promoted.length > 0) {
+          await onChanged();
           setMessage("Đã đưa định danh vào danh sách tra cứu.");
           setReason("");
-          router.refresh();
         } else if (Array.isArray(data.skipped) && data.skipped.length > 0) {
           const code = data.skipped[0]?.reason_code as string;
           setErrorMsg(REASON_LABELS[code] ?? "Định danh chưa đủ điều kiện đưa vào danh sách.");
         }
       } else {
+        await onChanged();
         setMessage("Đã rút định danh khỏi danh sách tra cứu.");
         setReason("");
-        router.refresh();
       }
     } catch {
       setErrorMsg("Lỗi kết nối khi cập nhật chỉ báo.");

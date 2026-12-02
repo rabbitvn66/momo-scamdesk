@@ -146,6 +146,10 @@ const EntityValueSchema = z.string().trim()
 const TimestampSchema = z.string().max(64, "Thời gian không hợp lệ")
   .datetime({ offset: true, local: true, message: "Thời gian phải là ngày giờ hợp lệ" })
   .refine((value) => Number.isFinite(Date.parse(value)), "Thời gian phải là ngày giờ hợp lệ");
+const DueAtSchema = z.union([
+  z.string().date("Hạn xử lý phải là ngày hợp lệ"),
+  TimestampSchema,
+], { errorMap: () => ({ message: "Hạn xử lý phải là ngày hoặc ngày giờ hợp lệ" }) });
 
 const ExistingEntityConfirmSchema = z.object({
   id: z.string().uuid(),
@@ -172,7 +176,7 @@ const AnalystUpdateSchema = z.object({
   action: z.literal("analyst_update"),
   status: z.enum(CASE_STATUSES).optional(),
   owner: z.string().trim().max(100, "Tên người phụ trách tối đa 100 ký tự").optional(),
-  due_at: TimestampSchema.nullable().optional(),
+  due_at: DueAtSchema.nullable().optional(),
   outcome: z.enum(CASE_OUTCOMES).optional(),
   reason: z.string().trim().max(500, "Lý do tối đa 500 ký tự").optional(),
 });

@@ -147,6 +147,7 @@ describe("case PATCH resource boundaries precede schema traversal and mutations"
     { new_entities: [{ type: "account", value: "DEMO-ACC-1", bank: "a".repeat(101) }] },
     { amount_vnd: -1 }, { amount_vnd: 1.5 }, { amount_vnd: 10_000_000_001 },
     { transaction_time: "invalid" }, { transaction_time: "2026-02-30T10:00" },
+    { transaction_time: "2026-12-02" },
     { transaction_time: "2026-12-02T10:00:00+99:99" },
   ])("rejects invalid reporter fields before reading/mutating the case: %j", async (fields) => {
     const response = await PATCH(request({ action: "reporter_confirm", ...fields }, token), context);
@@ -158,6 +159,7 @@ describe("case PATCH resource boundaries precede schema traversal and mutations"
   it.each([
     { owner: "a".repeat(101) }, { reason: "a".repeat(501) },
     { due_at: "invalid" }, { due_at: "2026-02-30T10:00" },
+    { due_at: "2026-02-30" }, { due_at: "2026-13-02" }, { due_at: "2026-02-29" },
   ])("rejects invalid analyst fields before reading/mutating the case: %j", async (fields) => {
     mocks.session.mockResolvedValue({ role: "analyst" });
     const response = await PATCH(request({ action: "analyst_update", ...fields }), context);
@@ -192,5 +194,13 @@ describe("case PATCH resource boundaries precede schema traversal and mutations"
     expect(mocks.updateCase).toHaveBeenCalledWith(caseId, expect.objectContaining({
       owner: "Chuyên viên", due_at: new Date("2026-12-03T10:00:00+07:00"),
     }));
+  });
+
+  it.each(["2026-12-03", "2028-02-29"])("accepts a valid date-only due_at from the analyst date input: %s", async (date) => {
+    mocks.session.mockResolvedValue({ role: "analyst" });
+    mocks.readCase.mockResolvedValue({ id: caseId, status: "in_progress", outcome: null });
+    const response = await PATCH(request({ action: "analyst_update", due_at: date }), context);
+    expect(response.status).toBe(200);
+    expect(mocks.updateCase).toHaveBeenCalledWith(caseId, expect.objectContaining({ due_at: new Date(date) }));
   });
 });

@@ -15,6 +15,8 @@ for (const account of [
   { role: "admin", prefix: "ADMIN", home: "/admin", denied: ["/analyst", "/me"], deniedApis: ["/api/cases", "/api/health/details", "/api/me"] },
 ] as const) {
   test(`@db unified login and isolated ${account.role} permissions`, async ({ page }) => {
+    // Real login, multiple page redirects and API denials share this test budget.
+    test.setTimeout(120000);
     const email = process.env[`${account.prefix}_DEMO_EMAIL`];
     const password = process.env[`${account.prefix}_DEMO_PASSWORD`];
     test.skip(!email || !password, `Requires configured ${account.role} demo credentials; never replace live login with fixtures.`);

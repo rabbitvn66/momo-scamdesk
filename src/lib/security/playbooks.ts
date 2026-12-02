@@ -17,7 +17,7 @@ export const SECURITY_PLAYBOOKS: Record<string, SecurityPlaybook> = {
     rule_code: "login_brute_force",
     title_vi: "Xử lý nghi ngờ dò mật khẩu đăng nhập",
     checklist_vi: [
-      "Xem lại chuỗi sự kiện sec_login_failed và sec_login_throttled trong trang Nhật ký kiểm toán.",
+      "Xem lại các lần đăng nhập thất bại và bị giới hạn trong trang Nhật ký kiểm toán.",
       "Kiểm tra xem có đăng nhập thành công bất thường cùng thời điểm hay không.",
       "Cân nhắc đổi mật khẩu tài khoản demo sau đợt thử sai mật khẩu kéo dài.",
       "Kiểm tra log triển khai để xác nhận cấu hình rate limit đang hoạt động bình thường.",
@@ -27,7 +27,7 @@ export const SECURITY_PLAYBOOKS: Record<string, SecurityPlaybook> = {
     rule_code: "rate_limit_abuse",
     title_vi: "Xử lý vượt giới hạn tần suất gọi API",
     checklist_vi: [
-      "Xem lại các sự kiện sec_rate_limited trong Nhật ký kiểm toán để xác định scope bị gọi nhiều.",
+      "Xem lại các lần vượt giới hạn yêu cầu trong Nhật ký kiểm toán để xác định chức năng bị gọi nhiều.",
       "Kiểm tra mức sử dụng hạn mức AI và tài nguyên hệ thống trong cùng khung giờ.",
       "Theo dõi thêm ở cửa sổ thời gian kế tiếp xem tần suất có giảm hay không.",
     ],
@@ -45,7 +45,7 @@ export const SECURITY_PLAYBOOKS: Record<string, SecurityPlaybook> = {
     rule_code: "upload_abuse",
     title_vi: "Xử lý tải lên tệp bị từ chối liên tiếp",
     checklist_vi: [
-      "Xem lại các sự kiện sec_upload_rejected trong Nhật ký kiểm toán.",
+      "Xem lại các lần tải tệp bị từ chối trong Nhật ký kiểm toán.",
       "Xác nhận bộ kiểm tra định dạng và dung lượng tệp vẫn đang từ chối đúng.",
     ],
   },
@@ -53,7 +53,7 @@ export const SECURITY_PLAYBOOKS: Record<string, SecurityPlaybook> = {
     rule_code: "unauthorized_probe",
     title_vi: "Xử lý truy cập trái phép API nội bộ",
     checklist_vi: [
-      "Kiểm tra các sự kiện sec_unauthorized_access trong Nhật ký kiểm toán.",
+      "Kiểm tra các lần truy cập không đúng quyền trong Nhật ký kiểm toán.",
       "Xác nhận middleware và kiểm tra phiên đăng nhập vẫn đang trả về 401 đúng quy định.",
     ],
   },
@@ -61,7 +61,7 @@ export const SECURITY_PLAYBOOKS: Record<string, SecurityPlaybook> = {
     rule_code: "indicator_probe",
     title_vi: "Xử lý nghi ngờ dò quét danh sách chỉ báo",
     checklist_vi: [
-      "Xem lại tần suất sự kiện sec_indicator_probe trong Nhật ký kiểm toán.",
+      "Xem lại tần suất các dấu hiệu dò quét chỉ báo trong Nhật ký kiểm toán.",
       "Kiểm tra ngưỡng rate limit công khai của trang mô phỏng chuyển tiền.",
       "Đảm bảo không có dữ liệu nhạy cảm nào bị trả ra ngoài trong phản hồi công khai.",
     ],

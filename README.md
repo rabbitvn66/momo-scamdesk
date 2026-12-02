@@ -48,7 +48,7 @@ Schema đợt chốt bổ sung đúng một bảng được owner phê duyệt: 
 |---|---|
 | `DATABASE_URL` | Chuỗi kết nối PostgreSQL/Supabase; phía Vercel có thể dùng transaction pooler cổng 6543. Mật khẩu nằm trong URL phải được URL-encode. |
 | `GEMINI_API_KEY` | Khóa Gemini phía server, chỉ sử dụng cấu hình miễn phí đã được nhóm xác nhận. |
-| `GEMINI_MODEL` | Model mà khóa đang có quyền sử dụng; không có model mặc định trong code. Kiểm tra quyền và quota thực tế của project. |
+| `GEMINI_MODEL` | Model mà khóa đang có quyền sử dụng; không có model mặc định trong code. Mẫu cấu hình ngày 02/12/2026 dùng `gemini-3.5-flash-lite`; kiểm tra quyền và quota miễn phí thực tế của project. |
 | `SESSION_SECRET` | Khóa ngẫu nhiên riêng, ít nhất 32 ký tự, ký JWT và băm các thông tin phục vụ hạn mức. Không dùng giá trị ví dụ khi triển khai. |
 | `USER_DEMO_EMAIL`, `USER_DEMO_PASSWORD` | Cặp tài khoản vai trò user; mật khẩu ít nhất 8 ký tự. |
 | `ANALYST_DEMO_EMAIL`, `ANALYST_DEMO_PASSWORD` | Cặp tài khoản vai trò analyst; mật khẩu ít nhất 8 ký tự. |
