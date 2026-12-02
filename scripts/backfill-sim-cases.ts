@@ -9,9 +9,9 @@
  *   npx tsx --env-file=.env.local scripts/backfill-sim-cases.ts --apply
  */
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "../src/lib/db/client";
-import { cases, entities, simVariants } from "../src/lib/db/schema";
+import { cases, simVariants } from "../src/lib/db/schema";
 import { SCENARIOS, generateVariantsFromScenario, type SimVariant } from "../src/lib/sim/variants";
 
 const LEAKED_PATTERNS = [
@@ -33,8 +33,7 @@ function hasLeakedLabel(text: string | null | undefined): boolean {
 }
 
 async function main() {
-  const apply = process.argv.includes("--apply");
-  const dryRun = !apply || process.argv.includes("--dry-run");
+  const apply = process.argv.includes("--apply") && !process.argv.includes("--dry-run");
 
   // Build lookup map from deterministic case_id -> regenerated clean SimVariant
   const variantByCaseId = new Map<string, SimVariant>();
@@ -49,69 +48,51 @@ async function main() {
       id: cases.id,
       summary: cases.summary,
       raw_text: cases.raw_text,
-      scenario_family: cases.scenario_family,
+      is_synthetic: cases.is_synthetic,
     })
     .from(cases)
-    .where(eq(cases.source, "sim"));
+    .where(and(eq(cases.source, "sim"), eq(cases.is_synthetic, true)));
+
+  const lineage = await db.select({ case_id: simVariants.case_id }).from(simVariants);
+  const knownCaseIds = new Set(lineage.map((row) => row.case_id).filter((id): id is string => Boolean(id)));
 
   let updatedCases = 0;
-  let updatedEntities = 0;
+  let unsafeRawText = 0;
+  const summaryUpdates: Array<{ id: string; summary: string }> = [];
 
   for (const row of simCases) {
-    const cleanVariant = variantByCaseId.get(row.id);
-    const needsCaseUpdate =
-      hasLeakedLabel(row.summary) ||
-      hasLeakedLabel(row.raw_text) ||
-      (cleanVariant ? row.summary !== cleanVariant.summary : false);
+    const cleanVariant = knownCaseIds.has(row.id) ? variantByCaseId.get(row.id) : undefined;
+    if (cleanVariant && hasLeakedLabel(row.raw_text)) unsafeRawText++;
+    const needsCaseUpdate = Boolean(cleanVariant && hasLeakedLabel(row.summary));
 
     if (needsCaseUpdate && cleanVariant) {
       updatedCases++;
-      if (!dryRun) {
-        await db
-          .update(cases)
-          .set({
-            summary: cleanVariant.summary,
-            raw_text: cleanVariant.raw_text,
-            tactic_profile: cleanVariant.tactic_profile,
-          })
-          .where(eq(cases.id, row.id));
-      }
+      summaryUpdates.push({ id: row.id, summary: cleanVariant.summary });
     }
+    // Never rewrite raw_text, tactic_profile or entities: they are evidence and
+    // matching inputs, and regeneration would break excerpts or existing links.
+  }
 
-    if (cleanVariant) {
-      const existingEntities = await db
-        .select({ id: entities.id, type: entities.type, value_normalized: entities.value_normalized })
-        .from(entities)
-        .where(eq(entities.case_id, row.id));
-
-      for (const ent of existingEntities) {
-        if (hasLeakedLabel(ent.value_normalized)) {
-          const replacement = cleanVariant.entities.find((e) => e.type === ent.type);
-          if (replacement) {
-            updatedEntities++;
-            if (!dryRun) {
-              await db
-                .update(entities)
-                .set({
-                  value_normalized: replacement.value_normalized,
-                  value_masked: replacement.value_normalized,
-                })
-                .where(eq(entities.id, ent.id));
-            }
-          }
-        }
+  if (apply) {
+    await db.transaction(async (tx) => {
+      for (const update of summaryUpdates) {
+        await tx.update(cases).set({ summary: update.summary }).where(and(
+          eq(cases.id, update.id), eq(cases.source, "sim"), eq(cases.is_synthetic, true),
+        ));
       }
-    }
+    });
   }
 
   const totalVariants = await db.select({ id: simVariants.id }).from(simVariants);
   console.log(
     JSON.stringify({
-      mode: dryRun ? "dry-run" : "apply",
+      mode: apply ? "apply" : "dry-run",
       totalSimCases: simCases.length,
       totalSimVariants: totalVariants.length,
       casesToUpdate: updatedCases,
-      entitiesToUpdate: updatedEntities,
+      entitiesToUpdate: 0,
+      profilesToUpdate: 0,
+      skippedRawTextWithLabels: unsafeRawText,
     }),
   );
 }

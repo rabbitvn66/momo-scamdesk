@@ -1,12 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import { AdvisoryCard, type AdvisoryCardItem } from "./AdvisoryCard";
 import { primaryButton } from "@/components/ui/button-styles";
 
 function feedFingerprint(list: AdvisoryCardItem[]): string {
   return JSON.stringify(list);
 }
+
+const FeedItemSchema = z.object({
+  title: z.string(),
+  category: z.string(),
+  origin: z.string(),
+  content: z.record(z.string(), z.unknown()),
+  evidence: z.record(z.string(), z.unknown()).nullable().optional(),
+  sources: z.array(z.record(z.string(), z.unknown())).nullable().optional(),
+  published_at: z.string().nullable(),
+});
+const FeedResponseSchema = z.object({ items: z.array(FeedItemSchema) });
 
 export function LiveAlertsFeedClient({
   initialItems,
@@ -16,32 +28,48 @@ export function LiveAlertsFeedClient({
   const [items, setItems] = useState<AdvisoryCardItem[]>(initialItems);
   const [pendingItems, setPendingItems] = useState<AdvisoryCardItem[] | null>(null);
   const [category, setCategory] = useState<"all" | "fraud" | "cyber">("all");
+  const itemsRef = useRef(items);
+  const inFlightRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    const interval = setInterval(async () => {
-      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
-        return;
-      }
+    const poll = async () => {
+      if (document.visibilityState !== "visible" || inFlightRef.current) return;
+      const controller = new AbortController();
+      inFlightRef.current = controller;
       try {
-        const res = await fetch("/api/alerts/feed", { cache: "no-store" });
+        const res = await fetch("/api/alerts/feed", { cache: "no-store", signal: controller.signal });
         if (!res.ok) return;
-        const data = await res.json();
-        const nextItems = Array.isArray(data?.items) ? (data.items as AdvisoryCardItem[]) : [];
-        if (feedFingerprint(nextItems) !== feedFingerprint(items)) {
+        const parsed = FeedResponseSchema.safeParse(await res.json());
+        if (!parsed.success) return;
+        const nextItems = parsed.data.items as AdvisoryCardItem[];
+        if (feedFingerprint(nextItems) !== feedFingerprint(itemsRef.current)) {
           if (nextItems.length === 0) {
             setItems([]);
+            itemsRef.current = [];
             setPendingItems(null);
           } else {
             setPendingItems(nextItems);
           }
         }
-      } catch {
-        // Bỏ qua lỗi poll nền
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          // Giữ dữ liệu hiện tại khi polling lỗi; không biến lỗi thành danh sách rỗng.
+        }
+      } finally {
+        if (inFlightRef.current === controller) inFlightRef.current = null;
       }
-    }, 60_000);
+    };
+    const interval = window.setInterval(() => void poll(), 60_000);
+    const onVisible = () => { if (document.visibilityState === "visible") void poll(); };
+    document.addEventListener("visibilitychange", onVisible);
 
-    return () => clearInterval(interval);
-  }, [items]);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+      inFlightRef.current?.abort();
+      inFlightRef.current = null;
+    };
+  }, []);
 
   const filtered = items.filter((it) => category === "all" || it.category === category);
 
@@ -76,6 +104,7 @@ export function LiveAlertsFeedClient({
             type="button"
             onClick={() => {
               setItems(pendingItems);
+              itemsRef.current = pendingItems;
               setPendingItems(null);
             }}
             className={`${primaryButton} !min-h-9 !px-3 !py-1 !text-xs`}
