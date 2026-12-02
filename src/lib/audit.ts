@@ -6,7 +6,7 @@ import { logAuditEvent } from "./db/queries/audit";
  * Lưu ý: KHÔNG bao giờ ghi toàn văn nội dung người dùng nhập vào nhật ký kiểm toán.
  */
 
-export async function audit(params: {
+export async function auditStrict(params: {
   actor: "ai" | "analyst" | "reporter" | "system";
   action: string;
   targetType: string;
@@ -26,4 +26,14 @@ export async function audit(params: {
     console.error("[Audit Error] Không thể ghi audit event");
     return false;
   }
+}
+
+export async function audit(params: {
+  actor: "ai" | "analyst" | "reporter" | "system";
+  action: string;
+  targetType: string;
+  targetId: string;
+  detail?: Record<string, unknown>;
+}): Promise<void> {
+  await auditStrict(params);
 }

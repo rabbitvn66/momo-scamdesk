@@ -28,6 +28,7 @@ vi.mock("@/lib/cases/review", () => ({
 
 vi.mock("@/lib/db/queries/cases", () => ({
   getCasesList: vi.fn(),
+  getCasesQueue: vi.fn(),
   getCaseById: vi.fn().mockResolvedValue(null),
   getCaseAccessToken: vi.fn(),
   insertCase: vi.fn(),
@@ -57,7 +58,7 @@ import { POST as postCases, GET as getCases } from "@/app/api/cases/route";
 import { GET as getCaseByIdRoute, PATCH as patchCaseByIdRoute } from "@/app/api/cases/[id]/route";
 import { requireAnalyst, getSession } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/ratelimit";
-import { getCaseById, getCaseAccessToken, insertCase, getCasesList } from "@/lib/db/queries/cases";
+import { getCaseById, getCaseAccessToken, insertCase, getCasesList, getCasesQueue } from "@/lib/db/queries/cases";
 import { buildReporterReview } from "@/lib/cases/review";
 import { getEntitiesByCaseId, insertEntities } from "@/lib/db/queries/entities";
 import { audit } from "@/lib/audit";
@@ -269,6 +270,34 @@ describe("T2: Case Ingestion & Lifecycle API", () => {
           linked_count: 2,
         },
       ]);
+      vi.mocked(getCasesQueue).mockResolvedValueOnce({
+        cases: [
+          {
+            id: "case-1",
+            source: "reporter",
+            is_synthetic: false,
+            status: "ready",
+            summary: "Tóm tắt",
+            scenario_family: "police_impersonation",
+            amount_vnd: 1000000,
+            transaction_time: null,
+            urgency_score: 50,
+            owner: null,
+            due_at: null,
+            outcome: null,
+            prompt_version: "extract.v2",
+            model_name: "gemini-2.5-flash",
+            created_at: new Date(),
+            updated_at: new Date(),
+            closed_at: null,
+            linked_count: 2,
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 20,
+        totalPages: 1,
+      });
 
       const res = await getCases();
       expect(res.status).toBe(200);

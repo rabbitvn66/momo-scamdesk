@@ -1,7 +1,7 @@
 import { db } from "../client";
 import { cases, caseLinks, LINK_STATUSES } from "../schema";
 import type { CaseStatus, CaseOutcome } from "../schema";
-import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 
 /** Roll back only the new, unprocessed case when saving its attachment failed. */
 export async function discardUnprocessedCase(id: string): Promise<void> {
