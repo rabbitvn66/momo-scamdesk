@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { ADVISORY_LEVER_SLUGS } from "./levers";
 
+export const AdvisoryImageSchema = z.object({
+  path: z.string().regex(/^\/advisories\/[a-z0-9/_-]+\.(?:jpg|jpeg|png|webp)$/),
+  alt: z.string().trim().min(10).max(180),
+  caption: z.string().trim().min(5).max(200),
+  source_url: z.string().url().refine((url) => url.startsWith("https://")),
+  license: z.enum(["CC0", "CC-BY-4.0", "CC-BY-SA-4.0", "public-domain"]),
+});
+
 export const AdvisoryContentSchema = z.object({
   hook: z.string().trim().min(10).max(160),
   story: z.string().trim().min(20).max(700),
@@ -12,6 +20,7 @@ export const AdvisoryContentSchema = z.object({
   if_happened: z.string().trim().min(10).max(300),
   reassurance: z.string().trim().min(10).max(200),
   is_composite: z.boolean(),
+  image: AdvisoryImageSchema.optional(),
 });
 
 export type AdvisoryContent = z.infer<typeof AdvisoryContentSchema>;
