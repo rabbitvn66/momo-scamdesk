@@ -42,7 +42,7 @@ vi.mock("../lib/db/queries/packages", () => ({
   getPackageById: vi.fn(),
   countPackagesByCaseAndRecipient: vi.fn().mockResolvedValue(0),
   insertPackage: vi.fn().mockResolvedValue("00000000-0000-4000-8000-000000000001"),
-  updatePackageStatus: vi.fn().mockResolvedValue(undefined),
+  mutatePackage: vi.fn(),
 }));
 
 import { getSession } from "../lib/auth/session";
@@ -250,6 +250,7 @@ describe("T4: Owner Action Package", () => {
       const result = await draftActionPackage(builtInput, identifiers);
 
       // Số đầy đủ phải bị che lại trong content cuối
+      expect(result.generation_mode).toBe("ai");
       expect(result.executive_summary.includes("1234567890")).toBe(false);
       expect(result.executive_summary.includes("123***7890")).toBe(true);
 
@@ -283,7 +284,8 @@ describe("T4: Owner Action Package", () => {
       const fallbackDraft = await draftActionPackage(builtInput, []);
 
       expect(fallbackDraft).toBeDefined();
-      expect(fallbackDraft.title.includes("Khuyến nghị Kiểm soát Rủi ro")).toBe(true);
+      expect(fallbackDraft.title).toContain("Đề nghị rà soát và kiểm soát rủi ro");
+      expect(fallbackDraft.generation_mode).toBe("fallback");
       expect(fallbackDraft.missing_fields.some((m) => m.includes("AI tạm thời gián đoạn"))).toBe(true);
       expect(fallbackDraft.disclaimer.includes("illustrative")).toBe(true);
     });

@@ -2,6 +2,9 @@ import { generateStructured } from "./adapter";
 import { ActionPackageContentSchema, ActionPackageContent } from "./schemas/package";
 import { PACKAGE_PROMPT_V2 } from "./prompts/package.v2";
 import { ACTION_PACKAGE_TEMPLATES } from "../packages/templates";
+import type { StoredPackageContent } from "../packages/workflow";
+import { PACKAGE_DISCLAIMER, recipientLabel, prepareStoredPackageContent } from "../packages/storage";
+import { displayLabel } from "../analyst/labels";
 import { BuiltPackageInput, maskKnownIdentifiers, IdentifierToMask } from "../packages/input";
 
 /**
@@ -50,33 +53,36 @@ export function maskPackageContent(
  */
 export function buildFallbackPackageDraft(
   input: BuiltPackageInput
-): ActionPackageContent {
+): StoredPackageContent {
   const template = ACTION_PACKAGE_TEMPLATES[input.recipient];
   const isLegal = input.recipient === "legal";
 
   const facts: string[] = [
     `Hồ sơ ca: ${input.case_summary}`,
-    input.amount_vnd ? `Số tiền thiệt hại ước tính: ${input.amount_vnd.toLocaleString("vi-VN")} VND` : "Số tiền thiệt hại: Chưa xác định",
-    input.scenario_family ? `Phân loại thủ đoạn: ${input.scenario_family}` : "Phân loại thủ đoạn: Đang xác minh",
+    input.amount_vnd !== null ? `Số tiền ghi nhận: ${input.amount_vnd.toLocaleString("vi-VN")} VND` : "Số tiền: Chưa xác định",
+    input.scenario_family ? `Nhóm thủ đoạn ghi nhận: ${displayLabel(input.scenario_family)}` : "Nhóm thủ đoạn: Đang xác minh",
+    `Kết luận hồ sơ: ${displayLabel(input.case_outcome)}`,
   ];
 
   if (input.entities_masked.length > 0) {
     facts.push(
-      `Định danh liên quan: ${input.entities_masked.map((e) => `${e.type}: ${e.value_masked}`).join(", ")}`
+      `Định danh liên quan: ${input.entities_masked.map((e) => `${displayLabel(e.type)}: ${e.value_masked}`).join(", ")}`
     );
   }
 
   const evidence: string[] = input.evidence_excerpts.length > 0
     ? input.evidence_excerpts.slice(0, 5).map((exc) => `Trích xuất tài liệu: "${exc}"`)
-    : ["Tài liệu và hình ảnh đang được lưu trữ đối soát nội bộ."];
+    : [];
 
   if (input.confirmed_links.length > 0) {
     evidence.push(
-      `Đã phát hiện liên kết đã xác nhận (confirmed) với ${input.confirmed_links.length} ca khác trong cùng mạng lưới.`
+      `Có ${input.confirmed_links.length} liên kết hồ sơ được chuyên viên xác nhận.`
     );
   }
 
-  const recommendations: string[] = isLegal
+  const recommendations: string[] = input.case_outcome === "not_scam"
+    ? ["Lưu kết luận không phải lừa đảo; chỉ rà soát bổ sung khi có căn cứ mới. Không đề nghị kiểm soát định danh chỉ dựa vào hồ sơ này."]
+    : isLegal
     ? [
         "Hoàn thiện công văn đề nghị cung cấp thông tin tài khoản thụ hưởng gửi ngân hàng đối tác theo kênh phối hợp.",
         "Lưu trữ và niêm phong các trích xuất bằng chứng số phục vụ yêu cầu phối hợp từ cơ quan điều tra.",
@@ -88,20 +94,22 @@ export function buildFallbackPackageDraft(
       ];
 
   const missingFields: string[] = [
-    "Nội dung phân tích chuyên sâu tự động (AI tạm thời gián đoạn - tạo từ khung mẫu xác định)",
-    "Báo cáo đối soát độc lập từ ngân hàng chuyển tiền",
+    ...(input.case_outcome === "not_scam" ? [] : ["Nội dung phân tích tự động (AI tạm thời gián đoạn - tạo từ khung mẫu xác định)"]),
+    ...(input.evidence_excerpts.length === 0 ? ["Chưa có trích đoạn bằng chứng trong dữ liệu soạn thảo"] : []),
+    "Thông tin đối soát độc lập cần chuyên viên kiểm tra nếu có liên quan",
   ];
 
   return {
     title: `[Dự thảo] ${template.name} - Ca ${input.case_id.slice(0, 8)}`,
-    recipient_label: isLegal ? "Bộ phận Pháp chế & Tuân thủ" : "Trưởng bộ phận Quản lý Rủi ro (Risk Lead)",
-    executive_summary: `Bản nháp dự thảo từ khung mẫu cho ${input.case_summary}. Hệ thống ghi nhận dấu hiệu gian lận cần rà soát kiểm soát.`,
+    recipient_label: recipientLabel(input.recipient),
+    generation_mode: input.case_outcome === "not_scam" ? "template" : "fallback",
+    executive_summary: `Bản nháp từ khung mẫu: ${input.case_summary}. Kết luận hồ sơ: ${displayLabel(input.case_outcome)}. Cần chuyên viên đối chiếu trước khi sử dụng.`,
     facts_established: facts,
     evidence_summary: evidence,
     recommended_actions: recommendations,
     missing_fields: missingFields,
     redacted_fields: input.redacted_fields,
-    disclaimer: "Tài liệu minh họa do hệ thống hỗ trợ soạn thảo (illustrative) - Không có giá trị pháp lý tự động. Cần người có thẩm quyền rà soát và phê duyệt.",
+    disclaimer: PACKAGE_DISCLAIMER,
   };
 }
 
@@ -111,8 +119,10 @@ export function buildFallbackPackageDraft(
 export async function draftActionPackage(
   input: BuiltPackageInput,
   identifiersToMask: IdentifierToMask[] = []
-): Promise<ActionPackageContent> {
+): Promise<StoredPackageContent> {
   const template = ACTION_PACKAGE_TEMPLATES[input.recipient];
+  // A closed not-scam conclusion must not turn into an AI accusation.
+  if (input.case_outcome === "not_scam") return prepareStoredPackageContent(buildFallbackPackageDraft(input), input.recipient, identifiersToMask);
 
   try {
     const result = await generateStructured({
@@ -124,7 +134,7 @@ export async function draftActionPackage(
     if (!result.success || !result.data) {
       // LLM degraded -> fallback sang khung mẫu điền sẵn bằng dữ kiện xác định
       const fallback = buildFallbackPackageDraft(input);
-      return maskPackageContent(fallback, identifiersToMask);
+      return prepareStoredPackageContent(fallback, input.recipient, identifiersToMask);
     }
 
     const draft = result.data;
@@ -145,7 +155,7 @@ export async function draftActionPackage(
 
     // 2. Ghi đè redacted_fields bằng code
     const combinedRedactions = Array.from(
-      new Set([...input.redacted_fields, ...(draft.redacted_fields || [])])
+      new Set(input.redacted_fields)
     );
 
     // 3. Đảm bảo disclaimer và nhãn illustrative luôn hiện diện
@@ -161,10 +171,10 @@ export async function draftActionPackage(
     };
 
     // 4. Quét lại toàn bộ content để che nếu LLM tự chép lại số tài khoản / SĐT đầy đủ
-    return maskPackageContent(sanitizedDraft, identifiersToMask);
+    return prepareStoredPackageContent({ ...sanitizedDraft, generation_mode: "ai" }, input.recipient, identifiersToMask);
   } catch {
     console.error("[draftActionPackage Error]");
     const fallback = buildFallbackPackageDraft(input);
-    return maskPackageContent(fallback, identifiersToMask);
+    return prepareStoredPackageContent(fallback, input.recipient, identifiersToMask);
   }
 }

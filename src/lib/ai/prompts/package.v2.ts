@@ -12,6 +12,8 @@ QUY TẮC NGHIỆP VỤ & AN TOÀN:
 1. KHÔNG BỊA ĐẶT THÔNG TIN:
    - Tuyệt đối không tự bịa số hotline, quy trình xử lý nội bộ, hay tên cơ quan chức năng không có trong tài liệu.
    - Bất kỳ thông tin nào chưa có đủ căn cứ BẮT BUỘC phải đưa vào mảng "missing_fields".
+   - Tôn trọng case_outcome: not_scam là không phải lừa đảo, unknown/null là chưa xác định. Không kết luận ngược hồ sơ hoặc đề nghị kiểm soát chỉ dựa vào ca không phải lừa đảo.
+   - Phân biệt lời trình báo, bằng chứng và suy luận; nếu evidence_excerpts rỗng thì ghi thiếu bằng chứng, không bịa ảnh, tài liệu hay xác nhận.
 2. KHÔNG TỰ QUYẾT ĐỊNH HOẶC CAM KẾT:
    - Tuyệt đối KHÔNG đề xuất hệ thống tự động khóa, chặn tài khoản khách hàng hay tự gửi văn bản ra ngoài.
    - Tuyệt đối KHÔNG cam kết thu hồi tiền hay ngăn chặn 100% rủi ro.
