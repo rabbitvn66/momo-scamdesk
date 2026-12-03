@@ -4,6 +4,7 @@ import { db } from "@/lib/db/client";
 import { auditEvents, cases, entities } from "@/lib/db/schema";
 import { maskIdentifier, normalizeAccount, normalizePhone } from "@/lib/matching/normalize";
 import { calculateUrgencyScore } from "@/lib/triage/urgency";
+import type { PrecheckReader } from "@/lib/db/queries/precheck";
 import type { PrecheckInput, PrecheckResult } from "./types";
 import type { UrlFinding } from "./url-check";
 import { defang } from "./url-check";
@@ -12,6 +13,7 @@ const digest = (value: string) => createHash("sha256").update(value).digest("hex
 
 export class ReferralConflict extends Error {}
 export class ReferralInvalidInput extends Error {}
+export class ReferralLowRisk extends Error {}
 
 export function referralToken(key: string, requesterSecret: string, serverSecret: string): string {
   return createHmac("sha256", serverSecret).update(`precheck-referral:v1:${key}:${requesterSecret}`).digest("hex");
@@ -30,30 +32,13 @@ export function normalizedDemoRecipient(value: string): { type: "account" | "pho
   return null;
 }
 
-export async function createReferral(input: PrecheckInput, scored: PrecheckResult, urlFindings: UrlFinding[], key: string, requesterSecret: string, serverSecret: string) {
-  const recipient = normalizedDemoRecipient(input.recipient);
-  if (!recipient) throw new ReferralInvalidInput("Chỉ chấp nhận định danh mô phỏng DEMO-ACC hoặc DEMO-PHONE hợp lệ.");
-  if (urlFindings.some(finding => !finding.host.endsWith(".example"))) {
-    throw new ReferralInvalidInput("Yêu cầu mô phỏng chỉ lưu liên kết dùng tên miền .example.");
-  }
+export async function createReferral(input: PrecheckInput, key: string, requesterSecret: string, serverSecret: string,
+  assess: (reader: PrecheckReader) => Promise<{ scored: PrecheckResult; urlFindings: UrlFinding[] }>) {
   const keyHash = digest(key);
   const requesterHash = digest(requesterSecret);
   const fingerprint = digest(JSON.stringify(input));
   const accessToken = referralToken(key, requesterSecret, serverSecret);
   const tokenHash = digest(accessToken);
-  const summary = `Yêu cầu chuyên viên xem xét giao dịch mô phỏng ${scored.level === "high" ? "rủi ro cao" : "rủi ro trung bình"}; chưa thực hiện chuyển tiền.`;
-  const masked = maskIdentifier(recipient.normalized);
-  const rawText = [
-    "[Precheck mô phỏng — người gửi tự khai; giao dịch chưa được xác nhận xảy ra]",
-    `Người nhận: ${masked}`,
-    input.recipient_bank ? `Ngân hàng/Ví: ${input.recipient_bank}` : null,
-    `Số tiền dự kiến: ${input.amount_vnd} VND`,
-    input.memo ? `Lời nhắn: ${input.memo}` : null,
-    `Mức rủi ro tại thời điểm kiểm tra: ${scored.level} (${scored.score} điểm)`,
-    `Tín hiệu: ${scored.signals.map(signal => signal.code).join(", ") || "không có"}`,
-    urlFindings.length ? `Liên kết (defang): ${urlFindings.map(finding => defang(finding.host)).join("; ")}` : null,
-  ].filter(Boolean).join("\n");
-
   return db.transaction(async tx => {
     // This database lock serializes all requests for the same random key, even
     // across server instances. The audit row and case commit together.
@@ -67,11 +52,31 @@ export async function createReferral(input: PrecheckInput, scored: PrecheckResul
       if (detail?.requester_hash !== requesterHash || detail?.fingerprint !== fingerprint) {
         throw new ReferralConflict("Khóa gửi lại đã được dùng với dữ liệu hoặc phiên khác. Hãy kiểm tra rủi ro lại.");
       }
-      const [existing] = await tx.select({ id: cases.id, createdAt: cases.created_at, accessToken: cases.access_token })
+      const [existing] = await tx.select({ id: cases.id, createdAt: cases.created_at, status: cases.status, accessToken: cases.access_token })
         .from(cases).where(eq(cases.id, previous.caseId)).limit(1);
       if (!existing || existing.accessToken !== tokenHash) throw new ReferralConflict("Không thể khôi phục yêu cầu này.");
-      return { caseId: existing.id, createdAt: existing.createdAt, accessToken, replayed: true };
+      return { caseId: existing.id, createdAt: existing.createdAt, status: existing.status, accessToken, replayed: true };
     }
+
+    const recipient = normalizedDemoRecipient(input.recipient);
+    if (!recipient) throw new ReferralInvalidInput("Chỉ chấp nhận định danh mô phỏng DEMO-ACC hoặc DEMO-PHONE hợp lệ.");
+    const { scored, urlFindings } = await assess(tx);
+    if (scored.level === "low") throw new ReferralLowRisk("Chỉ giao dịch có mức rủi ro trung bình hoặc cao mới có thể gửi chuyên viên xem xét.");
+    if (urlFindings.some(finding => !finding.host.endsWith(".example"))) {
+      throw new ReferralInvalidInput("Yêu cầu mô phỏng chỉ lưu liên kết dùng tên miền .example.");
+    }
+    const summary = `Yêu cầu chuyên viên xem xét giao dịch mô phỏng ${scored.level === "high" ? "rủi ro cao" : "rủi ro trung bình"}; chưa thực hiện chuyển tiền.`;
+    const masked = maskIdentifier(recipient.normalized);
+    const rawText = [
+      "[Precheck mô phỏng — người gửi tự khai; giao dịch chưa được xác nhận xảy ra]",
+      `Người nhận: ${masked}`,
+      input.recipient_bank ? `Ngân hàng/Ví: ${input.recipient_bank}` : null,
+      `Số tiền dự kiến: ${input.amount_vnd} VND`,
+      input.memo ? `Lời nhắn: ${input.memo}` : null,
+      `Mức rủi ro tại thời điểm kiểm tra: ${scored.level} (${scored.score} điểm)`,
+      `Tín hiệu: ${scored.signals.map(signal => signal.code).join(", ") || "không có"}`,
+      urlFindings.length ? `Liên kết (defang): ${urlFindings.map(finding => defang(finding.host)).join("; ")}` : null,
+    ].filter(Boolean).join("\n");
 
     const [created] = await tx.insert(cases).values({
       source: "reporter", is_synthetic: true, status: "needs_confirmation", access_token: tokenHash,
@@ -95,8 +100,14 @@ export async function createReferral(input: PrecheckInput, scored: PrecheckResul
         config_version: scored.config_version, intel_available: scored.intel_available,
         provenance: "synthetic_reporter_precheck", amount_is_planned: true },
     });
-    return { caseId: created.id, createdAt: created.createdAt, accessToken, replayed: false };
+    return { caseId: created.id, createdAt: created.createdAt, status: "needs_confirmation" as const, accessToken, replayed: false };
   });
+}
+
+export async function isPrecheckReferral(caseId: string): Promise<boolean> {
+  const [row] = await db.select({ id: auditEvents.id }).from(auditEvents)
+    .where(and(eq(auditEvents.action, "precheck_referred"), eq(auditEvents.target_type, "case"), eq(auditEvents.target_id, caseId))).limit(1);
+  return Boolean(row);
 }
 
 export async function getReferralSnapshot(caseId: string) {

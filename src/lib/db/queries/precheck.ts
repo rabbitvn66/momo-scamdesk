@@ -4,9 +4,11 @@ import { cases, entities } from "@/lib/db/schema";
 import { confirmedIndicatorCondition } from "@/lib/db/queries/indicators";
 import { normalizeAccount, normalizePhone } from "@/lib/matching/normalize";
 import type { PrecheckIntelResult } from "@/lib/precheck/types";
+export type PrecheckReader = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export async function lookupConfirmedRecipient(
-  recipient: string
+  recipient: string,
+  reader: PrecheckReader = db
 ): Promise<PrecheckIntelResult> {
   const normalizedPhone = normalizePhone(recipient);
   const normalizedAccount = normalizeAccount(recipient);
@@ -28,7 +30,7 @@ export async function lookupConfirmedRecipient(
   }
 
   try {
-    const rows = await db
+    const rows = await reader
       .select({
         scenario_family: cases.scenario_family,
       })
@@ -58,7 +60,8 @@ export async function lookupConfirmedRecipient(
 }
 
 export async function lookupConfirmedDomain(
-  candidates: string[]
+  candidates: string[],
+  reader: PrecheckReader = db
 ): Promise<PrecheckIntelResult> {
   const limited = Array.from(
     new Set(
@@ -73,7 +76,7 @@ export async function lookupConfirmedDomain(
   }
 
   try {
-    const rows = await db
+    const rows = await reader
       .select({
         scenario_family: cases.scenario_family,
       })

@@ -11,7 +11,7 @@ import {
   extractUrls,
   type UrlFinding,
 } from "@/lib/precheck/url-check";
-import { createReferral, ReferralConflict, ReferralInvalidInput } from "@/lib/precheck/referral";
+import { createReferral, ReferralConflict, ReferralInvalidInput, ReferralLowRisk } from "@/lib/precheck/referral";
 import { recordSecurityEvent } from "@/lib/security/events";
 import { getSessionSecret } from "@/lib/config/env";
 
@@ -66,52 +66,44 @@ export async function POST(req: NextRequest) {
   }
 
   const { idempotency_key, requester_secret, ...input } = parsed.data;
-  const urlFindings: UrlFinding[] = [];
-  const seenHosts = new Set<string>();
-  if (input.link?.trim()) {
-    const f = analyzeUrl(input.link, { assumeHostIfNoScheme: true });
-    if (f && !seenHosts.has(f.host)) {
-      seenHosts.add(f.host);
-      urlFindings.push(f);
-    }
-  }
-  for (const u of extractUrls(input.memo)) {
-    if (urlFindings.length >= 3) break;
-    const f = analyzeUrl(u);
-    if (f && !seenHosts.has(f.host)) {
-      seenHosts.add(f.host);
-      urlFindings.push(f);
-    }
-  }
-  const domainCandidates = urlFindings.flatMap((f) => confirmedHostCandidates(f.host));
-  const [intel, urlIntel] = await Promise.all([
-    lookupConfirmedRecipient(input.recipient),
-    domainCandidates.length > 0
-      ? lookupConfirmedDomain(domainCandidates)
-      : Promise.resolve({ available: true, matched: false }),
-  ]);
-  const scored = scorePrecheck(input, intel, urlFindings, urlIntel);
-
-  if (scored.level === "low") {
-    return createErrorResponse(
-      "invalid_input",
-      "Chỉ giao dịch có mức rủi ro trung bình hoặc cao mới có thể gửi chuyên viên xem xét."
-    );
-  }
 
   try {
-    const saved = await createReferral(input, scored, urlFindings, idempotency_key, requester_secret, getSessionSecret());
+    const saved = await createReferral(input, idempotency_key, requester_secret, getSessionSecret(), async reader => {
+      const urlFindings: UrlFinding[] = [];
+      const seenHosts = new Set<string>();
+      if (input.link?.trim()) {
+        const finding = analyzeUrl(input.link, { assumeHostIfNoScheme: true });
+        if (finding && !seenHosts.has(finding.host)) {
+          seenHosts.add(finding.host);
+          urlFindings.push(finding);
+        }
+      }
+      for (const url of extractUrls(input.memo)) {
+        if (urlFindings.length >= 3) break;
+        const finding = analyzeUrl(url);
+        if (finding && !seenHosts.has(finding.host)) {
+          seenHosts.add(finding.host);
+          urlFindings.push(finding);
+        }
+      }
+      const domainCandidates = urlFindings.flatMap(finding => confirmedHostCandidates(finding.host));
+      const intel = await lookupConfirmedRecipient(input.recipient, reader);
+      const urlIntel = domainCandidates.length > 0
+        ? await lookupConfirmedDomain(domainCandidates, reader)
+        : { available: true, matched: false };
+      return { scored: scorePrecheck(input, intel, urlFindings, urlIntel), urlFindings };
+    });
     return NextResponse.json(
       {
         ok: true,
         case_id: saved.caseId, access_token: saved.accessToken, submitted_at: saved.createdAt.toISOString(),
-        status: "needs_confirmation", replayed: saved.replayed,
+        status: saved.status, replayed: saved.replayed,
         message: "Đã gửi chuyên viên xem xét. Vui lòng tạm dừng giao dịch và xác minh qua kênh chính thức.",
       },
       { status: saved.replayed ? 200 : 201, headers: NO_STORE }
     );
   } catch (error) {
-    if (error instanceof ReferralInvalidInput) return NextResponse.json({ error: { code: "invalid_input", message: error.message } }, { status: 400, headers: NO_STORE });
+    if (error instanceof ReferralInvalidInput || error instanceof ReferralLowRisk) return NextResponse.json({ error: { code: "invalid_input", message: error.message } }, { status: 400, headers: NO_STORE });
     if (error instanceof ReferralConflict) return NextResponse.json({ error: { code: "conflict", message: error.message } }, { status: 409, headers: NO_STORE });
     console.error("[Precheck Refer Error]");
     return createErrorResponse(

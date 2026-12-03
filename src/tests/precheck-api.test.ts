@@ -14,6 +14,7 @@ vi.mock("@/lib/precheck/referral", () => ({
   createReferral: (...args: unknown[]) => mockCreateReferral(...args),
   ReferralConflict: class ReferralConflict extends Error {},
   ReferralInvalidInput: class ReferralInvalidInput extends Error {},
+  ReferralLowRisk: class ReferralLowRisk extends Error {},
 }));
 vi.mock("@/lib/config/env", () => ({ getSessionSecret: () => "local-unit-test-session-secret-at-least-32-characters" }));
 vi.mock("@/lib/security/events", () => ({ recordSecurityEvent: vi.fn() }));
@@ -34,7 +35,7 @@ describe("POST /api/precheck/refer", () => {
     mockRecipient.mockResolvedValue({ available: true, matched: false });
     mockDomain.mockResolvedValue({ available: true, matched: false });
     mockCreateReferral.mockResolvedValue({ caseId: "11111111-1111-4111-8111-111111111111",
-      createdAt: new Date("2026-12-03T00:00:00Z"), accessToken: "c".repeat(64), replayed: false });
+      createdAt: new Date("2026-12-03T00:00:00Z"), status: "needs_confirmation", accessToken: "c".repeat(64), replayed: false });
   });
 
   it("limits requests before writing", async () => {
@@ -44,10 +45,16 @@ describe("POST /api/precheck/refer", () => {
   });
 
   it("recalculates risk from input and rejects low despite client claim", async () => {
+    const { ReferralLowRisk } = await import("@/lib/precheck/referral");
+    mockCreateReferral.mockImplementationOnce(async (...args: unknown[]) => {
+      const assess = args[4] as () => Promise<{ scored: { level: string } }>;
+      expect((await assess()).scored.level).toBe("low");
+      throw new ReferralLowRisk("Mức rủi ro thấp");
+    });
     const low = { ...high, recipient: "DEMO-PHONE-0001", amount_vnd: 150_000, memo: "Tien an trua",
       level: "high", context: { first_time_recipient: false, typical_amount_vnd: 200_000, guided_by_third_party: false } };
     expect((await POST(request(low))).status).toBe(400);
-    expect(mockCreateReferral).not.toHaveBeenCalled();
+    expect(mockCreateReferral).toHaveBeenCalledTimes(1);
   });
 
   it("requires two random secrets and returns only a private token-bearing success", async () => {
@@ -58,7 +65,8 @@ describe("POST /api/precheck/refer", () => {
     expect(await response.json()).toMatchObject({ case_id: "11111111-1111-4111-8111-111111111111",
       access_token: "c".repeat(64), status: "needs_confirmation" });
     expect(mockCreateReferral).toHaveBeenCalledWith(expect.objectContaining({ recipient: high.recipient }),
-      expect.objectContaining({ level: "high" }), expect.any(Array), credentials.idempotency_key,
-      credentials.requester_secret, expect.any(String));
+      credentials.idempotency_key, credentials.requester_secret, expect.any(String), expect.any(Function));
+    const assess = mockCreateReferral.mock.calls[0]?.[4] as () => Promise<{ scored: { level: string } }>;
+    expect((await assess()).scored.level).toBe("high");
   });
 });

@@ -1,11 +1,25 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 
-const isolated = process.env.E2E_WITH_DB === "1" && process.env.DATABASE_URL?.includes("127.0.0.1:55439/mori_task030") && !process.env.BASE_URL;
-// Each local run uses a distinct documentation-only address so the real
-// hourly rate limiter remains enabled without inheriting earlier test runs.
-const testHeaders = { "x-forwarded-for": `192.0.2.${randomBytes(1)[0] || 1}` };
+function isIsolatedTestDatabase(): boolean {
+  if (process.env.E2E_WITH_DB !== "1" || process.env.BASE_URL || !process.env.E2E_TEST_DATABASE_URL ||
+      process.env.DATABASE_URL !== process.env.E2E_TEST_DATABASE_URL) return false;
+  try {
+    const url = new URL(process.env.DATABASE_URL);
+    return (url.protocol === "postgresql:" || url.protocol === "postgres:") &&
+      ["127.0.0.1", "localhost", "::1"].includes(url.hostname) &&
+      /^mori_e2e_[a-z0-9_]+$/.test(decodeURIComponent(url.pathname.slice(1))) &&
+      Boolean(url.port);
+  } catch { return false; }
+}
+const isolated = isIsolatedTestDatabase();
+const isolationMessage = "Requires E2E_WITH_DB=1, no BASE_URL, and matching DATABASE_URL/E2E_TEST_DATABASE_URL for a local mori_e2e_* database.";
+if (process.env.E2E_WITH_DB === "1" && !isolated) throw new Error(isolationMessage);
+// Documentation-only IPv6 addresses isolate test rate-limit buckets while
+// leaving the real limiter enabled. A new run never reuses an earlier bucket.
+const freshHeaders = () => ({ "x-forwarded-for": `2001:db8:${randomBytes(12).toString("hex").match(/.{4}/g)!.join(":")}` });
+const testHeaders = freshHeaders();
 test.use({ extraHTTPHeaders: testHeaders });
 const input = (recipient = "DEMO-ACC-9001") => ({
   recipient, amount_vnd: 45_000_000, memo: "Chuyen tien doi soat tai khoan tam giu",
@@ -14,7 +28,7 @@ const input = (recipient = "DEMO-ACC-9001") => ({
 const credentials = () => ({ idempotency_key: randomBytes(32).toString("hex"), requester_secret: randomBytes(32).toString("hex") });
 
 test("@db TASK030 concurrent retry, token isolation and risk recomputation", async ({ request }) => {
-  test.skip(!isolated, "Requires the isolated mori_task030 Docker database.");
+  test.skip(!isolated, isolationMessage);
   test.setTimeout(120000);
   const keys = credentials();
   const body = { ...input(), ...keys, level: "low", score: 0 };
@@ -56,8 +70,67 @@ test("@db TASK030 concurrent retry, token isolation and risk recomputation", asy
   expect((await request.post("/api/precheck/refer", { data: low })).status()).toBe(400);
 });
 
+test("@db TASK030 referral token cannot use report review or reporter confirmation", async ({ request }) => {
+  test.skip(!isolated, isolationMessage);
+  const created = await request.post("/api/precheck/refer", { data: { ...input("DEMO-ACC-9031"), ...credentials() } });
+  expect(created.status()).toBe(201);
+  const { case_id: id, access_token: token } = await created.json();
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  try {
+    const [before] = await sql<{ status: string; amount_vnd: number; audits: number }[]>`
+      SELECT status, amount_vnd::int AS amount_vnd,
+        (SELECT count(*)::int FROM audit_events WHERE target_id = ${id} AND action = 'reporter_confirm') AS audits
+      FROM cases WHERE id = ${id}`;
+    expect((await request.get(`/api/cases/${id}`, { headers: { "x-case-token": token } })).status()).toBe(404);
+    const denied = await request.patch(`/api/cases/${id}`, { headers: { "x-case-token": token }, data: {
+      action: "reporter_confirm", amount_vnd: 1, new_entities: [], entities: [],
+    } });
+    expect(denied.status()).toBe(404);
+    const { confirmCaseAsReporter } = await import("../src/lib/db/queries/analystConfirmation");
+    expect(await confirmCaseAsReporter(id, { action: "reporter_confirm", entities: [], new_entities: [], amount_vnd: 1 },
+      createHash("sha256").update(token).digest("hex"))).toBe("not_found");
+    const [after] = await sql<{ status: string; amount_vnd: number; audits: number }[]>`
+      SELECT status, amount_vnd::int AS amount_vnd,
+        (SELECT count(*)::int FROM audit_events WHERE target_id = ${id} AND action = 'reporter_confirm') AS audits
+      FROM cases WHERE id = ${id}`;
+    expect(after).toEqual(before);
+    expect(after).toMatchObject({ status: "needs_confirmation", amount_vnd: 45_000_000, audits: 0 });
+    expect((await request.get(`/api/precheck/referrals/${id}`, { headers: { "x-case-token": token } })).status()).toBe(200);
+  } finally { await sql.end(); }
+});
+
+test("@db TASK030 authenticated replay survives risk change and returns current status", async ({ request }) => {
+  test.skip(!isolated, isolationMessage);
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  const recipient = `DEMO-ACC-${randomBytes(5).toString("hex").toUpperCase()}`;
+  const [intelCase] = await sql<{ id: string }[]>`
+    INSERT INTO cases (source, is_synthetic, status, summary)
+    VALUES ('reporter', true, 'ready', 'Dữ liệu kiểm thử synthetic TASK030B') RETURNING id`;
+  try {
+    await sql`INSERT INTO entities (case_id, type, value_normalized, value_masked, lookup_eligible, needs_confirmation)
+      VALUES (${intelCase.id}, 'account', ${recipient}, 'DEMO-ACC-***', true, false)`;
+    const body = { recipient, amount_vnd: 150_000, memo: "Giao dịch mô phỏng", context: {
+      first_time_recipient: false, typical_amount_vnd: 150_000, guided_by_third_party: false,
+    }, ...credentials() };
+    const first = await request.post("/api/precheck/refer", { data: body });
+    expect(first.status()).toBe(201);
+    const saved = await first.json();
+    await sql`UPDATE entities SET lookup_eligible = false WHERE case_id = ${intelCase.id}`;
+    expect((await request.post("/api/precheck/refer", { data: { ...body, ...credentials() } })).status()).toBe(400);
+    expect((await request.post("/api/precheck/refer", { data: { ...body, requester_secret: credentials().requester_secret } })).status()).toBe(409);
+    expect((await request.post("/api/precheck/refer", { data: { ...body, memo: "Đã đổi nội dung" } })).status()).toBe(409);
+    await sql`UPDATE cases SET status = 'ready' WHERE id = ${saved.case_id}`;
+    const replay = await request.post("/api/precheck/refer", { data: body });
+    expect(replay.status()).toBe(200);
+    expect(await replay.json()).toMatchObject({ case_id: saved.case_id, access_token: saved.access_token, status: "ready", replayed: true });
+  } finally {
+    await sql`DELETE FROM cases WHERE id = ${intelCase.id}`;
+    await sql.end();
+  }
+});
+
 test("@db TASK030 edited input requires a fresh risk check before referral", async ({ page }) => {
-  test.skip(!isolated, "Requires the isolated mori_task030 Docker database.");
+  test.skip(!isolated, isolationMessage);
   test.setTimeout(120000);
   await page.goto("/precheck");
   await page.getByRole("button", { name: /Mẫu 1: Giả danh/ }).click();
@@ -66,8 +139,7 @@ test("@db TASK030 edited input requires a fresh risk check before referral", asy
   await page.locator("#amount_vnd").fill("46000000");
   let referrals = 0;
   page.on("request", request => { if (new URL(request.url()).pathname === "/api/precheck/refer") referrals++; });
-  await page.getByRole("button", { name: "Gửi chuyên viên xem xét" }).click();
-  await expect(page.getByText("Thông tin đã thay đổi. Vui lòng kiểm tra rủi ro lại trước khi gửi chuyên viên.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gửi chuyên viên xem xét" })).toHaveCount(0);
   expect(referrals).toBe(0);
   await page.getByRole("button", { name: "Kiểm tra rủi ro (mô phỏng)" }).click();
   await expect(page.getByText(/Rủi ro cao/).first()).toBeVisible();
@@ -76,8 +148,53 @@ test("@db TASK030 edited input requires a fresh risk check before referral", asy
   expect(referrals).toBe(1);
 });
 
+test("@db TASK030 stale check result and in-flight referral cannot cross inputs", async ({ page }) => {
+  test.skip(!isolated, isolationMessage);
+  test.setTimeout(120000);
+  let releaseCheck: () => void = () => {};
+  const checkGate = new Promise<void>(resolve => { releaseCheck = resolve; });
+  let delayFirstCheck = true;
+  await page.route("**/api/precheck", async route => {
+    if (!delayFirstCheck) return route.continue();
+    delayFirstCheck = false;
+    const response = await route.fetch();
+    await checkGate;
+    await route.fulfill({ response });
+  });
+  await page.goto("/precheck");
+  await page.getByRole("button", { name: /Mẫu 1: Giả danh/ }).click();
+  await page.getByRole("button", { name: "Kiểm tra rủi ro (mô phỏng)" }).click();
+  await page.getByRole("button", { name: /Mẫu 2:/ }).click();
+  releaseCheck();
+  await expect(page.getByRole("button", { name: "Kiểm tra rủi ro (mô phỏng)" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Gửi chuyên viên xem xét" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Kiểm tra rủi ro (mô phỏng)" }).click();
+  await expect(page.getByRole("button", { name: "Gửi chuyên viên xem xét" })).toBeVisible();
+  await page.getByRole("button", { name: "Tôi hiểu rủi ro, vẫn tiếp tục (mô phỏng)" }).click();
+  await expect(page.getByText(/Xác nhận lần hai:/)).toBeVisible();
+  await page.locator("#memo").fill("Đã sửa thông tin mô phỏng");
+  await expect(page.getByText(/Xác nhận lần hai:/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Gửi chuyên viên xem xét" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Kiểm tra rủi ro (mô phỏng)" }).click();
+  await expect(page.getByRole("button", { name: "Gửi chuyên viên xem xét" })).toBeVisible();
+
+  let releaseReferral: () => void = () => {};
+  const referralGate = new Promise<void>(resolve => { releaseReferral = resolve; });
+  await page.route("**/api/precheck/refer", async route => {
+    const response = await route.fetch();
+    await referralGate;
+    await route.fulfill({ response });
+  });
+  await page.getByRole("button", { name: "Gửi chuyên viên xem xét" }).click();
+  await expect(page.getByRole("button", { name: /Mẫu 1: Giả danh/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Kiểm tra rủi ro (mô phỏng)" })).toBeDisabled();
+  await expect(page.locator("#memo")).toBeDisabled();
+  releaseReferral();
+  await expect(page.getByRole("link", { name: "Xem tiến độ và phản hồi" })).toBeVisible();
+});
+
 test("@db TASK030 lost response retries the same committed referral", async ({ page }) => {
-  test.skip(!isolated, "Requires the isolated mori_task030 Docker database.");
+  test.skip(!isolated, isolationMessage);
   test.setTimeout(120000);
   let firstAttempt = true;
   await page.route("**/api/precheck/refer", async route => {
@@ -98,10 +215,14 @@ test("@db TASK030 lost response retries the same committed referral", async ({ p
   await page.getByRole("button", { name: "Gửi chuyên viên xem xét" }).click();
   expect((await replay).status()).toBe(200);
   await expect(page.getByRole("link", { name: "Xem tiến độ và phản hồi" })).toBeVisible();
+  await page.getByRole("link", { name: "Xem tiến độ và phản hồi" }).click();
+  await expect(page).toHaveURL(/\/precheck\/cases\/[0-9a-f-]+$/);
+  await page.reload();
+  await expect(page.getByText("Chờ chuyên viên xác nhận")).toBeVisible();
 });
 
 test("@db TASK030 two browser contexts share one case and only sent advice becomes public", async ({ browser, baseURL }) => {
-  test.skip(!isolated || !process.env.ANALYST_DEMO_EMAIL || !process.env.ANALYST_DEMO_PASSWORD, "Requires isolated DB and analyst demo login.");
+  test.skip(!isolated || !process.env.ANALYST_DEMO_EMAIL || !process.env.ANALYST_DEMO_PASSWORD, isolationMessage + " Analyst demo login is also required.");
   test.setTimeout(240000);
   const reporterContext = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, extraHTTPHeaders: testHeaders });
   const analystContext = await browser.newContext({ baseURL, extraHTTPHeaders: testHeaders });
@@ -160,7 +281,7 @@ test("@db TASK030 two browser contexts share one case and only sent advice becom
 });
 
 test("@db TASK030 stale analyst drafts conflict and sent feedback is immutable", async ({ browser, baseURL }) => {
-  test.skip(!isolated || !process.env.ANALYST_DEMO_EMAIL || !process.env.ANALYST_DEMO_PASSWORD, "Requires isolated DB and analyst demo login.");
+  test.skip(!isolated || !process.env.ANALYST_DEMO_EMAIL || !process.env.ANALYST_DEMO_PASSWORD, isolationMessage + " Analyst demo login is also required.");
   test.setTimeout(120000);
   const reporter = await browser.newContext({ baseURL, extraHTTPHeaders: testHeaders });
   const firstAnalyst = await browser.newContext({ baseURL, extraHTTPHeaders: testHeaders });
@@ -200,9 +321,10 @@ test("@db TASK030 stale analyst drafts conflict and sent feedback is immutable",
 });
 
 test("@db TASK030 entity and audit failures roll back the whole referral", async ({ request }) => {
-  test.skip(!isolated, "Requires the isolated mori_task030 Docker database.");
+  test.skip(!isolated, isolationMessage);
   test.setTimeout(60000);
   const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  const rollbackHeaders = freshHeaders();
   try {
     for (const stage of ["entity", "audit"] as const) {
       const marker = `TASK030-${stage.toUpperCase()}-${Date.now()}`;
@@ -211,7 +333,7 @@ test("@db TASK030 entity and audit failures roll back the whole referral", async
       await sql.unsafe(`CREATE OR REPLACE FUNCTION task030_fail_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF ${triggerCondition} THEN RAISE EXCEPTION 'task030 test failure'; END IF; RETURN NEW; END $$`);
       await sql.unsafe(`CREATE TRIGGER task030_fail_before_insert BEFORE INSERT ON ${triggerTable} FOR EACH ROW EXECUTE FUNCTION task030_fail_insert()`);
       try {
-        const response = await request.post("/api/precheck/refer", { data: {
+        const response = await request.post("/api/precheck/refer", { headers: rollbackHeaders, data: {
           ...input("DEMO-ACC-ROLLBACK"), memo: `Chuyen tien doi soat ${marker}`, ...credentials(),
         } });
         expect(response.status()).toBe(503);

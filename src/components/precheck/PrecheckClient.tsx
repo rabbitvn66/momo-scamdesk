@@ -63,6 +63,7 @@ export function PrecheckClient() {
   const [simActionNote, setSimActionNote] = useState<string | null>(null);
   const [referLoading, setReferLoading] = useState(false);
   const referLock = useRef(false);
+  const checkGeneration = useRef(0);
   const [checkedSnapshot, setCheckedSnapshot] = useState<{ payload: string; key: string; secret: string } | null>(null);
   const [referredCaseId, setReferredCaseId] = useState<string | null>(null);
   const [referredAt, setReferredAt] = useState<string | null>(null);
@@ -75,6 +76,8 @@ export function PrecheckClient() {
   }, [countdown]);
 
   function applySample(input: PrecheckInput) {
+    if (referLock.current) return;
+    invalidateCheck();
     setRecipient(input.recipient);
     setRecipientBank(input.recipient_bank ?? "");
     setAmountStr(String(input.amount_vnd));
@@ -86,12 +89,17 @@ export function PrecheckClient() {
     );
     setGuidedByThirdParty(input.context.guided_by_third_party);
     setErrorMsg(null);
-    setResult(null);
-    setSimActionNote(null);
     setReferredCaseId(null);
     setReferredAt(null);
+  }
+
+  function invalidateCheck() {
+    checkGeneration.current += 1;
+    setResult(null);
     setCheckedSnapshot(null);
     setSecondConfirmOpen(false);
+    setCountdown(0);
+    setSimActionNote(null);
   }
 
   function currentInput(): PrecheckInput {
@@ -108,14 +116,12 @@ export function PrecheckClient() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (loading) return;
+    if (loading || referLock.current) return;
+    invalidateCheck();
+    const generation = checkGeneration.current;
     setErrorMsg(null);
-    setSimActionNote(null);
     setReferredCaseId(null);
     setReferredAt(null);
-    setCheckedSnapshot(null);
-    setResult(null);
-    setSecondConfirmOpen(false);
 
     const input = currentInput();
 
@@ -128,6 +134,7 @@ export function PrecheckClient() {
       });
 
       const precheckResult = await readClientJson(res, PrecheckResponseSchema);
+      if (generation !== checkGeneration.current) return;
       setResult(precheckResult);
       const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, "0")).join("");
       setCheckedSnapshot({ payload: JSON.stringify(input), key: randomHex(), secret: randomHex() });
@@ -137,14 +144,14 @@ export function PrecheckClient() {
         setCountdown(0);
       }
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Lỗi kết nối khi kiểm tra giao dịch mô phỏng.");
+      if (generation === checkGeneration.current) setErrorMsg(error instanceof Error ? error.message : "Lỗi kết nối khi kiểm tra giao dịch mô phỏng.");
     } finally {
       setLoading(false);
     }
   }
 
   async function handleRefer() {
-    if (referLock.current || referredCaseId || !result || result.level === "low" || !checkedSnapshot) return;
+    if (referLock.current || loading || referredCaseId || !result || result.level === "low" || !checkedSnapshot) return;
     referLock.current = true;
     if (JSON.stringify(currentInput()) !== checkedSnapshot.payload) {
       referLock.current = false;
@@ -163,7 +170,7 @@ export function PrecheckClient() {
       setReferredCaseId(data.case_id);
       setReferredAt(data.submitted_at);
       setSimActionNote(
-        `${data.message} Mã hồ sơ: ${caseReference(data.case_id)}. Yêu cầu đang chờ chuyên viên xác nhận; chưa có giao dịch thật nào được thực hiện.`
+        `${data.message} Mã hồ sơ: ${caseReference(data.case_id)}. Trạng thái hiện tại: ${data.status === "needs_confirmation" ? "chờ chuyên viên xác nhận" : data.status === "ready" ? "sẵn sàng xử lý" : "đang xử lý"}. Chưa có giao dịch thật nào được thực hiện.`
       );
     } catch (error) {
       setSimActionNote(error instanceof Error ? error.message : "Lỗi kết nối khi gửi chuyên viên xem xét.");
@@ -187,6 +194,7 @@ export function PrecheckClient() {
             <button
               key={sample.id}
               type="button"
+              disabled={referLoading}
               onClick={() => applySample(sample.input)}
               className="rounded-lg border border-line bg-bg px-3 py-2 text-left text-xs font-medium text-ink-900 hover:border-primary hover:bg-primary-50"
             >
@@ -212,7 +220,8 @@ export function PrecheckClient() {
               minLength={6}
               maxLength={20}
               value={recipient}
-              onChange={(e) => setRecipient(e.target.value)}
+              disabled={referLoading}
+              onChange={(e) => { invalidateCheck(); setRecipient(e.target.value); }}
               placeholder="Ví dụ: DEMO-ACC-9001"
               className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
             />
@@ -227,7 +236,8 @@ export function PrecheckClient() {
               type="text"
               maxLength={80}
               value={recipientBank}
-              onChange={(e) => setRecipientBank(e.target.value)}
+              disabled={referLoading}
+              onChange={(e) => { invalidateCheck(); setRecipientBank(e.target.value); }}
               placeholder="Ví dụ: Ngân hàng Mẫu A"
               className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
             />
@@ -246,7 +256,8 @@ export function PrecheckClient() {
               min={1}
               max={10000000000}
               value={amountStr}
-              onChange={(e) => setAmountStr(e.target.value)}
+              disabled={referLoading}
+              onChange={(e) => { invalidateCheck(); setAmountStr(e.target.value); }}
               placeholder="Ví dụ: 5000000"
               className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
             />
@@ -262,7 +273,8 @@ export function PrecheckClient() {
               min={1}
               max={10000000000}
               value={typicalAmountStr}
-              onChange={(e) => setTypicalAmountStr(e.target.value)}
+              disabled={referLoading}
+              onChange={(e) => { invalidateCheck(); setTypicalAmountStr(e.target.value); }}
               placeholder="Ví dụ: 2000000"
               className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
             />
@@ -278,7 +290,8 @@ export function PrecheckClient() {
             rows={2}
             maxLength={300}
             value={memo}
-            onChange={(e) => setMemo(e.target.value)}
+            disabled={referLoading}
+            onChange={(e) => { invalidateCheck(); setMemo(e.target.value); }}
             placeholder="Ví dụ: Tien an trua"
             className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
           />
@@ -293,7 +306,8 @@ export function PrecheckClient() {
             type="text"
             maxLength={500}
             value={link}
-            onChange={(e) => setLink(e.target.value)}
+            disabled={referLoading}
+            onChange={(e) => { invalidateCheck(); setLink(e.target.value); }}
             placeholder="Ví dụ: https://kiemtra-hoso.example"
             className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
           />
@@ -311,7 +325,8 @@ export function PrecheckClient() {
             <input
               type="checkbox"
               checked={firstTime}
-              onChange={(e) => setFirstTime(e.target.checked)}
+              disabled={referLoading}
+              onChange={(e) => { invalidateCheck(); setFirstTime(e.target.checked); }}
               className="size-4 accent-primary"
             />
             Đây là lần đầu chuyển tiền cho người nhận này
@@ -320,7 +335,8 @@ export function PrecheckClient() {
             <input
               type="checkbox"
               checked={guidedByThirdParty}
-              onChange={(e) => setGuidedByThirdParty(e.target.checked)}
+              disabled={referLoading}
+              onChange={(e) => { invalidateCheck(); setGuidedByThirdParty(e.target.checked); }}
               className="size-4 accent-primary"
             />
             Đang có người hướng dẫn hoặc nhờ chuyển tiền qua điện thoại / tin nhắn
@@ -334,7 +350,7 @@ export function PrecheckClient() {
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={loading} className={primaryButton}>
+          <button type="submit" disabled={loading || referLoading} className={primaryButton}>
             {loading ? "Đang kiểm tra..." : "Kiểm tra rủi ro (mô phỏng)"}
           </button>
         </div>
