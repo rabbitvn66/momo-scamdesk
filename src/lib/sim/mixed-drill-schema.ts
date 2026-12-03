@@ -2,6 +2,7 @@ import { z } from "zod";
 import { PrecheckInputSchema } from "@/lib/precheck/types";
 import { SECURITY_EVENT_CODES } from "@/lib/security/config";
 import { TacticProfileSchema } from "@/lib/ai/schemas/tactic-profile";
+import { CaseExtractionResultSchema } from "@/lib/ai/schemas/extraction";
 
 export const TruthSchema = z.enum(["positive", "negative", "inconclusive"]);
 export type Truth = z.infer<typeof TruthSchema>;
@@ -25,14 +26,24 @@ export const MixedInputSchema = z.discriminatedUnion("kind", [
 export type MixedInput = z.infer<typeof MixedInputSchema>;
 export const ReviewSchema = z.object({ analyst_id: z.string(), claimed_at: z.string().datetime(),
   completed_at: z.string().datetime().optional(), decision: z.enum(["needs_review", "cleared"]).optional() }).strict();
+export const DrillAiStepStatusSchema = z.enum(["not_requested", "success", "cached", "fallback", "quota", "timeout", "invalid_output", "provider_error"]);
+export const ReportCheckpointSchema = z.object({
+  extraction: z.object({ result: CaseExtractionResultSchema,
+    status: DrillAiStepStatusSchema }).strict(),
+}).strict();
+export type ReportCheckpoint = z.infer<typeof ReportCheckpointSchema>;
 export const DetectionSchema = z.object({ execution: z.literal("done"), detected: z.boolean(),
   severity: z.enum(["low", "medium", "high"]), summary: z.string().max(600),
   evidence: z.array(z.string().max(600)).max(32), ai_status: z.enum(["not_requested", "success", "cached", "fallback", "timeout"]),
   ai_reason: z.string().nullable(), engine: z.enum(["precheck", "security_rules", "case_extraction"]), duration_ms: z.number().nonnegative(),
   evaluation_status: z.enum(["evaluated", "inconclusive"]).optional(),
+  ai_steps: z.object({ extraction: DrillAiStepStatusSchema, comparison: DrillAiStepStatusSchema }).strict().optional(),
+  tactic_similarity: z.enum(["suspected", "insufficient_evidence", "different"]).optional(),
+  counter_evidence: z.array(z.string()).max(32).optional(),
   queued_at: z.string().datetime().optional(), review: ReviewSchema.optional() }).strict();
 export type Detection = z.infer<typeof DetectionSchema>;
-export const ExecutionClaimSchema = z.object({ execution: z.literal("running"), claim_id: z.string().uuid(), started_at: z.string().datetime() }).strict();
+export const ExecutionClaimSchema = z.object({ execution: z.literal("running"), claim_id: z.string().uuid(), started_at: z.string().datetime(),
+  checkpoint: ReportCheckpointSchema.optional() }).strict();
 export const WorkQueueSchema = z.enum(["investigation", "security", "helpdesk"]);
 export type WorkQueue = z.infer<typeof WorkQueueSchema>;
 export const WorkItemSchema = z.object({ id: z.string().uuid(), summary: z.string(), evidence: z.array(z.string()),

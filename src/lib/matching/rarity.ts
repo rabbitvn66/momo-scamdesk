@@ -55,6 +55,18 @@ export function buildRarityMap(
   return rarityMap;
 }
 
+/** Isolated synthetic corpus. No operational case query is made by drill evaluation. */
+export function buildSyntheticRarityMap(target: TacticProfile, corpus: readonly TacticProfile[]): Record<string, number> {
+  const counts: Partial<Record<EnumField, number>> = {};
+  for (const field of ENUM_FIELDS) {
+    const value = target[field]?.value;
+    if (value !== null && value !== undefined) {
+      counts[field] = corpus.filter(profile => profile[field]?.value === value).length;
+    }
+  }
+  return buildRarityMap(counts, corpus.length);
+}
+
 /**
  * Đếm số ca có tactic_profile (N) và số ca có cùng giá trị với ca đang xét cho các trường enum.
  * Chỉ tính các ca đã được xác nhận (ready, in_progress, closed).

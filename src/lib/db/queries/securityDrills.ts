@@ -4,8 +4,8 @@ import { auditEvents, drillAssignments, securityDrillRuns, securityDrillScenario
 import { TRAINING_SCENARIO_VERSION } from "@/lib/sim/training-schema";
 import { generateDrillVariants } from "@/lib/sim/drill-variant";
 import { generateMixedPlan, classifyDetection, type MixedGroup } from "@/lib/sim/mixed-drill";
-import { DetectionSchema, ExecutionClaimSchema, TruthSchema } from "@/lib/sim/mixed-drill-schema";
-const reportCapacity = 2; // Two approved synthetic report fixtures in the isolated catalog.
+import { DetectionSchema, ExecutionClaimSchema, TruthSchema, type Detection } from "@/lib/sim/mixed-drill-schema";
+const reportCapacity = 4; // Two positive and two negative reports from the synthetic catalog.
 
 export async function listSecurityDrillRuns() {
   return db.select({ id: securityDrillRuns.id, status: securityDrillRuns.status, created_at: securityDrillRuns.created_at })
@@ -109,7 +109,8 @@ export async function getSecurityDrillRun(id: string) {
   const matrix = { TP: 0, TN: 0, FP: 0, FN: 0, inconclusive: 0, error: 0 };
   const blue_ai = { success: 0, cached: 0, fallback: 0, timeout: 0, error: 0, not_requested: 0 };
   const reviews: { id: string; type: string; decision: string; response_ms: number; wait_ms: number | null }[] = [];
-  const assessments: { id: string; type: string; detected: boolean; classification: string; ai_status: string; ai_reason: string | null; duration_ms: number; summary: string; evidence: string[] }[] = [];
+  const assessments: { id: string; type: string; detected: boolean; classification: string; ai_status: string; ai_reason: string | null; duration_ms: number; summary: string; evidence: string[];
+    ai_steps?: Detection["ai_steps"]; tactic_similarity?: Detection["tactic_similarity"]; counter_evidence?: string[] }[] = [];
   if (terminal) for (const item of scenarios) {
     if (item.type === "helpdesk") continue;
     if (item.status === "error") { matrix.error++; blue_ai.error++; continue; }
@@ -121,7 +122,8 @@ export async function getSecurityDrillRun(id: string) {
     matrix[classification]++;
     blue_ai[value.ai_status]++;
     assessments.push({ id: item.scenarioId, type: item.type, detected: value.detected, classification,
-      ai_status: value.ai_status, ai_reason: value.ai_reason, duration_ms: value.duration_ms, summary: value.summary, evidence: value.evidence });
+      ai_status: value.ai_status, ai_reason: value.ai_reason, duration_ms: value.duration_ms, summary: value.summary, evidence: value.evidence,
+      ai_steps: value.ai_steps, tactic_similarity: value.tactic_similarity, counter_evidence: value.counter_evidence });
     if (value.review?.completed_at && value.review.decision) reviews.push({ id: item.scenarioId, type: item.type,
       decision: value.review.decision, response_ms: Math.max(0, Date.parse(value.review.completed_at) - Date.parse(value.review.claimed_at)),
       wait_ms: value.queued_at ? Math.max(0, Date.parse(value.review.claimed_at) - Date.parse(value.queued_at)) : null });

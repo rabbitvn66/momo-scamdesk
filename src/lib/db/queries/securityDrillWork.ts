@@ -34,13 +34,33 @@ export async function evaluateDrillScenario(runId: string, scenarioId: string, a
     if (!scenario || !["transfer_precheck", "security_event", "scam_report"].includes(scenario.type)) return null;
     const previous = ExecutionClaimSchema.safeParse(scenario.detection);
     if (previous.success && Date.now() - Date.parse(previous.data.started_at) < 120_000) return null;
-    await tx.update(securityDrillScenarios).set({ detection: { execution: "running", claim_id: claimId, started_at: new Date().toISOString() } })
+    const checkpoint = previous.success ? previous.data.checkpoint : undefined;
+    await tx.update(securityDrillScenarios).set({ detection: { execution: "running", claim_id: claimId, started_at: new Date().toISOString(),
+      ...(checkpoint ? { checkpoint } : {}) } })
       .where(eq(securityDrillScenarios.id, scenarioId));
-    return { input: scenario.input };
+    return { input: scenario.input, checkpoint };
   });
   if (!claimed) return false;
   let detection: Detection | null = null;
-  try { detection = await evaluateMixedInput(claimed.input, "run:" + runId + ":scenario:" + scenarioId); }
+  try { detection = await evaluateMixedInput(claimed.input, "run:" + runId + ":scenario:" + scenarioId, {
+    checkpoint: claimed.checkpoint,
+    onCheckpoint: async checkpoint => {
+      const saved = await db.transaction(async tx => {
+        const [run] = await tx.select({ status: securityDrillRuns.status }).from(securityDrillRuns)
+          .where(eq(securityDrillRuns.id, runId)).for("update");
+        if (run?.status !== "active") return false;
+        const [scenario] = await tx.select({ detection: securityDrillScenarios.detection }).from(securityDrillScenarios)
+          .where(and(eq(securityDrillScenarios.id, scenarioId), eq(securityDrillScenarios.run_id, runId),
+            eq(securityDrillScenarios.status, "pending"))).limit(1);
+        const current = ExecutionClaimSchema.safeParse(scenario?.detection);
+        if (!current.success || current.data.claim_id !== claimId) return false;
+        await tx.update(securityDrillScenarios).set({ detection: { ...current.data, checkpoint } })
+          .where(eq(securityDrillScenarios.id, scenarioId));
+        return true;
+      });
+      if (!saved) throw new Error("Scenario claim expired before extraction checkpoint.");
+    },
+  }); }
   catch { /* A failed execution is never a detected/missed case. */ }
   return db.transaction(async tx => {
     const [run] = await tx.select({ status: securityDrillRuns.status }).from(securityDrillRuns)

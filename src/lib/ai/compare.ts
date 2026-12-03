@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { generateStructured } from "./adapter";
+import { generateStructured, type LLMResponse } from "./adapter";
 import {
   LinkCandidateComparisonSchema,
   LinkCandidateComparison,
@@ -79,7 +79,8 @@ export function computeSymmetricComparisonCacheKey(
 export async function compareFreeTextFields(
   profileA: TacticProfile,
   profileB: TacticProfile,
-  options?: { auditScope: "security_drill"; cacheKey: string }
+  options?: { auditScope: "security_drill"; cacheKey: string; timeoutMs?: number;
+    onResponse?: (response: LLMResponse<LinkCandidateComparison>) => void }
 ): Promise<LinkCandidateComparison | null> {
   const freeA = extractFreeTextFields(profileA);
   const freeB = extractFreeTextFields(profileB);
@@ -93,7 +94,9 @@ export async function compareFreeTextFields(
     input,
     cacheKey: options ? `${options.cacheKey}:${cacheKey}` : cacheKey,
     auditScope: options?.auditScope,
+    timeoutMs: options?.timeoutMs,
   });
+  options?.onResponse?.(result);
 
   return result.success ? result.data : null;
 }
