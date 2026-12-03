@@ -1,9 +1,23 @@
 import { test, expect } from "@playwright/test";
 
-test.skip(process.env.PACKAGE_E2E_ISOLATED !== "1" || process.env.E2E_WITH_DB !== "1" ||
-  !process.env.DATABASE_URL || !process.env.E2E_PACKAGE_CASE_ID ||
-  !process.env.ANALYST_DEMO_EMAIL || !process.env.ANALYST_DEMO_PASSWORD || Boolean(process.env.BASE_URL),
-"Requires a dedicated PostgreSQL test DB, a prepared eligible case, and analyst test credentials.");
+const enabled = process.env.PACKAGE_E2E_ISOLATED === "1";
+function isIsolatedTestDatabase(): boolean {
+  const database = process.env.DATABASE_URL;
+  if (process.env.E2E_WITH_DB !== "1" || process.env.BASE_URL ||
+      !database || database !== process.env.E2E_TEST_DATABASE_URL) return false;
+  try {
+    const url = new URL(database);
+    return ["postgres:", "postgresql:"].includes(url.protocol) &&
+      ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) &&
+      Boolean(url.port) && /^mori_e2e_[a-z0-9_]+$/.test(decodeURIComponent(url.pathname.slice(1))) &&
+      !url.search && !url.hash;
+  } catch { return false; }
+}
+const isolationMessage = "Package E2E requires matching local test database URLs, explicit port, mori_e2e_* database, no BASE_URL, a test case and analyst credentials.";
+const ready = isIsolatedTestDatabase() && Boolean(process.env.E2E_PACKAGE_CASE_ID &&
+  process.env.ANALYST_DEMO_EMAIL && process.env.ANALYST_DEMO_PASSWORD);
+if (enabled && !ready) throw new Error(isolationMessage);
+test.skip(!enabled, "Enable PACKAGE_E2E_ISOLATED=1 for dedicated PostgreSQL package tests.");
 
 test("risk and legal proposals: draft, edit, reload, revision, review, export and copy", async ({ browser }) => {
   test.setTimeout(180_000);
