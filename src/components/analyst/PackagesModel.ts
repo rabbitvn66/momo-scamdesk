@@ -82,6 +82,6 @@ export async function packagesRequest<T extends z.ZodTypeAny>(
     throw new Error(mapApiErrorToMessage(response.status, error.success ? error.data : null));
   }
   const parsed = schema.safeParse(data);
-  if (!parsed.success) throw new Error("Dữ liệu báo cáo không hợp lệ. Vui lòng tải lại.");
+  if (!parsed.success) throw new Error("Dữ liệu gói đề nghị không hợp lệ. Vui lòng tải lại.");
   return parsed.data;
 }

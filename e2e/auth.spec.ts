@@ -108,7 +108,7 @@ test("Guest homepage is an animated story, not a workspace", async ({page},testI
     const button = await loginLink.boundingBox();
     expect(button).not.toBeNull();
     expect(button!.x + button!.width).toBeLessThan(width * 0.7);
-    await expect(page.locator("#cau-chuyen")).toContainText("tên thủ tục do người mạo danh tự dựng lên");
+    await expect(page.locator("#cau-chuyen")).toContainText("Câu chuyện được diễn đạt lại từ hai hồ sơ giả lập");
     await page.locator(".mori-step").last().scrollIntoViewIfNeeded();
     await expect(loginLink).toBeInViewport();
     await page.evaluate(() => window.scrollTo(0, 0));
