@@ -83,3 +83,34 @@ test("@db helpdesk link opens a security alert produced by the real login rule",
     await Promise.all([analyst.close(), sql.end()]);
   }
 });
+
+test("@db helpdesk orders open high priority before lower priority and work in progress", async ({ browser, baseURL }) => {
+  test.skip(!isDefenseTestDatabase(), "Cần PostgreSQL test local cô lập.");
+  assertDefenseTestDatabase();
+  const context = await browser.newContext({ baseURL });
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  const ids: string[] = [];
+  try {
+    const token = await createSessionToken({ role: "analyst", userId: "DEMO-helpdesk-priority" });
+    await context.addCookies([{ name: SESSION_COOKIE_NAME, value: token, url: baseURL!, httpOnly: true, sameSite: "Lax" }]);
+    for (const priority of ["medium", "low", "high"] as const) {
+      const response = await context.request.post("/api/analyst/helpdesk", { data: { summary: `DEMO yêu cầu hỗ trợ kiểm thử mức ${priority}`, priority } });
+      expect(response.status()).toBe(201);
+      ids.push((await response.json()).item.id);
+    }
+    expect((await context.request.patch(`/api/analyst/helpdesk/${ids[0]}`, { data: { action: "claim" } })).status()).toBe(200);
+    const response = await context.request.get("/api/analyst/helpdesk");
+    expect(response.status()).toBe(200);
+    const { items }: { items: { id: string }[] } = await response.json();
+    const positions = ids.map(id => items.findIndex(item => item.id === id));
+    expect(positions.every(index => index >= 0)).toBe(true);
+    expect(positions[2]).toBeLessThan(positions[1]);
+    expect(positions[1]).toBeLessThan(positions[0]);
+  } finally {
+    if (ids.length) {
+      await sql`delete from audit_events where target_type = 'helpdesk_request' and target_id in ${sql(ids)}`;
+      await sql`delete from helpdesk_requests where id in ${sql(ids)}`;
+    }
+    await Promise.all([context.close(), sql.end()]);
+  }
+});

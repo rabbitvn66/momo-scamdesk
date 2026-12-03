@@ -4,11 +4,13 @@ import type { DefenseFixture } from "@/lib/defense-lab/fixtures-schema";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 import { cardClass, fieldClass, kindLabels, proposalLabels, verdictLabels } from "./labels";
 
-export type NewProposal = Pick<DefenseProposal, "run_id" | "fixture_id" | "impact" | "kind" | "hypothesis" | "recommendation">;
+export type NewProposal = Pick<DefenseProposal, "run_id" | "fixture_id" | "impact" | "kind" | "hypothesis" | "recommendation"> & {
+  drill_source?: { drill_run_id: string; drill_scenario_id: string };
+};
 export type ReviewProposal = { status: DefenseProposal["status"]; note: string; retest_id?: string };
 
-export function LabProposalForm({ fixture, run, busy, onCreate }: {
-  fixture: DefenseFixture; run: DefenseRun; busy: boolean; onCreate: (input: NewProposal) => void;
+export function LabProposalForm({ fixture, run, busy, drillSource, onCreate }: {
+  fixture: DefenseFixture; run: DefenseRun; busy: boolean; drillSource?: NewProposal["drill_source"]; onCreate: (input: NewProposal) => void;
 }) {
   const [kind, setKind] = useState<DefenseProposal["kind"]>("rule_review");
   const [impact, setImpact] = useState<DefenseProposal["impact"]>("medium");
@@ -16,7 +18,8 @@ export function LabProposalForm({ fixture, run, busy, onCreate }: {
   const [recommendation, setRecommendation] = useState("");
   return <form className={cardClass} onSubmit={event => {
     event.preventDefault();
-    if (!busy) onCreate({ run_id: run.id, fixture_id: fixture.id, kind, impact, hypothesis, recommendation });
+    if (!busy) onCreate({ run_id: run.id, fixture_id: fixture.id, kind, impact, hypothesis, recommendation,
+      ...(drillSource ? { drill_source: drillSource } : {}) });
   }}>
     <h2 className="text-xl font-bold text-plum-900">Ghi nhận khoảng trống phòng vệ</h2>
     <p>Lần chạy gốc {run.id.slice(0, 8)} · {fixture.id}. Bằng chứng được lấy từ kết quả máy chủ đã lưu; đây là giả thuyết cần kiểm chứng.</p>
@@ -41,6 +44,7 @@ function ProposalCard({ proposal, runs, busy, onReview }: {
     <h3 className="font-bold">{proposal.fixture_id} · {proposalLabels[proposal.status]}</h3>
     <p>{kindLabels[proposal.kind]} · Ảnh hưởng: {proposal.impact === "high" ? "Cao" : proposal.impact === "medium" ? "Trung bình" : "Thấp"}</p>
     <p>Bằng chứng lần chạy gốc: {verdictLabels[proposal.evidence.status]} · {proposal.evidence.classification}. Còn thiếu: {proposal.evidence.missing_signals.join(", ") || "Không ghi nhận"}.</p>
+    {proposal.drill_source && <p>Nguồn diễn tập: DT-{proposal.drill_source.drill_run_id.slice(-8).toUpperCase()} · TH-{proposal.drill_source.drill_scenario_id.slice(-8).toUpperCase()} · {proposal.drill_source.classification}. Bằng chứng: {proposal.drill_source.evidence.join("; ") || "Chưa đủ dữ liệu"}.</p>}
     <p>Giả thuyết chưa xác minh: {proposal.hypothesis}</p><p>Đề xuất: {proposal.recommendation}</p>
     {proposal.review_note && <p>Ghi chú rà soát mới nhất: {proposal.review_note}</p>}
     {allowed.length > 0 && <form className="space-y-3" onSubmit={event => {

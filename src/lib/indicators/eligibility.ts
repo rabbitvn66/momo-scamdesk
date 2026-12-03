@@ -4,13 +4,15 @@ export type IndicatorEligibilityReason =
   | "ok"
   | "case_not_confirmed_scam"
   | "entity_not_confirmed"
-  | "insufficient_cases";
+  | "insufficient_cases"
+  | "link_not_confirmed";
 
 export interface IndicatorEligibilityInput {
   caseOutcome: string | null | undefined;
   confirmedBy: string | null | undefined;
   needsConfirmation: boolean;
   distinctCasesCount: number;
+  hasConfirmedLink: boolean;
 }
 
 export interface IndicatorEligibilityResult {
@@ -29,6 +31,9 @@ export function evaluateIndicatorEligibility(
   }
   if (input.distinctCasesCount < MIN_DISTINCT_CASES) {
     return { eligible: false, reason_code: "insufficient_cases" };
+  }
+  if (!input.hasConfirmedLink) {
+    return { eligible: false, reason_code: "link_not_confirmed" };
   }
   return { eligible: true, reason_code: "ok" };
 }

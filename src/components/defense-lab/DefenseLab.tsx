@@ -26,6 +26,7 @@ export function DefenseLab() {
   const [runId, setRunId] = useState("");
   const [detailId, setDetailId] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
+  const [drillSource, setDrillSource] = useState<{ drill_run_id: string; drill_scenario_id: string } | null>(null);
   const lock = useRef(false), stop = useRef(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -40,7 +41,17 @@ export function DefenseLab() {
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Không thể tải phòng kiểm thử."); }
     finally { setLoading(false); }
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const fixtureId = query.get("fixture");
+    const drillRunId = query.get("drillRun");
+    const drillScenarioId = query.get("drillScenario");
+    if (fixtureId && drillRunId && drillScenarioId) {
+      setSelected([fixtureId]); setDetailId(fixtureId);
+      setDrillSource({ drill_run_id: drillRunId, drill_scenario_id: drillScenarioId });
+    }
+    void load();
+  }, []);
 
   function updateRun(run: DefenseRun) {
     setData(current => current && { ...current, runs: [run, ...current.runs.filter(item => item.id !== run.id)] });
@@ -100,6 +111,7 @@ export function DefenseLab() {
     <button className={secondaryButton} disabled={busy || loading} onClick={() => void load()}>Tải lại dữ liệu</button>
     {!data && !loading && <p>Chưa tải được dữ liệu. Nếu thiếu hai bảng Lab, cần owner chuẩn bị migration ở môi trường được duyệt.</p>}
     {data && <>
+      {drillSource && <p className="rounded-xl border border-line p-3 text-sm">Nguồn: đợt diễn tập {drillSource.drill_run_id.slice(0, 8)}, tình huống {drillSource.drill_scenario_id.slice(0, 8)}. Chạy fixture đã chọn và đối chiếu kết quả thật trước khi ghi đề xuất. Nếu Defense Lab không ghi nhận khoảng trống, không thể tạo đề xuất từ kết quả này.</p>}
       <section className={cardClass}>
         <h2 className="text-xl font-bold text-plum-900">Chạy kiểm thử</h2>
         <label className="block">Chế độ đánh giá<select className={fieldClass} value={mode} disabled={busy} onChange={event => setMode(event.target.value as DefenseRun["mode"])}><option value="rules">Chỉ luật — làm mốc so sánh</option><option value="ai">Luật + AI — chỉ chạy khi chủ động chọn</option></select></label>
@@ -118,7 +130,7 @@ export function DefenseLab() {
       <LabSummary run={currentRun} fixtures={displayFixtures} />
       <LabCases fixtures={displayFixtures} run={currentRun} busy={busy} selected={selected} onSelect={setSelected} onRun={ids => void start(ids)} onDetail={setDetailId} />
       {fixture && <LabCaseDetail fixture={fixture} result={result} run={currentRun} />}
-      {fixture && currentRun && result && ["fail", "error", "degraded"].includes(result.status) && <LabProposalForm key={`${currentRun.id}:${fixture.id}`} fixture={fixture} run={currentRun} busy={busy} onCreate={input => void mutateProposal(`${endpoint}/proposals`, "POST", input)} />}
+      {fixture && currentRun && result && ["fail", "error", "degraded"].includes(result.status) && <LabProposalForm key={`${currentRun.id}:${fixture.id}`} fixture={fixture} run={currentRun} busy={busy} drillSource={drillSource ?? undefined} onCreate={input => void mutateProposal(`${endpoint}/proposals`, "POST", input)} />}
       <LabProposals proposals={data.proposals} runs={data.runs} busy={busy} onReview={(id, input) => void mutateProposal(`${endpoint}/proposals/${id}`, "PATCH", input)} />
       <LabComparison runs={data.runs} />
     </>}

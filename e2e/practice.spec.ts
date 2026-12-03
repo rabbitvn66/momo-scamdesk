@@ -67,8 +67,9 @@ test("@mock admin activates; analyst gets a work notice; only completion reveals
     await expect(createdCard).toHaveCount(1);
     await expect(createdCard.getByText("Chờ bắt đầu", { exact: true })).toBeVisible();
     await analyst.goto("/analyst");
-    await expect(analyst.getByRole("link", { name: "Mở yêu cầu", exact: true })).toBeVisible({ timeout: 25000 });
-    await analyst.getByRole("link", { name: "Mở yêu cầu", exact: true }).click();
+    const notice = analyst.getByRole("complementary", { name: "Thông báo công việc" });
+    await expect(notice.getByRole("link", { name: "Mở yêu cầu", exact: true })).toBeVisible({ timeout: 25000 });
+    await notice.getByRole("link", { name: "Mở yêu cầu", exact: true }).click();
     await assertBlind(analyst);
     await analyst.screenshot({ path: testInfo.outputPath("work-before-reveal-mobile.png"), fullPage: true });
     for (const label of correctLabels) {

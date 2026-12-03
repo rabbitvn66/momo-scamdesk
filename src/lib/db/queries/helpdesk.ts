@@ -1,11 +1,13 @@
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { auditEvents, helpdeskRequests } from "@/lib/db/schema";
 
 export async function listHelpdeskRequests() {
   // Operational queue must never expose an unintegrated drill row or its internal metadata.
   return db.select().from(helpdeskRequests).where(ne(helpdeskRequests.source, "drill"))
-    .orderBy(desc(helpdeskRequests.created_at)).limit(100);
+    .orderBy(sql`case ${helpdeskRequests.status} when 'open' then 0 when 'in_progress' then 1 else 2 end`,
+      sql`case ${helpdeskRequests.priority} when 'high' then 0 when 'medium' then 1 else 2 end`,
+      desc(helpdeskRequests.created_at)).limit(100);
 }
 
 export async function createHelpdeskRequest(input: { summary: string; priority: "low" | "medium" | "high"; actorId: string }) {

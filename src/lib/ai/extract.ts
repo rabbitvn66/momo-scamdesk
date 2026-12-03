@@ -1,4 +1,4 @@
-import { generateStructured } from "./adapter";
+import { generateStructured, type LLMResponse } from "./adapter";
 import { CaseExtractionResultSchema, CaseExtractionResult } from "./schemas/extraction";
 import { EXTRACT_PROMPT_V3 } from "./prompts/extract.v3";
 import { DIGITS_PROMPT_V1 } from "./prompts/digits.v1";
@@ -20,6 +20,7 @@ import { normalizeEntityValue } from "../matching/normalize";
 export interface ExtractCaseDetailsResult {
   result: CaseExtractionResult;
   needs_confirmation_fields: string[];
+  ai_status?: "success" | "cached";
 }
 
 /**
@@ -48,6 +49,10 @@ export async function readDigitsFromImage(
 export async function extractCaseDetails(params: {
   rawText?: string;
   images?: Array<{ mimeType: string; dataBase64: string }>;
+  auditScope?: "security_drill";
+  cacheKey?: string;
+  timeoutMs?: number;
+  onResponse?: (response: LLMResponse<CaseExtractionResult>) => void;
 }): Promise<ExtractCaseDetailsResult | null> {
   const inputContent =
     params.rawText && params.rawText.trim().length > 0
@@ -60,7 +65,11 @@ export async function extractCaseDetails(params: {
     system: EXTRACT_PROMPT_V3,
     input: inputContent,
     images: params.images,
+    auditScope: params.auditScope,
+    cacheKey: params.cacheKey,
+    timeoutMs: params.timeoutMs,
   });
+  params.onResponse?.(extractionResponse);
 
   if (!extractionResponse.success || !extractionResponse.data) {
     return null;
@@ -142,5 +151,6 @@ export async function extractCaseDetails(params: {
       entities: entitiesWithConfirmation,
     },
     needs_confirmation_fields: needsConfirmationFields,
+    ai_status: extractionResponse.cached ? "cached" : "success",
   };
 }

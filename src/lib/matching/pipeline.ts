@@ -35,7 +35,7 @@ export interface MatchingPipelineResult {
 /**
  * Kiểm tra xem profile có ít nhất 1 trường tự do khác null hay không
  */
-function hasAnyFreeTextField(profile: TacticProfile): boolean {
+export function hasAnyFreeTextField(profile: TacticProfile): boolean {
   return (
     Boolean(profile.scenario_steps?.value) ||
     Boolean(profile.distinctive_markers?.value) ||
@@ -47,7 +47,7 @@ function hasAnyFreeTextField(profile: TacticProfile): boolean {
 /**
  * Trích xuất nhãn hiển thị tiếng Việt cho các trường different
  */
-function buildCodeCounterEvidence(fieldResults: FieldComparisonResult[]): string[] {
+export function buildCodeCounterEvidence(fieldResults: FieldComparisonResult[]): string[] {
   const codeCounter: string[] = [];
   for (const res of fieldResults) {
     if (res.status === "different") {
@@ -68,6 +68,20 @@ export async function runPairMatchingStage(profileA: TacticProfile, profileB: Ta
   const score = calculateTacticScore(fieldResults, buildRarityMap(counts, N));
   return {
     score,
+    fieldResults,
+    counterEvidence: Array.from(new Set([...(comparison?.counter_evidence ?? []), ...buildCodeCounterEvidence(fieldResults)])),
+  };
+}
+
+/** Pure assembly shared by live matching and isolated drill matching. */
+export function assemblePairAssessment(
+  enumResults: FieldComparisonResult[],
+  comparison: { field_results: FieldComparisonResult[]; counter_evidence: string[] } | null,
+  rarityMap: Record<string, number>
+) {
+  const fieldResults = [...enumResults, ...(comparison?.field_results ?? [])];
+  return {
+    score: calculateTacticScore(fieldResults, rarityMap),
     fieldResults,
     counterEvidence: Array.from(new Set([...(comparison?.counter_evidence ?? []), ...buildCodeCounterEvidence(fieldResults)])),
   };
@@ -170,16 +184,10 @@ export async function runMatchingPipeline(
     }
 
     // c. Tổng hợp toàn bộ kết quả so khớp từng trường (5 enum + 4 free-text)
-    const allFieldResults = [...enumResults, ...freeTextResults];
-
-    // d. Tính điểm chiến thuật do CODE quyết định (không cộng điểm định danh)
-    const tacticScore = calculateTacticScore(allFieldResults, rarityMap);
-
-    // e. Tổng hợp counter evidence (LLM + code phân tích trường different)
-    const codeCounterEvidence = buildCodeCounterEvidence(allFieldResults);
-    const combinedCounterEvidence = Array.from(
-      new Set([...llmCounterEvidence, ...codeCounterEvidence])
-    );
+    const pair = assemblePairAssessment(enumResults, { field_results: freeTextResults, counter_evidence: llmCounterEvidence }, rarityMap);
+    const allFieldResults = pair.fieldResults;
+    const tacticScore = pair.score;
+    const combinedCounterEvidence = pair.counterEvidence;
 
     // f. Điều kiện tạo link: trùng định danh HOẶC điểm chiến thuật >= t_suspect
     const shouldCreateLink =
