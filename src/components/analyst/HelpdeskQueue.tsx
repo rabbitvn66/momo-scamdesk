@@ -47,7 +47,7 @@ export function HelpdeskQueue({ initialItems, ready, analystId }: { initialItems
       <p className="font-semibold">{item.reference} · {item.status === "open" ? "Chờ tiếp nhận" : item.status === "in_progress" ? "Đang xử lý" : "Đã xử lý"}</p>
       <p className="whitespace-pre-wrap">{item.summary}</p>
       <p className="text-sm text-ink-600">Nguồn: {sourceLabels[item.source]} · Ưu tiên: {priorityLabels[item.priority]} · Tạo: {new Date(item.created_at).toLocaleString("vi-VN")} · Phụ trách: {item.assignee ?? "Chưa phân công"}</p>
-      {item.security_alert_id && <p className="text-sm"><Link href={`/analyst/security#alert-${item.security_alert_id}`} className="underline">Mở sự kiện an ninh</Link></p>}
+      {item.security_alert_id && <p className="text-sm"><Link href={`/analyst/security?alert=${encodeURIComponent(item.security_alert_id)}`} className="underline">Mở sự kiện an ninh</Link></p>}
       {item.case_id && <p className="text-sm"><Link href={`/analyst/cases/${item.case_id}`} className="underline">Mở hồ sơ</Link></p>}
       {item.status === "open" && <button disabled={busy} onClick={() => void update(`/api/analyst/helpdesk/${item.id}`, "PATCH", { action: "claim" })} className="mt-2 rounded border px-3 py-2">Tiếp nhận</button>}
       {item.status === "in_progress" && item.assignee === analystId && <button disabled={busy} onClick={() => void update(`/api/analyst/helpdesk/${item.id}`, "PATCH", { action: "resolve" })} className="mt-2 rounded border px-3 py-2">Hoàn tất</button>}

@@ -1,15 +1,22 @@
 import { getSession } from "@/lib/auth/session";
 import { roleHome } from "@/lib/auth/access";
 import { redirect } from "next/navigation";
-import { listSecurityAlerts } from "@/lib/db/queries/securityAlerts";
+import { getSecurityAlertById, listSecurityAlerts } from "@/lib/db/queries/securityAlerts";
 import { SecurityAlertsClient } from "@/components/analyst/SecurityAlertsClient";
+import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
-export default async function AnalystSecurityPage() {
+export default async function AnalystSecurityPage({ searchParams }: { searchParams: Promise<{ alert?: string }> }) {
   const session = await getSession();
   if (session.role !== "analyst") redirect(roleHome(session.role));
+  const requestedId = (await searchParams).alert;
   const res = await listSecurityAlerts();
+  const linked = requestedId && z.string().uuid().safeParse(requestedId).success
+    ? await getSecurityAlertById(requestedId) : null;
+  const linkedItem = linked?.ok ? linked.item : null;
+  const items = linkedItem && !res.items.some(item => item.id === linkedItem.id)
+    ? [linkedItem, ...res.items] : res.items;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
@@ -31,7 +38,7 @@ export default async function AnalystSecurityPage() {
 
       </header>
 
-      <SecurityAlertsClient initialItems={res.items} dbReady={res.ok} />
+      <SecurityAlertsClient initialItems={items} dbReady={res.ok} selectedAlertId={linkedItem?.id} />
     </div>
   );
 }

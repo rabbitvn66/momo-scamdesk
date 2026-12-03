@@ -2,7 +2,7 @@
 
 import { displayLabel } from "@/lib/analyst/labels";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 import type { SecurityAlertRow } from "@/lib/db/queries/securityAlerts";
@@ -33,15 +33,23 @@ const STATUS_LABELS: Record<string, string> = {
 export function SecurityAlertsClient({
   initialItems,
   dbReady,
+  selectedAlertId,
 }: {
   initialItems: SecurityAlertRow[];
   dbReady: boolean;
+  selectedAlertId?: string;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<SecurityAlertRow[]>(initialItems);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [severityFilter, setSeverityFilter] = useState<string>("all");
-  const [selectedId, setSelectedId] = useState<string | null>(initialItems[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(selectedAlertId ?? initialItems[0]?.id ?? null);
+  useEffect(() => {
+    if (selectedAlertId) {
+      setItems(previous => previous.some(item => item.id === selectedAlertId) ? previous : initialItems);
+      setSelectedId(selectedAlertId);
+    }
+  }, [initialItems, selectedAlertId]);
   const [closeNote, setCloseNote] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
