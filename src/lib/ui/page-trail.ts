@@ -22,6 +22,7 @@ const labels: Record<string, string> = {
   "/admin/drills": "Quản lý diễn tập",
   "/admin/results": "Kết quả",
   "/admin/audit": "Nhật ký diễn tập",
+  "/admin/defense-lab": "Phòng kiểm thử phòng vệ",
 };
 
 /** Deterministic internal links, not browser history or arbitrary user input. */

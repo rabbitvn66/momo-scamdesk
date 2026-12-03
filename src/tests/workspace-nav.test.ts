@@ -7,7 +7,9 @@ describe("workspace navigation", () => {
     expect(userNav.find(item => item.href === "/lookup")?.label).toBe("Tra cứu dấu hiệu lừa đảo");
   });
   it("uses distinct admin routes and marks the containing module active", () => {
-    expect(adminNav.map(item => item.href)).toEqual(["/admin", "/admin/drills", "/admin/results", "/admin/audit"]);
+    expect(adminNav.map(item => item.href)).toEqual(["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/admin/defense-lab"]);
+    expect(activeWorkspaceHref("/admin/defense-lab", adminNav)).toBe("/admin/defense-lab");
+    expect(getPageTrail("/admin/defense-lab", "admin")?.current).toBe("Phòng kiểm thử phòng vệ");
     expect(activeWorkspaceHref("/admin/results/123", adminNav)).toBe("/admin/results");
     expect(activeWorkspaceHref("/admin/drills/123", adminNav)).toBe("/admin/drills");
     expect(activeWorkspaceHref("/admin/audit", adminNav)).toBe("/admin/audit");

@@ -20,7 +20,7 @@ for (const path of ["/admin", "/admin/drills", "/admin/results", "/admin/audit",
 for (const account of [
   { role: "user", prefix: "USER", home: "/me", label: "Người dùng", otherLabel: "Quản trị viên", menu: ["/me", "/report", "/precheck", "/lookup", "/alerts"], denied: ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/analyst"], deniedApis: ["/api/admin/drills", "/api/admin/drills/audit", "/api/admin/drills/11111111-1111-4111-8111-111111111111", "/api/cases", "/api/health/details"] },
   { role: "analyst", prefix: "ANALYST", home: "/analyst", label: "Nhân viên", otherLabel: "Người dùng", menu: ["/analyst", "/analyst/intel", "/analyst/security", "/analyst/audit"], denied: ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/me"], deniedApis: ["/api/admin/drills", "/api/me"] },
-  { role: "admin", prefix: "ADMIN", home: "/admin", label: "Quản trị viên", otherLabel: "Nhân viên", menu: ["/admin", "/admin/drills", "/admin/results", "/admin/audit"], denied: ["/analyst", "/me"], deniedApis: ["/api/cases", "/api/health/details", "/api/me"] },
+  { role: "admin", prefix: "ADMIN", home: "/admin", label: "Quản trị viên", otherLabel: "Nhân viên", menu: ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/admin/defense-lab"], denied: ["/analyst", "/me"], deniedApis: ["/api/cases", "/api/health/details", "/api/me"] },
 ] as const) {
   test("@db unified login and isolated " + account.role + " permissions", async ({ page }, testInfo) => {
     test.setTimeout(120000);
@@ -108,7 +108,7 @@ test("Guest homepage is an animated story, not a workspace", async ({page},testI
     const button = await loginLink.boundingBox();
     expect(button).not.toBeNull();
     expect(button!.x + button!.width).toBeLessThan(width * 0.7);
-    await expect(page.locator("#cau-chuyen")).toContainText("tên thủ tục do người mạo danh tự dựng lên");
+    await expect(page.locator("#cau-chuyen")).toContainText("Câu chuyện được diễn đạt lại từ hai hồ sơ giả lập");
     await page.locator(".mori-step").last().scrollIntoViewIfNeeded();
     await expect(loginLink).toBeInViewport();
     await page.evaluate(() => window.scrollTo(0, 0));
