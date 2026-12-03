@@ -5,17 +5,10 @@ import { ScrollColorReveal } from "@/components/brand/ScrollColorReveal";
 import { getSession } from "@/lib/auth/session";
 import { roleHome } from "@/lib/auth/access";
 import { SiteChrome } from "@/components/common/SiteChrome";
-import seedCases from "../../data/seed/cases.demo.json";
 
-const first = seedCases.find(item => item.id.endsWith("0210"))!;
-const second = seedCases.find(item => item.id.endsWith("0211"))!;
-
-// Highlight the shared literal clue while preserving every character of the seed excerpt.
-function ClueExcerpt({ text }: { text: string }) {
-  return <>{text.split(/(«đối chiếu 47»)/g).map((part, index) =>
-    part === "«đối chiếu 47»" ? <mark key={index} className="mori-clue-mark">{part}</mark> : part
-  )}</>;
-}
+// Fictional retellings for public education, not verbatim evidence or database records.
+const morningStory = "Sáng nay tôi nhận được cuộc gọi từ một người tự xưng là cán bộ. Họ nói tôi liên quan đến một vụ việc và yêu cầu chuyển 2,35 triệu đồng để xác minh. Họ còn dặn tôi giữ máy, không được hỏi người thân. Tôi thấy bất thường nên chưa chuyển tiền.";
+const noonStory = "Đang ăn trưa, tôi nhận được cuộc gọi tương tự. Người gọi yêu cầu tôi chuyển 4,78 triệu đồng vào một tài khoản khác để xác minh, đồng thời dặn không được trao đổi với người nhà. Tôi nghi ngờ và cúp máy."; 
 
 export default async function HomePage() {
   const session = await getSession();
@@ -36,30 +29,26 @@ export default async function HomePage() {
         <ScrollColorReveal className="mori-story-reveal max-w-3xl">
           <p className="text-sm font-semibold text-primary">Một câu chuyện giả lập</p>
           <h2 id="story-title" className="mt-3 text-3xl font-bold tracking-tight text-plum-900 sm:text-4xl">Hai cuộc gọi, cùng một lời dặn</h2>
-          <p className="mt-5 text-base leading-8 text-ink-600">Hai người không quen nhau nhận hai cuộc gọi ở hai thời điểm khác nhau. Điểm chung là một cụm từ bất thường xuất hiện trong cả hai lời kể.</p>
-          <aside className="mt-5 rounded-xl border border-primary-100 bg-primary-50 p-4 text-sm leading-7 text-ink-600" aria-label="Giải thích manh mối">
-            <p className="font-semibold text-plum-900">Manh mối: “đối chiếu 47”</p>
-            <p className="mt-1">Đây là tên một thủ tục hư cấu trong câu chuyện giả lập, không phải mã hồ sơ của Mori hay quy trình xác minh chính thức. Cụm từ lặp lại giúp chuyên viên tìm điểm tương đồng giữa hai lời kể, nhưng không đủ để kết luận hai hồ sơ có cùng thủ phạm.</p>
-          </aside>
+          <p className="mt-5 text-base leading-8 text-ink-600">Hai người không quen nhau nhận cuộc gọi vào hai thời điểm khác nhau. Cả hai đều bị người tự xưng là cán bộ yêu cầu chuyển tiền để xác minh thông tin và không được trao đổi với người thân. Liệu đây có phải cùng một thủ đoạn lừa đảo?</p>
         </ScrollColorReveal>
         <ol className="mori-timeline mt-10 space-y-10">
           <ScrollColorReveal as="li" className="mori-step mori-story-reveal">
             <div className="mori-card grid items-center gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
               <div><ClueIllustration kind="report"/><p className="mt-4 text-xs font-semibold text-primary">Buổi sáng · lời kể thứ nhất</p></div>
-              <div><h3 className="text-xl font-bold text-plum-900">Mỗi báo cáo là một manh mối.</h3><blockquote className="mt-4 border-l-2 border-primary pl-4 text-sm leading-7 text-ink-600"><ClueExcerpt text={first.raw_text}/></blockquote><p className="mt-4 text-xs text-ink-600">Trích từ hồ sơ giả lập.</p></div>
+              <div><h3 className="text-xl font-bold text-plum-900">Mỗi báo cáo là một manh mối.</h3><blockquote className="mt-4 border-l-2 border-primary pl-4 text-sm leading-7 text-ink-600">{morningStory}</blockquote><p className="mt-4 text-xs text-ink-600">Lời kể minh họa từ tình huống giả lập.</p></div>
             </div>
           </ScrollColorReveal>
           <ScrollColorReveal as="li" className="mori-step mori-story-reveal">
             <div className="mori-card grid items-center gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
               <div><ClueIllustration kind="compare"/><p className="mt-4 text-xs font-semibold text-primary">Buổi trưa · lời kể thứ hai</p></div>
-              <div><h3 className="text-xl font-bold text-plum-900">Một lời dặn xuất hiện lần nữa.</h3><blockquote className="mt-4 border-l-2 border-primary pl-4 text-sm leading-7 text-ink-600"><ClueExcerpt text={second.raw_text}/></blockquote><p className="mt-4 text-xs text-ink-600">Trích từ hồ sơ giả lập.</p></div>
+              <div><h3 className="text-xl font-bold text-plum-900">Một lời dặn xuất hiện lần nữa.</h3><blockquote className="mt-4 border-l-2 border-primary pl-4 text-sm leading-7 text-ink-600">{noonStory}</blockquote><p className="mt-4 text-xs text-ink-600">Lời kể minh họa từ tình huống giả lập.</p></div>
             </div>
           </ScrollColorReveal>
           <ScrollColorReveal as="li" className="mori-step mori-story-reveal">
             <div className="mori-card rounded-2xl border border-primary-100 bg-primary-50 p-5 sm:p-7">
               <p className="text-xs font-semibold text-primary">Khi hai lời kể được đặt cạnh nhau</p>
               <h3 className="mt-3 text-2xl font-bold text-plum-900">Manh mối nhỏ, chiến dịch lớn.</h3>
-              <p className="mt-4 text-sm leading-7 text-ink-600">Cả hai người gọi đều viện dẫn <mark className="mori-clue-mark">“đối chiếu 47”</mark>, yêu cầu giữ máy, không hỏi người thân và chuyển tiền vào tài khoản tạm giữ. Cụm từ tự đặt ấy là một dấu hiệu riêng, không phải bằng chứng kết luận. Những điểm giống nhau tạo nên một nghi vấn đáng để xem xét.</p>
+              <p className="mt-4 text-sm leading-7 text-ink-600">Cả hai lời kể đều có dấu hiệu <mark className="mori-clue-mark">mạo danh cán bộ, yêu cầu chuyển tiền để xác minh và ngăn người nghe hỏi người thân</mark>. Những điểm chung về cách gây áp lực và yêu cầu chuyển tiền giúp Mori đề xuất các hồ sơ cần được chuyên viên đối chiếu.</p>
               <p className="mt-3 text-sm leading-7 text-ink-600">Nhưng số tiền và tài khoản khác nhau. Hai lời kể chưa chứng minh có cùng người đứng sau. Mỗi chi tiết vẫn cần được xác nhận.</p>
             </div>
           </ScrollColorReveal>
@@ -70,7 +59,7 @@ export default async function HomePage() {
             </div>
           </ScrollColorReveal>
         </ol>
-        <ScrollColorReveal as="p" className="mt-8 max-w-3xl text-xs leading-6 text-ink-600">Câu chuyện dựa trên hai hồ sơ giả lập, không phải sự kiện có thật. Các định danh trong câu chuyện không dùng để giao dịch.</ScrollColorReveal>
+        <ScrollColorReveal as="p" className="mt-8 max-w-3xl text-xs leading-6 text-ink-600">Câu chuyện được diễn đạt lại từ hai hồ sơ giả lập để dễ hiểu, không phải trích dẫn nguyên văn hay sự kiện có thật.</ScrollColorReveal>
       </article>
       <ScrollColorReveal as="section" className="mori-dark mori-home-closing px-5 py-12 text-white md:px-8 md:py-16">
         <div className="mx-auto flex min-h-24 max-w-6xl items-center">
