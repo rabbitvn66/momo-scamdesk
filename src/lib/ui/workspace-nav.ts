@@ -21,6 +21,7 @@ export const adminNav: WorkspaceItem[] = [
   { href: "/admin/drills", label: "Quản lý diễn tập" },
   { href: "/admin/results", label: "Kết quả" },
   { href: "/admin/audit", label: "Nhật ký diễn tập" },
+  { href: "/admin/defense-lab", label: "Phòng kiểm thử phòng vệ" },
 ];
 
 export function activeWorkspaceHref(pathname: string, items: WorkspaceItem[]): string | undefined {
