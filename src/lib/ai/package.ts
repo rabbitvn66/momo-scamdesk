@@ -80,8 +80,8 @@ export function buildFallbackPackageDraft(
     ? ["Lưu kết luận không phải lừa đảo; chỉ rà soát bổ sung khi có căn cứ mới. Không đề nghị kiểm soát định danh chỉ dựa vào hồ sơ này."]
     : isLegal
     ? [
-        "Hoàn thiện công văn đề nghị cung cấp thông tin tài khoản thụ hưởng gửi ngân hàng đối tác theo kênh phối hợp.",
-        "Lưu trữ và niêm phong các trích xuất bằng chứng số phục vụ yêu cầu phối hợp từ cơ quan điều tra.",
+        "Ghi nhận thông tin tài khoản và giao dịch còn thiếu cần chuyên viên đối chiếu.",
+        "Bảo quản trích đoạn bằng chứng đã kiểm chứng và ghi rõ nguồn, giới hạn của bằng chứng.",
       ]
     : [
         "Rà soát các giao dịch nội bộ liên quan đến danh sách tài khoản thụ hưởng đã xác định.",
