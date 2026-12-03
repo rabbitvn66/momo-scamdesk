@@ -106,8 +106,8 @@
 .mori-readable-copy > ol > li > span { text-shadow:0 1px 4px var(--plum-900),0 0 10px var(--plum-900); }
 .mori-home-hero { min-height:clamp(420px,48vw,680px); display:flex; align-items:center; }
 .mori-home-hero > div:not(.mori-night-scene) { width:100%; }
-/* Shared public brand scene palette; workspace controls retain their tokens. */
-.mori-scene-backdrop {
+/* Brand scene palette shared by every animated banner, independent of page or role. */
+.mori-dark, .mori-scene-backdrop, .mori-night-scene {
   --plum-900: #681447;
   --brand-700: #B50972;
   --brand-500: #FF5BA9;
