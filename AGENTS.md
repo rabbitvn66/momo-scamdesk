@@ -96,6 +96,10 @@ Dừng lại, nêu: bạn đang cố làm gì, đã thử gì, giả định nà
 
 ## 12. QUY TẮC TRIỂN KHAI VERCEL
 
+- Mọi PR tính năng và sửa lỗi phải hướng vào nhánh `merge`. Chỉ tạo PR tổng từ `merge` vào `main` sau khi reviewer/owner phê duyệt toàn bộ tích hợp.
+- PR tổng vào `main` phải sử dụng chiến lược **Create a merge commit**; không squash hoặc rebase để làm mất lịch sử tích hợp.
+- Chỉ triển khai Production một lần cho cả đợt sau khi PR tổng đã được phê duyệt.
+
 - Repo Mori đã tích hợp Vercel tự động deployment từ GitHub.
 - Agent chủ động commit và push lên nhánh được giao để tạo Preview.
 - Sau khi push, tự kiểm tra trạng thái deployment và lấy URL Preview mới nhất.
