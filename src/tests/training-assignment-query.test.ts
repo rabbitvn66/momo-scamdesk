@@ -2,16 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { advanceDrillAssignment, cancelDrillAssignment, startDrillAssignment } from "@/lib/db/queries/drills";
 
-const query = vi.hoisted(() => ({ transaction: vi.fn(), update: vi.fn(), set: vi.fn(), where: vi.fn(), returning: vi.fn(), insert: vi.fn(), values: vi.fn() }));
+const query = vi.hoisted(() => ({ transaction: vi.fn(), select: vi.fn(), from: vi.fn(), limit: vi.fn(), update: vi.fn(), set: vi.fn(), where: vi.fn(), returning: vi.fn(), insert: vi.fn(), values: vi.fn() }));
 vi.mock("@/lib/db/client", () => ({ db: query }));
 const id = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => {
   vi.resetAllMocks();
   query.transaction.mockImplementation(callback => callback(query));
-  for (const method of [query.update, query.set, query.where, query.insert, query.values]) method.mockReturnValue(query);
+  for (const method of [query.select, query.from, query.update, query.set, query.where, query.insert, query.values]) method.mockReturnValue(query);
+  query.limit.mockResolvedValue([]); // Standalone assignment: no linked run to lock.
   query.returning.mockResolvedValue([{ id, status: "in_progress" }]);
 });
-const where = () => new PgDialect().sqlToQuery(query.where.mock.calls[0][0]);
+const where = () => new PgDialect().sqlToQuery(query.where.mock.calls.at(-1)![0]);
 
 describe("assignment database mutation guards", () => {
   it("claims only a pending approved scenario and stores the bound analyst", async () => {
@@ -24,7 +25,8 @@ describe("assignment database mutation guards", () => {
   it("cancellation cannot overwrite in-progress or completed work", async () => {
     query.returning.mockResolvedValueOnce([]);
     expect(await cancelDrillAssignment(id, "admin-one")).toBeNull();
-    expect(where().params).toEqual([id, "pending"]);
+    expect(where().sql).toContain("not exists");
+    expect(where().params).toContain("pending");
     expect(query.insert).not.toHaveBeenCalled();
   });
   it("compares the complete previous JSON state atomically and cannot replay a stale turn", async () => {

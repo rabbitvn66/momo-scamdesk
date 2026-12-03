@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../client";
 import { auditEvents } from "../schema";
@@ -17,7 +17,7 @@ export async function listAdminDrillAudit(input: z.infer<typeof AdminDrillAuditF
     id: auditEvents.id, action: auditEvents.action, target_type: auditEvents.target_type,
     target_id: auditEvents.target_id, created_at: auditEvents.created_at,
   }).from(auditEvents).where(and(
-    sql`left(${auditEvents.action}, 6) = 'drill_'`,
+    or(sql`left(${auditEvents.action}, 6) = 'drill_'`, sql`left(${auditEvents.action}, 15) = 'security_drill_'`),
     assignmentId ? and(eq(auditEvents.target_type, "drill_assignment"), eq(auditEvents.target_id, assignmentId)) : undefined,
   )).orderBy(desc(auditEvents.created_at), desc(auditEvents.id))
     .offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE + 1);

@@ -79,6 +79,7 @@ export const AdminAssignmentSchema = z.object({
   started_at: z.string().nullable(),
   completed_at: z.string().nullable(),
   result: TrainingRevealSchema.nullable(),
+  result_locked: z.boolean().optional(),
   is_synthetic: z.literal(true),
 });
 export const AdminAssignmentsSchema = z.object({

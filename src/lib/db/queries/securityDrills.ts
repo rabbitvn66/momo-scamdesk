@@ -47,11 +47,21 @@ export async function endSecurityDrillRun(id: string, adminId: string) {
     const [run] = await tx.update(securityDrillRuns).set({ status: "ended", ended_at: new Date() })
       .where(and(eq(securityDrillRuns.id, id), inArray(securityDrillRuns.status, ["draft", "active"]))).returning();
     if (!run) return null;
-    const scenarios = await tx.select({ assignmentId: securityDrillScenarios.drill_assignment_id }).from(securityDrillScenarios)
+    const scenarios = await tx.select({ id: securityDrillScenarios.id, status: securityDrillScenarios.status,
+      assignmentId: securityDrillScenarios.drill_assignment_id, assignmentStatus: drillAssignments.status,
+      assignmentCompletedAt: drillAssignments.completed_at })
+      .from(securityDrillScenarios).leftJoin(drillAssignments, eq(securityDrillScenarios.drill_assignment_id, drillAssignments.id))
       .where(eq(securityDrillScenarios.run_id, id));
-    for (const scenario of scenarios) if (scenario.assignmentId) {
-      await tx.update(drillAssignments).set({ status: "cancelled" })
-        .where(and(eq(drillAssignments.id, scenario.assignmentId), inArray(drillAssignments.status, ["pending", "in_progress"])));
+    for (const scenario of scenarios) {
+      if (scenario.assignmentId) {
+        await tx.update(drillAssignments).set({ status: "cancelled" })
+          .where(and(eq(drillAssignments.id, scenario.assignmentId), inArray(drillAssignments.status, ["pending", "in_progress"])));
+      }
+      if (scenario.status === "queued" || scenario.status === "in_progress") {
+        await tx.update(securityDrillScenarios).set({ status: scenario.assignmentStatus === "completed" ? "completed" : "missed",
+          completed_at: scenario.assignmentCompletedAt ?? new Date() })
+          .where(eq(securityDrillScenarios.id, scenario.id));
+      }
     }
     await tx.insert(auditEvents).values({ actor: "system", action: "security_drill_ended", target_type: "security_drill_run", target_id: id, detail: { admin_id: adminId } });
     return run;
@@ -62,16 +72,23 @@ export async function endSecurityDrillRun(id: string, adminId: string) {
 export async function getSecurityDrillRun(id: string) {
   const [run] = await db.select().from(securityDrillRuns).where(eq(securityDrillRuns.id, id)).limit(1);
   if (!run) return null;
-  const scenarios = await db.select({ status: drillAssignments.status, startedAt: drillAssignments.started_at, completedAt: drillAssignments.completed_at,
+  const scenarios = await db.select({ status: securityDrillScenarios.status, assignmentStatus: drillAssignments.status,
+    startedAt: drillAssignments.started_at, completedAt: drillAssignments.completed_at,
     result: drillAssignments.result, id: drillAssignments.id })
-    .from(securityDrillScenarios).innerJoin(drillAssignments, eq(securityDrillScenarios.drill_assignment_id, drillAssignments.id))
+    .from(securityDrillScenarios).leftJoin(drillAssignments, eq(securityDrillScenarios.drill_assignment_id, drillAssignments.id))
     .where(eq(securityDrillScenarios.run_id, id));
   const completed = scenarios.filter(item => item.status === "completed");
-  const total = run.status === "draft" ? (await db.select({ id: securityDrillScenarios.id }).from(securityDrillScenarios).where(eq(securityDrillScenarios.run_id, id))).length : scenarios.length;
+  const total = scenarios.length;
+  const not_activated = scenarios.filter(item => item.status === "pending").length;
+  const unprocessed = scenarios.filter(item => item.status === "missed" && item.assignmentStatus === "cancelled").length;
+  const missed = scenarios.filter(item => item.status === "missed" && item.assignmentStatus !== "cancelled").length;
+  const error = scenarios.filter(item => item.status === "error").length;
   return { id: run.id, status: run.status, created_at: run.created_at, started_at: run.started_at, ended_at: run.ended_at,
-    progress: { total, pending: scenarios.filter(item => item.status === "pending").length, in_progress: scenarios.filter(item => item.status === "in_progress").length, completed: completed.length },
-    results: run.status === "ended" || run.status === "completed" ? { completed: completed.length, unprocessed: total - completed.length,
-      scores: completed.map(item => ({ id: item.id,
+    progress: { total, pending: scenarios.filter(item => item.status === "queued").length, in_progress: scenarios.filter(item => item.status === "in_progress").length, completed: completed.length,
+      not_activated, unprocessed, missed, error },
+    results: run.status === "ended" || run.status === "completed" ? { completed: completed.length, unprocessed,
+      not_activated, missed, error,
+      scores: completed.filter(item => item.id).map(item => ({ id: item.id!,
         score: typeof item.result === "object" && item.result !== null && "score" in item.result && typeof item.result.score === "number" ? item.result.score : null,
         response_ms: item.startedAt && item.completedAt ? item.completedAt.getTime() - item.startedAt.getTime() : null })) } : null };
 }

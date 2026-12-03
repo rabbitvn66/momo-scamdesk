@@ -61,7 +61,9 @@ export async function getAuditEventsPage(input: z.infer<typeof AuditReadSchema>)
     .where(and(
       // Luôn áp dụng ở SQL trước phân trang, kể cả khi client lọc action trực tiếp.
       sql`left(${auditEvents.action}, 6) <> 'drill_'`,
+      sql`left(${auditEvents.action}, 15) <> 'security_drill_'`,
       sql`${auditEvents.target_type} <> 'drill_assignment'`,
+      sql`${auditEvents.target_type} <> 'security_drill_run'`,
       sql`coalesce(${auditEvents.detail}->>'task_type', '') NOT IN ('training_feedback', 'persona')`,
       sql`coalesce(${auditEvents.detail}->>'scope', '') <> 'practice'`,
       filters.actor ? eq(auditEvents.actor, filters.actor) : undefined,
@@ -78,7 +80,7 @@ export async function getAuditEventsPage(input: z.infer<typeof AuditReadSchema>)
 /** Chỉ route admin gọi; không nhận bộ lọc từ client. */
 export async function getDrillAuditEvents() {
   const rows = await db.select({ action: auditEvents.action, created_at: auditEvents.created_at })
-    .from(auditEvents).where(sql`left(${auditEvents.action}, 6) = 'drill_'`)
+    .from(auditEvents).where(or(sql`left(${auditEvents.action}, 6) = 'drill_'`, sql`left(${auditEvents.action}, 15) = 'security_drill_'`))
     .orderBy(desc(auditEvents.created_at), desc(auditEvents.id)).limit(50);
   return rows.map((row) => ({ ...row, created_at: row.created_at.toISOString() }));
 }
