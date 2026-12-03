@@ -1,3 +1,4 @@
+import { extractClientIp } from "@/lib/http/ip";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit, hashIp } from "@/lib/ratelimit";
@@ -20,19 +21,8 @@ const ReferralRequestSchema = PrecheckInputSchema.extend({
 });
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
-function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = req.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
-  return "unknown";
-}
-
 export async function POST(req: NextRequest) {
-  const clientIp = getClientIp(req);
+  const clientIp = extractClientIp(req.headers, "unknown");
   const ipHash = hashIp(clientIp);
   const rateLimit = await checkRateLimit(`precheck_refer:${ipHash}`);
 
