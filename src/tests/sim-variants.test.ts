@@ -18,6 +18,23 @@ describe("generateVariantsFromScenario", () => {
         expect(variant.entities.every((entity) => isSyntheticIdentifier(entity.type, entity.value_normalized))).toBe(true);
         expect(variant.raw_text).toContain("DEMO-");
         expect(variant.raw_text).toContain(".example");
+        expect(variant.summary).toBeTruthy();
+        for (const forbidden of [
+          "[Mô phỏng]",
+          "hard_positive",
+          "hard_negative",
+          "easy_negative",
+          "HARD_POSITIVE",
+          "HARD_NEGATIVE",
+          "EASY_NEGATIVE",
+          "investment_or_job",
+          "police_impersonation",
+          "fake_receipt",
+        ]) {
+          expect(variant.summary).not.toContain(forbidden);
+          expect(variant.raw_text).not.toContain(forbidden);
+          expect(variant.entities.some((e) => e.value_normalized.includes(forbidden))).toBe(false);
+        }
       }
       const base = variants[0];
       expect(variants.filter((item) => item.variant_type === "hard_positive").every((item) => item.campaign_id === base.campaign_id)).toBe(true);

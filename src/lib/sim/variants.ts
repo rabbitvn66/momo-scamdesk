@@ -18,6 +18,7 @@ export interface SimVariant {
   seed: number;
   is_synthetic: true;
   scenario_family: TacticProfile["scenario_family"];
+  summary: string;
   raw_text: string;
   tactic_profile: TacticProfile;
   entities: Array<{ type: "account" | "domain"; value_normalized: string }>;
@@ -39,6 +40,89 @@ function field<T>(value: T) {
   return { value, provenance: "in_material" as const, level: "high" as const, evidence: [] };
 }
 
+const naturalSummaries: Record<keyof typeof profileSettings, { normal: string[]; alternate: string[] }> = {
+  police_impersonation: {
+    normal: [
+      "Cuộc gọi giả danh cán bộ điều tra yêu cầu chuyển tiền xác minh hồ sơ",
+      "Đối tượng mạo danh cơ quan công an gửi đường dẫn lệnh tạm giữ giả",
+      "Tin nhắn và cuộc gọi hối thúc chuyển khoản vào tài khoản tạm giữ",
+    ],
+    alternate: [
+      "Thông báo giả danh cơ quan chức năng yêu cầu xác minh danh tính trực tuyến",
+      "Cuộc gọi yêu cầu đối chiếu thông tin cá nhân qua trang web lạ",
+      "Liên hệ mạo danh đơn vị hành chính đề nghị xác nhận hồ sơ",
+    ],
+  },
+  investment_or_job: {
+    normal: [
+      "Mời làm nhiệm vụ cộng tác viên tại nhà, trả thưởng nhỏ rồi đòi nạp tiền",
+      "Tin nhắn tuyển dụng việc làm trực tuyến yêu cầu nâng cấp gói VIP",
+      "Kịch bản dụ nạp tiền mở cấp nhiệm vụ hoa hồng cao rồi khóa rút",
+    ],
+    alternate: [
+      "Mời tham gia chương trình khảo sát trực tuyến yêu cầu xác nhận tài khoản",
+      "Tin nhắn giới thiệu khóa học và tài khoản cộng tác viên qua mạng xã hội",
+      "Đề nghị đăng ký hồ sơ nhận ưu đãi qua trang web trung gian",
+    ],
+  },
+  fake_receipt: {
+    normal: [
+      "Gửi ảnh biên lai chuyển khoản giả và hối thúc giao hàng gấp",
+      "Đối tượng đưa chứng từ chuyển tiền dựng để yêu cầu hoàn tiền thừa",
+      "Giao dịch mua bán kèm biên nhận chuyển khoản không có tiền vào tài khoản",
+    ],
+    alternate: [
+      "Yêu cầu xác nhận đơn hàng qua đường dẫn kiểm tra giao dịch lạ",
+      "Tin nhắn đề nghị đối chiếu thông tin thanh toán qua trang trung gian",
+      "Liên hệ xác nhận lại thông tin người nhận trước khi giao hàng",
+    ],
+  },
+};
+
+function buildNaturalSummary(
+  family: keyof typeof profileSettings,
+  alternate: boolean,
+  seed: number,
+): string {
+  const pool = alternate ? naturalSummaries[family].alternate : naturalSummaries[family].normal;
+  return pool[seed % pool.length];
+}
+
+function buildNaturalRawText(params: {
+  family: keyof typeof profileSettings;
+  alternate: boolean;
+  seed: number;
+  organization: string;
+  steps: string[];
+  markers: string[];
+  account: string;
+  domain: string;
+}): string {
+  const { family, alternate, seed, organization, steps, markers, account, domain } = params;
+  const introPool: Record<keyof typeof profileSettings, string[]> = {
+    police_impersonation: [
+      `Người báo cáo cho biết nhận được cuộc gọi tự xưng từ ${organization}.`,
+      `Theo trình báo, một người tự nhận công tác tại ${organization} đã liên hệ trực tiếp.`,
+      `Hồ sơ ghi nhận phản ánh về cuộc gọi mạo danh ${organization}.`,
+    ],
+    investment_or_job: [
+      `Người dùng phản ánh nhận được lời mời làm việc từ ${organization} qua mạng xã hội.`,
+      `Theo lời kể, tài khoản tự xưng thuộc ${organization} đã nhắn tin tiếp cận.`,
+      `Ghi nhận phản ánh về tin nhắn tuyển cộng tác viên mang tên ${organization}.`,
+    ],
+    fake_receipt: [
+      `Người bán hàng phản ánh khách tự nhận liên hệ qua ${organization}.`,
+      `Theo trình báo, đối tượng giao dịch có nhắc tới ${organization} khi gửi chứng từ.`,
+      `Hồ sơ ghi nhận phản ánh giao dịch liên quan đến ${organization}.`,
+    ],
+  };
+  const intro = introPool[family][seed % introPool[family].length];
+  const actionDetail = alternate
+    ? `Nội dung trao đổi: ${steps.join("; ")}.`
+    : `Diễn biến chính: ${steps.join("; ")}.`;
+  return `${intro} ${actionDetail} Thông tin ghi nhận gồm tài khoản ${account}, đường dẫn ${domain} và dấu hiệu ${markers.join(", ")}.`;
+}
+
 /** Deterministic synthetic variants; labels reflect lineage, never model output. */
 export function generateVariantsFromScenario(scenarioId: ScenarioId, count = 3): SimVariant[] {
   const scenario = SCENARIOS.find((item) => item.id === scenarioId);
@@ -56,7 +140,15 @@ export function generateVariantsFromScenario(scenarioId: ScenarioId, count = 3):
       const code = sourceFamily === "police_impersonation" ? "POL" : sourceFamily === "investment_or_job" ? "JOB" : "REC";
       const alternate = variant_type === "hard_negative";
       const campaign_id = alternate ? `${scenario.id}_alternate` : source.id;
-      const suffix = `${familyCode}-${variant_type.toUpperCase()}-${seed}`;
+      const variantCode =
+        variant_type === "base"
+          ? "01"
+          : variant_type === "hard_positive"
+            ? `A${seed + 1}`
+            : variant_type === "hard_negative"
+              ? `B${seed + 1}`
+              : `C${seed + 1}`;
+      const suffix = `${familyCode}-${variantCode}`;
       const account = `DEMO-ACC-${suffix}`;
       const domain = `demo-${suffix.toLowerCase()}.example`;
       const organization = alternate ? `DEMO-${code}-OTHER` : `DEMO-${code}-ORG`;
@@ -94,7 +186,17 @@ export function generateVariantsFromScenario(scenarioId: ScenarioId, count = 3):
         seed,
         is_synthetic: true,
         scenario_family: sourceFamily,
-        raw_text: `[DỮ LIỆU MÔ PHỎNG] ${organization}. ${steps.join(". ")}. Dấu hiệu: ${markers.join(", ")}. Tài khoản ${account}. Trang ${domain}.`,
+        summary: buildNaturalSummary(sourceFamily, alternate, seed),
+        raw_text: buildNaturalRawText({
+          family: sourceFamily,
+          alternate,
+          seed,
+          organization,
+          steps,
+          markers,
+          account,
+          domain,
+        }),
         tactic_profile,
         entities,
       });

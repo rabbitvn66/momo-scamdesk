@@ -1,11 +1,10 @@
 import { ShieldAlert } from "lucide-react";
 import { getPublicAlertsAggregate } from "@/lib/db/queries/alerts";
 import { listPublicFeedAdvisories } from "@/lib/db/queries/advisories";
-import { AdvisoryContentSchema } from "@/lib/advisories/content";
-import type { AdvisoryCardItem } from "@/components/alerts/AdvisoryCard";
+import { toPublicFeedItem, type PublicFeedItem } from "@/lib/advisories/public-feed";
 import { LiveAlertsFeedClient } from "@/components/alerts/LiveAlertsFeedClient";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function AlertsPage() {
   const [aggRes, feedRes] = await Promise.all([
@@ -13,27 +12,10 @@ export default async function AlertsPage() {
     listPublicFeedAdvisories({ limit: 20 }),
   ]);
 
-  const initialItems: AdvisoryCardItem[] = [];
-  if (feedRes.ok) {
-    for (const row of feedRes.items) {
-      const parsed = AdvisoryContentSchema.safeParse(row.content);
-      if (!parsed.success) continue;
-      initialItems.push({
-        title: row.title,
-        category: row.category,
-        origin: row.origin,
-        content: parsed.data,
-        evidence:
-          row.evidence && typeof row.evidence === "object"
-            ? (row.evidence as { total?: number; window_days?: number })
-            : null,
-        sources: Array.isArray(row.sources)
-          ? (row.sources as Array<{ name: string; url: string; published_at?: string }>)
-          : null,
-        published_at: row.published_at ? row.published_at.toISOString() : null,
-      });
-    }
-  }
+  const initialItems: PublicFeedItem[] = feedRes.ok
+    ? feedRes.items.map(toPublicFeedItem).filter((item): item is PublicFeedItem => item !== null)
+    : [];
+  const initialUnavailable = !feedRes.ok || initialItems.length !== feedRes.items.length;
 
   const pulse = aggRes.ok ? aggRes.data : null;
 
@@ -92,7 +74,7 @@ export default async function AlertsPage() {
         )}
       </section>
 
-      <LiveAlertsFeedClient initialItems={initialItems} />
+      <LiveAlertsFeedClient initialItems={initialItems} initialUnavailable={initialUnavailable} />
     </div>
   );
 }
