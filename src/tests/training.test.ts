@@ -139,6 +139,21 @@ describe("completion, fallback and protected audit", () => {
     const token = await signTrainingSession(["verify_channel", "pause", "report"], assignmentId, auth.userId);
     expect((await request({ action: "choose", token, choice: "report" })).status).toBe(400);
   });
+  it("returns only a neutral completion receipt until the containing batch ends", async () => {
+    vi.mocked(isDrillBatchActive).mockResolvedValue(true);
+    let state = await start();
+    let receipt: unknown;
+    for (const choice of ["verify_channel", "pause", "report"]) {
+      const response = await choose(state, choice);
+      receipt = await response.json();
+      state = TrainingResponseSchema.parse(receipt);
+    }
+    expect(receipt).toMatchObject({ finished: true, result_pending: true });
+    expect(JSON.stringify(receipt)).not.toMatch(/is_synthetic|synthetic|diễn tập|mô phỏng|luyện tập|score|rubric|feedback|scenario_version/iu);
+    expect(await start()).toEqual(receipt);
+    vi.mocked(isDrillBatchActive).mockResolvedValue(false);
+    expect(await start()).toMatchObject({ finished: true, score: 100, is_synthetic: true });
+  });
   it("supports early reveal without credit for unattempted criteria", async () => {
     const response = TrainingResponseSchema.parse(await (await choose(await start(), "verify_channel")).json());
     if (response.finished) throw new Error("Unexpected completion");

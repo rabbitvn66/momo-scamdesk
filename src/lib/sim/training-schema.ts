@@ -44,7 +44,7 @@ export const TrainingRevealSchema = z.object({
 });
 export type TrainingReveal = z.infer<typeof TrainingRevealSchema>;
 export const TrainingPendingSchema = z.object({ finished: z.literal(true), result_pending: z.literal(true),
-  is_synthetic: z.literal(true), message: z.string() });
+  message: z.string() }).strict();
 export const TrainingResponseSchema = z.union([
   z.object({
     finished: z.literal(false),

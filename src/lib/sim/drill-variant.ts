@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { generateStructured } from "@/lib/ai/adapter";
 import { RED_HELPDESK_PROMPT_V1 } from "@/lib/ai/prompts/red-helpdesk.v1";
@@ -39,7 +39,9 @@ export async function generateDrillVariants(quantity: number): Promise<{
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5) throw new Error("Số tình huống không hợp lệ.");
   const response = await generateStructured({
     schema: DrillVariantSetSchema, system: RED_HELPDESK_PROMPT_V1,
-    input: JSON.stringify({ quantity, constraints: ["staff_helpdesk.v1", "synthetic", "allowlist"] }), timeoutMs: 10000,
+    // A new batch must not replay a cached set from an earlier batch of the same size.
+    input: JSON.stringify({ quantity, constraints: ["staff_helpdesk.v1", "synthetic", "allowlist"] }),
+    cacheKey: `drill-batch:${randomUUID()}`, timeoutMs: 10000,
   });
   const checked = response.success ? DrillVariantSetSchema.safeParse(response.data) : null;
   if (response.success && checked?.success && checked.data.variants.length === quantity)

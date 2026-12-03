@@ -87,7 +87,8 @@ export async function logAiUsageEvent(
 ): Promise<void> {
   await db.insert(auditEvents).values({
     actor: "ai",
-    action: targetId === "training_feedback" || targetId === "persona" ? "drill_feedback_generated" : "llm_generate",
+    action: targetId === "drill_red_generation" ? "drill_red_generated"
+      : targetId === "training_feedback" || targetId === "persona" ? "drill_feedback_generated" : "llm_generate",
     target_type: "ai_task",
     target_id: targetId,
     detail,

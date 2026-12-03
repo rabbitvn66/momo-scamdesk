@@ -100,9 +100,11 @@ test("@db batch auto-completes; old APIs lock results and cannot cancel one link
     const opening = await analyst.request.post("/api/practice", { data: { action: "start", assignmentId: first } });
     expect((await opening.json()).message).toContain(firstVariant.input.variant.reference);
     expect((await admin.request.post(`/api/admin/drills/${second}/cancel`)).status()).toBe(400);
-    expect(await finishAssignment(analyst, first)).toMatchObject({ finished: true, result_pending: true });
+    const receipt = await finishAssignment(analyst, first);
+    expect(receipt).toMatchObject({ finished: true, result_pending: true });
+    expect(JSON.stringify(receipt)).not.toMatch(/is_synthetic|synthetic|diễn tập|mô phỏng|luyện tập|score|rubric|feedback|scenario_version/iu);
     const pendingReplay = await analyst.request.post("/api/practice", { data: { action: "start", assignmentId: first } });
-    expect(await pendingReplay.json()).toMatchObject({ finished: true, result_pending: true });
+    expect(await pendingReplay.json()).toEqual(receipt);
     const active = await (await admin.request.get(`/api/admin/security-drills/${id}`)).json();
     expect(active).toMatchObject({ status: "active", progress: { total: 2, completed: 1, pending: 1 }, results: null });
     const oldList = await (await admin.request.get("/api/admin/drills")).json();
@@ -117,6 +119,12 @@ test("@db batch auto-completes; old APIs lock results and cannot cancel one link
     const analystAudit = await analyst.newPage();
     await analystAudit.goto("/analyst/audit?action=security_drill_created");
     await expect(analystAudit.getByText("Không có sự kiện phù hợp.")).toBeVisible();
+    const [redAudit] = await sql`select id from audit_events where target_type = 'ai_task' and target_id = 'drill_red_generation' order by created_at desc limit 1`;
+    expect(redAudit).toBeDefined();
+    await analystAudit.goto(`/analyst/audit?target_id=${redAudit.id}`);
+    await expect(analystAudit.getByText("Không có sự kiện phù hợp.")).toBeVisible();
+    const adminRedAudit = await (await admin.request.get("/api/admin/drills/audit")).json();
+    expect(adminRedAudit.events.some((event: { action: string }) => event.action === "drill_red_generated")).toBe(true);
     expect(await finishAssignment(analyst, second)).toMatchObject({ finished: true, score: 100 });
     const released = await analyst.request.post("/api/practice", { data: { action: "start", assignmentId: first } });
     expect(await released.json()).toMatchObject({ finished: true, score: 100 });

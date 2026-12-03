@@ -19,6 +19,15 @@ describe("allowlisted Red AI for staff helpdesk", () => {
     expect(messages[1]).toContain("Hàng đợi hỗ trợ");
     expect(messages.join(" ")).not.toMatch(/https?:|OTP|mật khẩu|thanh toán|DEMO-/i);
   });
+  it("uses a fresh cache scope for each newly generated batch", async () => {
+    vi.mocked(generateStructured).mockResolvedValue({ success: false, data: null, degraded: true, error: "Unavailable", reason: "no_api_key" });
+    await generateDrillVariants(2);
+    await generateDrillVariants(2);
+    const [first, second] = vi.mocked(generateStructured).mock.calls;
+    expect(first[0].cacheKey).toMatch(/^drill-batch:/);
+    expect(second[0].cacheKey).toMatch(/^drill-batch:/);
+    expect(first[0].cacheKey).not.toBe(second[0].cacheKey);
+  });
   it("falls back with an honest status when the model is unavailable or violates the allowlist", async () => {
     vi.mocked(generateStructured).mockResolvedValueOnce({ success: false, data: null, degraded: true, error: "Unavailable", reason: "no_api_key" });
     const unavailable = await generateDrillVariants(3);

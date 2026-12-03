@@ -64,7 +64,8 @@ export async function getAuditEventsPage(input: z.infer<typeof AuditReadSchema>)
       sql`left(${auditEvents.action}, 15) <> 'security_drill_'`,
       sql`${auditEvents.target_type} <> 'drill_assignment'`,
       sql`${auditEvents.target_type} <> 'security_drill_run'`,
-      sql`coalesce(${auditEvents.detail}->>'task_type', '') NOT IN ('training_feedback', 'persona')`,
+      sql`NOT (${auditEvents.target_type} = 'ai_task' AND ${auditEvents.target_id} = 'drill_red_generation')`,
+      sql`coalesce(${auditEvents.detail}->>'task_type', '') NOT IN ('training_feedback', 'persona', 'drill_red_generation')`,
       sql`coalesce(${auditEvents.detail}->>'scope', '') <> 'practice'`,
       filters.actor ? eq(auditEvents.actor, filters.actor) : undefined,
       filters.action ? eq(auditEvents.action, filters.action) : undefined,
@@ -80,7 +81,8 @@ export async function getAuditEventsPage(input: z.infer<typeof AuditReadSchema>)
 /** Chỉ route admin gọi; không nhận bộ lọc từ client. */
 export async function getDrillAuditEvents() {
   const rows = await db.select({ action: auditEvents.action, created_at: auditEvents.created_at })
-    .from(auditEvents).where(or(sql`left(${auditEvents.action}, 6) = 'drill_'`, sql`left(${auditEvents.action}, 15) = 'security_drill_'`))
+    .from(auditEvents).where(or(sql`left(${auditEvents.action}, 6) = 'drill_'`, sql`left(${auditEvents.action}, 15) = 'security_drill_'`,
+      and(eq(auditEvents.target_type, 'ai_task'), eq(auditEvents.target_id, 'drill_red_generation'))))
     .orderBy(desc(auditEvents.created_at), desc(auditEvents.id)).limit(50);
   return rows.map((row) => ({ ...row, created_at: row.created_at.toISOString() }));
 }

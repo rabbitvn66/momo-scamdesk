@@ -29,8 +29,13 @@ export async function getDrillVariantForAssignment(id: string): Promise<DrillVar
   const [scenario] = await db.select({ input: securityDrillScenarios.input }).from(securityDrillScenarios)
     .where(eq(securityDrillScenarios.drill_assignment_id, id)).limit(1);
   if (!scenario) return null;
-  if (!scenario.input || typeof scenario.input !== "object" || !("variant" in scenario.input))
+  if (!scenario.input || typeof scenario.input !== "object")
+    throw new Error("Tình huống diễn tập thiếu dữ liệu đã lưu.");
+  if (!("variant" in scenario.input)) {
+    // Preserve pre-variant Helpdesk assignments without rewriting stored history.
+    if ("scenario_version" in scenario.input && scenario.input.scenario_version === TRAINING_SCENARIO_VERSION) return null;
     throw new Error("Tình huống diễn tập thiếu biến thể đã lưu.");
+  }
   return DrillVariantSchema.parse(scenario.input.variant);
 }
 

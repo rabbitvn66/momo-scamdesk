@@ -23,8 +23,9 @@ export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "no-store" };
 const stale = () => createErrorResponse("invalid_input", "Yêu cầu đã thay đổi hoặc đã kết thúc. Vui lòng tải lại hộp thư.");
-const pendingReveal = { finished: true, result_pending: true, is_synthetic: true,
-  message: "Đã hoàn tất tình huống. Kết quả sẽ hiện khi toàn bộ đợt diễn tập kết thúc." } as const;
+// Pending completion is an ordinary work receipt, not a disclosure of the program.
+const pendingReveal = { finished: true, result_pending: true,
+  message: "Đã ghi nhận việc xử lý yêu cầu. Bạn có thể quay lại hàng đợi công việc." } as const;
 
 export async function GET() {
   const session = await requireAnalyst();

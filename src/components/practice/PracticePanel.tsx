@@ -75,8 +75,11 @@ export function PracticePanel({ assignmentId }: { assignmentId?: string }) {
     </section>}
     {session?.finished && "result_pending" in session && <section className="space-y-4 rounded-2xl border border-line bg-surface p-5"
       ref={focusResult} tabIndex={-1} aria-live="polite" role="status" data-testid="work-result-pending">
-      <h2 className="font-bold">Đã hoàn tất tình huống</h2><p>{session.message}</p>
-      <button type="button" className={secondaryButton} disabled={busy} onClick={() => void send()}>Tải lại kết quả</button>
+      <h2 className="font-bold">Đã hoàn tất yêu cầu</h2><p>{session.message}</p>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/analyst" className={secondaryButton}>Về hàng đợi công việc</Link>
+        <button type="button" className={secondaryButton} disabled={busy} onClick={() => void send()}>Cập nhật trạng thái</button>
+      </div>
     </section>}
     {session?.finished && !("result_pending" in session) && <section className="space-y-4 rounded-2xl border border-line bg-surface p-5"
       ref={focusResult} tabIndex={-1} aria-live="polite" role="status" data-testid="work-result">
