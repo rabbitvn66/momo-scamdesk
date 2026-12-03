@@ -55,7 +55,7 @@ describe("package workflow D3/D4", () => {
     const saved = prepareStoredPackageContent(base, "legal", identifiers, content);
     expect(saved.generation_mode).toBe("fallback");
     expect(saved.edited_by_analyst).toBe(true);
-    expect(saved.recipient_label).toBe("Bộ phận pháp chế và tuân thủ");
+    expect(saved.recipient_label).toBe("Báo cáo tổng hợp bằng chứng");
     expect(saved.executive_summary).not.toContain("0912 345 678");
     expect(saved.executive_summary).not.toContain("DEMO-ACC-0012");
     expect(saved.executive_summary).toContain("091***5678");
