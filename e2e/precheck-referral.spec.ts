@@ -71,7 +71,7 @@ test("@db TASK030 edited input requires a fresh risk check before referral", asy
   expect(referrals).toBe(0);
   await page.getByRole("button", { name: "Kiểm tra rủi ro (mô phỏng)" }).click();
   await expect(page.getByText(/Rủi ro cao/).first()).toBeVisible();
-  await page.getByRole("button", { name: "Gửi chuyên viên xem xét" }).click();
+  await page.getByRole("button", { name: "Gửi chuyên viên xem xét" }).dblclick();
   await expect(page.getByRole("link", { name: "Xem tiến độ và phản hồi" })).toBeVisible();
   expect(referrals).toBe(1);
 });
