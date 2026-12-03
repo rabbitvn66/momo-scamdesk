@@ -8,7 +8,8 @@ import { processCase } from "@/lib/cases/process";
 import { buildReporterReview } from "@/lib/cases/review";
 import { hashIp, checkRateLimit } from "@/lib/ratelimit";
 import { extractClientIp } from "@/lib/http/ip";
-import { validateImageUpload, createUploadErrorResponse } from "@/lib/uploads/validate";
+import { validateImageUpload, createUploadErrorResponse, DEFAULT_MAX_UPLOAD_BYTES } from "@/lib/uploads/validate";
+import { readBoundedBytes } from "@/lib/http/body";
 import { createErrorResponse, createRateLimitResponse } from "@/lib/http/errors";
 import { recordSecurityEvent } from "@/lib/security/events";
 import { detectInjectionSignals } from "@/lib/security/injection";
@@ -18,6 +19,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const TEXT_MAX_CHARS = 5000;
+const FORM_MAX_BYTES = DEFAULT_MAX_UPLOAD_BYTES + 64 * 1024;
 
 /**
  * @file route.ts (/api/cases)
@@ -85,9 +87,19 @@ export async function POST(req: NextRequest) {
   }
 
   // 2. Parse form-data
+  // Giới hạn byte trước khi parse: ảnh tối đa 2 MB + văn bản tối đa 5000 ký tự + phần đệm multipart.
+  const formBounded = await readBoundedBytes(req, FORM_MAX_BYTES);
+  if (!formBounded.ok) {
+    if (formBounded.code === "too_large") {
+      return createErrorResponse("too_large", "Dữ liệu gửi lên vượt quá giới hạn cho phép.");
+    }
+    return createErrorResponse("invalid_input", "Dữ liệu gửi lên không đúng định dạng multipart/form-data");
+  }
   let formData: FormData;
   try {
-    formData = await req.formData();
+    formData = await new Response(formBounded.bytes, {
+      headers: { "content-type": req.headers.get("content-type") ?? "" },
+    }).formData();
   } catch {
     return createErrorResponse("invalid_input", "Dữ liệu gửi lên không đúng định dạng multipart/form-data");
   }

@@ -1,3 +1,4 @@
+import { BODY_LIMITS, readJsonBodyOrError } from "@/lib/http/body";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAnalyst } from "@/lib/auth/session";
@@ -32,12 +33,9 @@ export async function POST(
     return createErrorResponse("invalid_input", "Chỉ có thể xuất bản từ trạng thái bản nháp (draft).");
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ.");
-  }
+  const bodyRead = await readJsonBodyOrError(req, BODY_LIMITS.statusUpdate, { invalid: "Dữ liệu JSON không hợp lệ." });
+  if (!bodyRead.ok) return bodyRead.response;
+  const body: unknown = bodyRead.body;
 
   const parsed = PublishSchema.safeParse(body);
   if (!parsed.success) {

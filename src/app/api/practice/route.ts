@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { BODY_LIMITS, readBoundedJson } from "@/lib/http/body";
 import { requireAnalyst } from "@/lib/auth/session";
 import { audit } from "@/lib/audit";
 import { createErrorResponse, createRateLimitResponse } from "@/lib/http/errors";
@@ -39,7 +40,9 @@ export async function POST(req: NextRequest) {
   if (session instanceof NextResponse) return session;
   const analystId = session.userId;
   if (!analystId) return createErrorResponse("unauthorized", "Vui lòng đăng nhập lại.");
-  const parsed = TrainingRequestSchema.safeParse(await req.json().catch(() => null));
+  const bodyRead = await readBoundedJson(req, BODY_LIMITS.practice);
+  if (!bodyRead.ok && bodyRead.code === "too_large") return createErrorResponse("too_large", "Dữ liệu phiên luyện tập vượt quá giới hạn cho phép.");
+  const parsed = TrainingRequestSchema.safeParse(bodyRead.ok ? bodyRead.body : null);
   if (!parsed.success) return createErrorResponse("invalid_input", "Lựa chọn hoặc thông tin phiên không hợp lệ.");
   try { getSessionSecret(); } catch {
     return createErrorResponse("degraded", "Chưa thể mở yêu cầu. Vui lòng liên hệ người phụ trách.");

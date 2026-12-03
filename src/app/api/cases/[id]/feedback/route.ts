@@ -1,3 +1,4 @@
+import { BODY_LIMITS, readBoundedJson } from "@/lib/http/body";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAnalyst } from "@/lib/auth/session";
@@ -14,7 +15,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (guard instanceof NextResponse) return guard;
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: { code: "not_found", message: "Không tìm thấy hồ sơ." } }, { status: 404, headers: NO_STORE });
-  const parsed = InputSchema.safeParse(await req.json().catch(() => null));
+  const bodyRead = await readBoundedJson(req, BODY_LIMITS.feedback);
+  if (!bodyRead.ok && bodyRead.code === "too_large") return NextResponse.json({ error: { code: "too_large", message: "Nội dung phản hồi vượt quá giới hạn cho phép." } }, { status: 413, headers: NO_STORE });
+  const parsed = InputSchema.safeParse(bodyRead.ok ? bodyRead.body : null);
   if (!parsed.success) return NextResponse.json({ error: { code: "invalid_input", message: "Nội dung phản hồi không hợp lệ." } }, { status: 400, headers: NO_STORE });
   try {
     const saved = await saveFeedback(id, parsed.data.action, parsed.data.expected_version, parsed.data.content, guard.userId ?? "analyst");

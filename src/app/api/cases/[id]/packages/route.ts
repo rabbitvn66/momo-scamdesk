@@ -1,3 +1,4 @@
+import { BODY_LIMITS } from "@/lib/http/body";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth/session";
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest, { params }: Context) {
     const caseRow = await getCaseById(id);
     if (!caseRow) return createErrorResponse("not_found", "Không tìm thấy hồ sơ.");
     if (!canCreatePackage(caseRow.status)) return createErrorResponse("invalid_input", "Hồ sơ chưa được xác nhận. Chỉ soạn đề nghị khi hồ sơ sẵn sàng, đang điều tra hoặc đã đóng.");
-    const parsed = CreatePackageSchema.safeParse(await readPackageJson(req));
+    const parsed = CreatePackageSchema.safeParse(await readPackageJson(req, BODY_LIMITS.statusUpdate));
     if (!parsed.success) return createErrorResponse("invalid_input", "Người nhận không hợp lệ.");
     const { recipient } = parsed.data;
     if (await countPackagesByCaseAndRecipient(id, recipient) >= MAX_PACKAGES_PER_RECIPIENT) {

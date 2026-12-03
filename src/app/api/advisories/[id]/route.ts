@@ -1,3 +1,4 @@
+import { BODY_LIMITS, readJsonBodyOrError } from "@/lib/http/body";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAnalyst } from "@/lib/auth/session";
@@ -12,7 +13,7 @@ import { AdvisoryVersionSchema, matchesAdvisoryVersion, editorialIssue } from "@
 const PatchAdvisorySchema = AdvisoryVersionSchema.extend({
   title: z.string().trim().min(5).max(160).optional(),
   category: z.enum(ADVISORY_CATEGORIES).optional(),
-  scenario_family: z.string().nullable().optional(),
+  scenario_family: z.string().max(64).nullable().optional(),
   content: AdvisoryContentSchema.optional(),
   review_note: z.string().trim().max(500).nullable().optional(),
 }).strict();
@@ -51,12 +52,9 @@ export async function PATCH(
     );
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ.");
-  }
+  const bodyRead = await readJsonBodyOrError(req, BODY_LIMITS.contentEdit, { invalid: "Dữ liệu JSON không hợp lệ." });
+  if (!bodyRead.ok) return bodyRead.response;
+  const body: unknown = bodyRead.body;
 
   const parsed = PatchAdvisorySchema.safeParse(body);
   if (!parsed.success) {

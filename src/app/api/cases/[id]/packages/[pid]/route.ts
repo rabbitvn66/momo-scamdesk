@@ -1,3 +1,4 @@
+import { BODY_LIMITS } from "@/lib/http/body";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth/session";
@@ -36,7 +37,7 @@ export async function PATCH(req: NextRequest, { params }: Context) {
   try {
     const pkg = await getPackageById(pid);
     if (!pkg || pkg.case_id !== id) return createErrorResponse("not_found", "Không tìm thấy đề nghị trong hồ sơ này.");
-    const parsed = PackageMutationSchema.safeParse(await readPackageJson(req));
+    const parsed = PackageMutationSchema.safeParse(await readPackageJson(req, BODY_LIMITS.contentEdit));
     if (!parsed.success) return createErrorResponse("invalid_input", "Nội dung hoặc phiên bản đề nghị không hợp lệ. Vui lòng kiểm tra và tải lại nếu cần.");
     const saved = await mutatePackage(id, pid, parsed.data, session.userId || "analyst");
     return NextResponse.json({ success: true, package_id: saved.id, status: saved.status, reviewed_by: saved.reviewed_by, package: serializePackage(saved) }, { headers: { "Cache-Control": "private, no-store" } });

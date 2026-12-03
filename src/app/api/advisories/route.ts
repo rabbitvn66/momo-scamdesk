@@ -1,3 +1,4 @@
+import { BODY_LIMITS, readJsonBodyOrError } from "@/lib/http/body";
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -20,7 +21,7 @@ const CreateManualAdvisorySchema = z.object({
   title: z.string().trim().min(5).max(160),
   audience: z.enum(ADVISORY_AUDIENCES).default("public"),
   category: z.enum(ADVISORY_CATEGORIES).default("fraud"),
-  scenario_family: z.string().nullable().default(null),
+  scenario_family: z.string().max(64).nullable().default(null),
   content: AdvisoryContentSchema,
 });
 
@@ -63,12 +64,9 @@ export async function POST(req: NextRequest) {
   const session = await requireAnalyst();
   if (session instanceof NextResponse) return session;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ.");
-  }
+  const bodyRead = await readJsonBodyOrError(req, BODY_LIMITS.contentEdit, { invalid: "Dữ liệu JSON không hợp lệ." });
+  if (!bodyRead.ok) return bodyRead.response;
+  const body: unknown = bodyRead.body;
 
   const parsed = CreateManualAdvisorySchema.safeParse(body);
   if (!parsed.success) {

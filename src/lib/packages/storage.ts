@@ -1,3 +1,4 @@
+import { BODY_LIMITS, readBoundedJson } from "@/lib/http/body";
 import { createHash } from "node:crypto";
 import { ACTION_PACKAGE_TEMPLATES } from "./templates";
 import { redactPackageText, type IdentifierToMask } from "./input";
@@ -73,29 +74,15 @@ export function prepareStoredPackageContent(
   return { ...content, missing_fields: [...new Set(missing)] };
 }
 
-export async function readPackageJson(req: Request, maxBytes = 64 * 1024): Promise<unknown> {
-  if (Number(req.headers.get("content-length") ?? 0) > maxBytes) {
-    await req.body?.cancel().catch(() => {});
-    throw new PackageWorkflowError("too_large", "Nội dung bản nháp quá lớn (tối đa 64 KB).");
+/**
+ * Đọc JSON body của gói đề nghị theo giới hạn byte thực tế dùng chung (TASK 039B).
+ * Body gói đề nghị chỉ chứa recipient hoặc trạng thái, nên mặc định 16 KB.
+ */
+export async function readPackageJson(req: Request, maxBytes: number = BODY_LIMITS.statusUpdate): Promise<unknown> {
+  const result = await readBoundedJson(req, maxBytes);
+  if (result.ok) return result.body;
+  if (result.code === "too_large") {
+    throw new PackageWorkflowError("too_large", `Nội dung bản nháp quá lớn (tối đa ${Math.floor(maxBytes / 1024)} KB).`);
   }
-  const reader = req.body?.getReader();
-  if (!reader) throw new PackageWorkflowError("invalid_input", "Thiếu nội dung cập nhật.");
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > maxBytes) {
-        await reader.cancel().catch(() => {});
-        throw new PackageWorkflowError("too_large", "Nội dung bản nháp quá lớn (tối đa 64 KB).");
-      }
-      chunks.push(value);
-    }
-    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
-  } catch (error) {
-    if (error instanceof PackageWorkflowError) throw error;
-    throw new PackageWorkflowError("invalid_input", "Dữ liệu JSON không hợp lệ.");
-  } finally { reader.releaseLock(); }
+  throw new PackageWorkflowError("invalid_input", "Dữ liệu JSON không hợp lệ.");
 }

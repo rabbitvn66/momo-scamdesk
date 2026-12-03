@@ -1,3 +1,4 @@
+import { BODY_LIMITS, readBoundedJson } from "@/lib/http/body";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/session";
@@ -25,7 +26,9 @@ export async function POST(req: NextRequest) {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;
   if (!session.userId) return createErrorResponse("unauthorized", "Vui lòng đăng nhập lại.");
-  const parsed = RequestSchema.safeParse(await req.json().catch(() => null));
+  const bodyRead = await readBoundedJson(req, BODY_LIMITS.statusUpdate);
+  if (!bodyRead.ok && bodyRead.code === "too_large") return createErrorResponse("too_large", "Dữ liệu yêu cầu vượt quá giới hạn cho phép.");
+  const parsed = RequestSchema.safeParse(bodyRead.ok ? bodyRead.body : null);
   if (!parsed.success) return createErrorResponse("invalid_input", "Kịch bản không hợp lệ.");
   try {
     const assignment = await createDrillAssignment(session.userId);
