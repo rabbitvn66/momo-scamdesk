@@ -69,6 +69,49 @@ test("@db Admin điều phối đợt đa loại qua UI; ba hàng đợi cách l
       groups: ["helpdesk", "transfer_precheck", "security_event"] } });
     expect(second.status()).toBe(201);
     expect((await admin.request.get(`/api/admin/security-drills/${id}`)).status()).toBe(200);
-    expect((await admin.request.get(`/api/admin/security-drills/${id}`)).json()).resolves.toMatchObject({ status: "ended" });
+    await expect((await admin.request.get(`/api/admin/security-drills/${id}`)).json()).resolves.toMatchObject({ status: "ended" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   } finally { await Promise.all([admin.close(), analyst.close(), sql.end()]); }
+});
+
+test("@db mixed evaluation serializes retries, rejects other roles and keeps ground truth behind RLS", async ({ browser, baseURL }) => {
+  test.skip(!isDefenseTestDatabase(), "Cần PostgreSQL local cô lập.");
+  assertDefenseTestDatabase();
+  const admin = await browser.newContext({ baseURL });
+  const analyst = await browser.newContext({ baseURL });
+  const user = await browser.newContext({ baseURL });
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  try {
+    for (const [context, role] of [[admin, "admin"], [analyst, "analyst"], [user, "user"]] as const) {
+      await context.addCookies([{ name: SESSION_COOKIE_NAME,
+        value: await createSessionToken({ role, userId: `DEMO-mixed-rbac-${role}` }), url: baseURL!, httpOnly: true, sameSite: "Lax" }]);
+    }
+    expect((await user.request.get("/api/analyst/work-items?queue=security")).status()).toBe(401);
+    expect((await admin.request.get("/api/analyst/work-items?queue=security")).status()).toBe(401);
+    expect((await analyst.request.get("/api/admin/security-drills")).status()).toBe(401);
+    const created = await admin.request.post("/api/admin/security-drills", { data: { mode: "mixed", quantity: 3,
+      groups: ["helpdesk", "transfer_precheck", "security_event"] } });
+    expect(created.status()).toBe(201);
+    const { id } = await created.json();
+    expect((await admin.request.patch(`/api/admin/security-drills/${id}`, { data: { action: "activate" } })).status()).toBe(200);
+    const [scenario] = await sql`select id from security_drill_scenarios where run_id = ${id} and type = 'security_event'`;
+    expect(scenario?.id).toBeTruthy();
+    const action = { action: "evaluate", scenario_id: scenario.id };
+    expect((await user.request.patch(`/api/admin/security-drills/${id}`, { data: action })).status()).toBe(401);
+    expect((await analyst.request.patch(`/api/admin/security-drills/${id}`, { data: action })).status()).toBe(401);
+    const attempts = await Promise.all([admin.request.patch(`/api/admin/security-drills/${id}`, { data: action }),
+      admin.request.patch(`/api/admin/security-drills/${id}`, { data: action })]);
+    expect(attempts.map(response => response.status()).sort()).toEqual([200, 400]);
+    expect((await admin.request.patch(`/api/admin/security-drills/${id}`, { data: action })).status()).toBe(400);
+    const detail = await (await admin.request.get(`/api/admin/security-drills/${id}`)).json();
+    expect(JSON.stringify(detail)).not.toMatch(/ground_truth|fixture_id|rubric_version/);
+    const rls = await sql`select relname, relrowsecurity from pg_class where relname in ('security_drill_runs','security_drill_scenarios') order by relname`;
+    expect(rls).toHaveLength(2);
+    expect(rls.every(row => row.relrowsecurity === true)).toBe(true);
+    const grants = await sql`select table_name, grantee from information_schema.role_table_grants
+      where table_name in ('security_drill_runs','security_drill_scenarios') and grantee in ('PUBLIC','anon','authenticated')`;
+    expect(grants).toHaveLength(0);
+    expect((await admin.request.patch(`/api/admin/security-drills/${id}`, { data: { action: "end" } })).status()).toBe(200);
+  } finally { await Promise.all([admin.close(), analyst.close(), user.close(), sql.end()]); }
 });
