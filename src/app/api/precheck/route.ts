@@ -1,3 +1,4 @@
+import { extractClientIp } from "@/lib/http/ip";
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit, hashIp } from "@/lib/ratelimit";
 import { createErrorResponse, createRateLimitResponse } from "@/lib/http/errors";
@@ -17,19 +18,8 @@ import { normalizeAccount, normalizePhone } from "@/lib/matching/normalize";
 import { issueAssessment } from "@/lib/precheck/assessment";
 import { getSessionSecret } from "@/lib/config/env";
 
-function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = req.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
-  return "unknown";
-}
-
 export async function POST(req: NextRequest) {
-  const clientIp = getClientIp(req);
+  const clientIp = extractClientIp(req.headers, "unknown");
   const ipHash = hashIp(clientIp);
   const rateLimit = await checkRateLimit(`precheck:${ipHash}`);
 

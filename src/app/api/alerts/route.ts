@@ -1,3 +1,4 @@
+import { extractClientIp } from "@/lib/http/ip";
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit, hashIp } from "@/lib/ratelimit";
 import { createErrorResponse, createRateLimitResponse } from "@/lib/http/errors";
@@ -6,19 +7,8 @@ import { recordSecurityEvent } from "@/lib/security/events";
 
 export const revalidate = 60;
 
-function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = req.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
-  return "unknown";
-}
-
 export async function GET(req: NextRequest) {
-  const ipHash = hashIp(getClientIp(req));
+  const ipHash = hashIp(extractClientIp(req.headers, "unknown"));
   const rateLimit = await checkRateLimit(ipHash);
 
   if (!rateLimit.allowed) {
