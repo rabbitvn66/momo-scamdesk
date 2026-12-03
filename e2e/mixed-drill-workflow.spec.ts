@@ -64,7 +64,12 @@ test("@db Admin điều phối đợt đa loại qua UI; ba hàng đợi cách l
     const result = await (await admin.request.get(`/api/admin/security-drills/${id}`)).json();
     expect(result.results.distribution).toMatchObject({ helpdesk: 1, scam_report: 1, security_event: 1, transfer_precheck: 1 });
     expect(result.results.matrix.error).toBe(0);
+    expect(result.results.blue_ai).toHaveProperty("error", 0);
+    expect(result.results.red_ai).toEqual(expect.objectContaining({ timeout: expect.any(Number), error: expect.any(Number) }));
     expect(result.results.reviews).toEqual(expect.arrayContaining([expect.objectContaining({ decision: "needs_review" })]));
+    await sql`update security_drill_scenarios set detection = detection - 'queued_at' where id = ${securityItem.id}`;
+    const legacy = await (await admin.request.get(`/api/admin/security-drills/${id}`)).json();
+    expect(legacy.results.reviews.find((review: { id: string }) => review.id === securityItem.id).wait_ms).toBeNull();
     const second = await admin.request.post("/api/admin/security-drills", { data: { mode: "mixed", quantity: 3,
       groups: ["helpdesk", "transfer_precheck", "security_event"] } });
     expect(second.status()).toBe(201);

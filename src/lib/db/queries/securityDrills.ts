@@ -107,12 +107,12 @@ export async function getSecurityDrillRun(id: string) {
   const unprocessed = scenarios.filter(item => item.status === "missed").length;
   const terminal = run.status === "ended" || run.status === "completed";
   const matrix = { TP: 0, TN: 0, FP: 0, FN: 0, inconclusive: 0, error: 0 };
-  const blue_ai = { success: 0, cached: 0, fallback: 0, timeout: 0, not_requested: 0 };
-  const reviews: { id: string; type: string; decision: string; response_ms: number; wait_ms: number }[] = [];
+  const blue_ai = { success: 0, cached: 0, fallback: 0, timeout: 0, error: 0, not_requested: 0 };
+  const reviews: { id: string; type: string; decision: string; response_ms: number; wait_ms: number | null }[] = [];
   const assessments: { id: string; type: string; detected: boolean; classification: string; ai_status: string; ai_reason: string | null; duration_ms: number; summary: string; evidence: string[] }[] = [];
   if (terminal) for (const item of scenarios) {
     if (item.type === "helpdesk") continue;
-    if (item.status === "error") { matrix.error++; continue; }
+    if (item.status === "error") { matrix.error++; blue_ai.error++; continue; }
     const parsed = DetectionSchema.safeParse(item.detection);
     if (!parsed.success) continue; // Never count an unexecuted/aborted scenario as an FN.
     const truth = TruthSchema.safeParse(item.groundTruth && typeof item.groundTruth === "object" && "truth" in item.groundTruth ? item.groundTruth.truth : null);
@@ -124,7 +124,7 @@ export async function getSecurityDrillRun(id: string) {
       ai_status: value.ai_status, ai_reason: value.ai_reason, duration_ms: value.duration_ms, summary: value.summary, evidence: value.evidence });
     if (value.review?.completed_at && value.review.decision) reviews.push({ id: item.scenarioId, type: item.type,
       decision: value.review.decision, response_ms: Math.max(0, Date.parse(value.review.completed_at) - Date.parse(value.review.claimed_at)),
-      wait_ms: value.queued_at ? Math.max(0, Date.parse(value.review.claimed_at) - Date.parse(value.queued_at)) : 0 });
+      wait_ms: value.queued_at ? Math.max(0, Date.parse(value.review.claimed_at) - Date.parse(value.queued_at)) : null });
   }
   const missed = matrix.FN;
   const rate = (numerator: number, denominator: number) => ({ numerator, denominator, value: denominator ? numerator / denominator : null });
@@ -135,6 +135,8 @@ export async function getSecurityDrillRun(id: string) {
   const error = scenarios.filter(item => item.status === "error").length;
   const generatorStatus = (status: string) => scenarios.filter(item => item.aiResult && typeof item.aiResult === "object" &&
     "generator_status" in item.aiResult && item.aiResult.generator_status === status).length;
+  const generatorReason = (reason: string) => scenarios.filter(item => item.aiResult && typeof item.aiResult === "object" &&
+    "reason" in item.aiResult && item.aiResult.reason === reason).length;
   return { id: run.id, status: run.status, created_at: run.created_at, started_at: run.started_at, ended_at: run.ended_at,
     analysis,
     progress: { total, awaiting_analysis: analysis.length, pending: scenarios.filter(item => item.status === "queued").length, in_progress: scenarios.filter(item => item.status === "in_progress").length, completed: completed.length,
@@ -144,7 +146,9 @@ export async function getSecurityDrillRun(id: string) {
       distribution: scenarios.reduce<Record<string, number>>((counts, scenario) => { counts[scenario.type] = (counts[scenario.type] ?? 0) + 1; return counts; }, {}),
       rates: { precision: rate(matrix.TP, matrix.TP + matrix.FP), recall: rate(matrix.TP, matrix.TP + matrix.FN),
         detection: rate(matrix.TP, matrix.TP + matrix.FN), false_positive: rate(matrix.FP, matrix.FP + matrix.TN), miss: rate(matrix.FN, matrix.TP + matrix.FN) },
-      red_ai: { success: generatorStatus("success"), cached: generatorStatus("cached"), fallback: generatorStatus("fallback") },
+      red_ai: { success: generatorStatus("success"), cached: generatorStatus("cached"),
+        fallback: generatorStatus("fallback") - generatorReason("timeout") - generatorReason("provider_error") - generatorReason("invalid_output"),
+        timeout: generatorReason("timeout"), error: generatorReason("provider_error") + generatorReason("invalid_output") },
       scores: completed.filter(item => item.id).map(item => ({ id: item.id!,
         score: typeof item.result === "object" && item.result !== null && "score" in item.result && typeof item.result.score === "number" ? item.result.score : null,
         response_ms: item.startedAt && item.completedAt ? item.completedAt.getTime() - item.startedAt.getTime() : null })) } : null };
