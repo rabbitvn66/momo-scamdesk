@@ -18,6 +18,7 @@ export interface ClusterEntityInput {
   type: string;
   value_normalized: string;
   confirmed_by?: string | null;
+  needs_confirmation?: boolean | null;
 }
 
 export interface CampaignCluster {
@@ -133,6 +134,7 @@ export function buildCampaignClusters(
       for (const ent of clusterEntities) {
         if (!ent.case_id || !memberIds.has(ent.case_id)) continue;
         if (ent.confirmed_by === null || ent.confirmed_by === undefined) continue;
+        if (ent.needs_confirmation !== false) continue;
         const key = `${ent.type}\0${ent.value_normalized}`;
         let set = casesByIndicator.get(key);
         if (!set) {

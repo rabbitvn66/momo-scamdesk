@@ -157,43 +157,63 @@ export async function getOpsSummary(): Promise<OpsSummary> {
       );
     }),
     safeMetric(async () => {
-      const [edgeRows, caseRows, entityRows] = await Promise.all([
-        db
-          .select({
-            case_a: caseLinks.case_a,
-            case_b: caseLinks.case_b,
-            status: caseLinks.status,
-            created_at: caseLinks.created_at,
-          })
-          .from(caseLinks)
-          .where(
-            and(
-              eq(caseLinks.status, "confirmed_link"),
-              gte(caseLinks.created_at, since30d)
-            )
+      const caseRows = await db
+        .select({
+          id: cases.id,
+          source: cases.source,
+          scenario_family: cases.scenario_family,
+          created_at: cases.created_at,
+        })
+        .from(cases)
+        .where(ne(cases.source, "sim"));
+
+      if (caseRows.length === 0) return [];
+      const nonSimIds = caseRows.map((c) => c.id);
+
+      const edgeRows = await db
+        .select({
+          case_a: caseLinks.case_a,
+          case_b: caseLinks.case_b,
+          status: caseLinks.status,
+          created_at: caseLinks.created_at,
+        })
+        .from(caseLinks)
+        .where(
+          and(
+            eq(caseLinks.status, "confirmed_link"),
+            gte(caseLinks.created_at, since30d),
+            inArray(caseLinks.case_a, nonSimIds),
+            inArray(caseLinks.case_b, nonSimIds)
           )
-          .orderBy(desc(caseLinks.created_at), desc(caseLinks.id))
-          .limit(500),
-        db
-          .select({
-            id: cases.id,
-            source: cases.source,
-            scenario_family: cases.scenario_family,
-            created_at: cases.created_at,
-          })
-          .from(cases)
-          .where(ne(cases.source, "sim")),
-        db
+        )
+        .orderBy(desc(caseLinks.created_at), desc(caseLinks.id))
+        .limit(500);
+
+      const baseClusters = buildCampaignClusters(edgeRows, caseRows, now);
+      if (baseClusters.length === 0) return baseClusters;
+
+      const clusterCaseIds = Array.from(new Set(baseClusters.flatMap((c) => c.case_ids)));
+      try {
+        const entityRows = await db
           .select({
             case_id: entities.case_id,
             type: entities.type,
             value_normalized: entities.value_normalized,
             confirmed_by: entities.confirmed_by,
+            needs_confirmation: entities.needs_confirmation,
           })
           .from(entities)
-          .where(and(isNotNull(entities.confirmed_by), isNotNull(entities.case_id))),
-      ]);
-      return buildCampaignClusters(edgeRows, caseRows, now, entityRows);
+          .where(
+            and(
+              inArray(entities.case_id, clusterCaseIds),
+              isNotNull(entities.confirmed_by),
+              eq(entities.needs_confirmation, false)
+            )
+          );
+        return buildCampaignClusters(edgeRows, caseRows, now, entityRows);
+      } catch {
+        return baseClusters;
+      }
     }),
   ]);
 

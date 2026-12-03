@@ -55,14 +55,17 @@ describe("ops clusters & 14d series", () => {
     ];
     const entities = [
       // Shared & confirmed across c1 and c2 (with duplicate in c1) -> counts as 1
-      { case_id: "c1", type: "account", value_normalized: "DEMO-ACC-0001", confirmed_by: "analyst" },
-      { case_id: "c1", type: "account", value_normalized: "DEMO-ACC-0001", confirmed_by: "analyst" },
-      { case_id: "c2", type: "account", value_normalized: "DEMO-ACC-0001", confirmed_by: "analyst" },
+      { case_id: "c1", type: "account", value_normalized: "DEMO-ACC-0001", confirmed_by: "analyst", needs_confirmation: false },
+      { case_id: "c1", type: "account", value_normalized: "DEMO-ACC-0001", confirmed_by: "analyst", needs_confirmation: false },
+      { case_id: "c2", type: "account", value_normalized: "DEMO-ACC-0001", confirmed_by: "analyst", needs_confirmation: false },
       // Shared across c2 and c3 but unconfirmed in c3 -> only 1 confirmed case -> not counted
-      { case_id: "c2", type: "phone", value_normalized: "DEMO-PHONE-0002", confirmed_by: "analyst" },
-      { case_id: "c3", type: "phone", value_normalized: "DEMO-PHONE-0002", confirmed_by: null },
+      { case_id: "c2", type: "phone", value_normalized: "DEMO-PHONE-0002", confirmed_by: "analyst", needs_confirmation: false },
+      { case_id: "c3", type: "phone", value_normalized: "DEMO-PHONE-0002", confirmed_by: null, needs_confirmation: false },
+      // Shared across c1 and c3 but needs_confirmation=true in c3 -> not counted
+      { case_id: "c1", type: "phone", value_normalized: "DEMO-PHONE-0003", confirmed_by: "analyst", needs_confirmation: false },
+      { case_id: "c3", type: "phone", value_normalized: "DEMO-PHONE-0003", confirmed_by: "analyst", needs_confirmation: true },
       // Only in 1 case -> not counted
-      { case_id: "c1", type: "domain", value_normalized: "bad.example", confirmed_by: "analyst" },
+      { case_id: "c1", type: "domain", value_normalized: "bad.example", confirmed_by: "analyst", needs_confirmation: false },
     ];
 
     const clusters = buildCampaignClusters(edges, cases, now, entities);
