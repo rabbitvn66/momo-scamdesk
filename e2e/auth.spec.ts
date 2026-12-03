@@ -1,4 +1,12 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+async function selectWorkspace(page: Page, label: string) {
+  // The radio is intentionally sr-only; select it using the visible label as a user would.
+  const group = page.getByRole("group", { name: "Chọn không gian đăng nhập", exact: true });
+  const choice = group.getByRole("radio", { name: label, exact: true });
+  await group.getByText(label, { exact: true }).click();
+  await expect(choice).toBeChecked();
+}
 
 for (const path of ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/admin/results/11111111-1111-4111-8111-111111111111", "/analyst", "/analyst/audit", "/me", "/practice", "/analyst/login"]) {
   test("unauthenticated " + path + " returns to the shared login", async ({ page }) => {
@@ -21,13 +29,15 @@ for (const account of [
     test.skip(!email || !password, "Requires configured demo credentials.");
     await page.goto("/login");
     // Deliberately select the wrong workspace: authentication must use actual account role.
-    await page.getByRole("radio", { name: account.otherLabel, exact: true }).check();
+    await test.step("Chọn không gian khác vai trò tài khoản", () => selectWorkspace(page, account.otherLabel));
     await page.getByLabel("Email", { exact: true }).fill(email!);
     await page.getByLabel("Mật khẩu", { exact: true }).fill(password!);
-    const login = page.waitForResponse(response => response.url().endsWith("/api/auth/login") && response.request().method() === "POST");
-    await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-    expect((await login).status()).toBe(200);
-    await expect(page).toHaveURL(new RegExp(account.home + "$"));
+    await test.step("Đăng nhập thật và kiểm tra vai trò máy chủ", async () => {
+      const login = page.waitForResponse(response => response.url().endsWith("/api/auth/login") && response.request().method() === "POST", { timeout: 30000 });
+      await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+      expect((await login).status()).toBe(200);
+      await expect(page).toHaveURL(new RegExp(account.home + "$"));
+    });
     const menu = page.getByRole("navigation", { name: "Điều hướng không gian", exact: true });
     await expect(menu).toBeVisible();
     await expect(page.getByText(account.label, { exact: true }).first()).toBeVisible();
@@ -37,11 +47,13 @@ for (const account of [
     expect(cookies.find(cookie => cookie.name === "scamdesk_session")?.httpOnly).toBe(true);
     await page.goto("/");
     await expect(page).toHaveURL(new RegExp(account.home + "$"));
-    for (const path of account.denied) {
+    for (const path of account.denied) await test.step("Chặn truy cập trang " + path, async () => {
       await page.goto(path);
       await expect(page).toHaveURL(new RegExp(account.home + "$"));
-    }
-    for (const path of account.deniedApis) expect((await page.request.get(path)).status()).toBe(401);
+    });
+    for (const path of account.deniedApis) await test.step("Chặn API " + path, async () => {
+      expect((await page.request.get(path, { timeout: 15000 })).status()).toBe(401);
+    });
   });
 }
 
@@ -59,11 +71,8 @@ test("Login has three Vietnamese choices, password visibility and reduced motion
     expect(await page.locator(".mori-login-copy").evaluate(el => Number(getComputedStyle(el).zIndex))).toBeGreaterThan(1);
     await expect(page.getByRole("navigation", {name:"Đường dẫn trang"}).getByRole("link",{name:"Về trang chủ"})).toHaveAttribute("href","/");
     await expect(page.getByRole("navigation", {name:"Điều hướng không gian",exact:true})).toHaveCount(0);
-    const group=page.getByRole("group",{name:"Chọn không gian đăng nhập"});
     for (const label of ["Quản trị viên","Nhân viên","Người dùng"]) {
-      const choice=group.getByRole("radio",{name:label,exact:true});
-      await choice.check();
-      await expect(choice).toBeChecked();
+      await test.step(`Chọn ${label} tại ${width}px`, () => selectWorkspace(page, label));
     }
     await page.getByLabel("Mật khẩu",{exact:true}).fill("sample-only");
     await page.getByRole("button",{name:"Hiện nội dung mật khẩu"}).click();

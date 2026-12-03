@@ -1,6 +1,6 @@
 import { db } from "../client";
 import { caseFiles } from "../schema";
-import { and, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, isNull, lte, sql } from "drizzle-orm";
 
 /**
  * @file caseFiles.ts
@@ -29,7 +29,8 @@ export async function getCaseFilesForProcessing(caseId: string) {
       and(
         eq(caseFiles.case_id, caseId),
         isNull(caseFiles.deleted_at),
-        sql`${caseFiles.data} IS NOT NULL`
+        sql`${caseFiles.data} IS NOT NULL`,
+        sql`${caseFiles.delete_after} > now()`
       )
     );
 }
@@ -44,7 +45,7 @@ export async function markCaseFilesExpired(caseId: string): Promise<number> {
       and(
         eq(caseFiles.case_id, caseId),
         isNull(caseFiles.deleted_at),
-        lt(caseFiles.delete_after, now)
+        lte(caseFiles.delete_after, now)
       )
     );
   return (result as unknown as { rowCount?: number }).rowCount ?? 0;
@@ -56,8 +57,41 @@ export async function markAllExpiredFiles(): Promise<number> {
   const result = await db
     .update(caseFiles)
     .set({ data: null, deleted_at: now })
-    .where(and(isNull(caseFiles.deleted_at), lt(caseFiles.delete_after, now)));
+    .where(and(isNull(caseFiles.deleted_at), lte(caseFiles.delete_after, now)));
   return (result as unknown as { rowCount?: number }).rowCount ?? 0;
+}
+
+/** Lấy metadata các file đính kèm của ca (không trả bytes) */
+export async function getCaseFilesMetadata(caseId: string) {
+  const rows = await db
+    .select({
+      id: caseFiles.id,
+      mime_type: caseFiles.mime_type,
+      size_bytes: caseFiles.size_bytes,
+      delete_after: caseFiles.delete_after,
+      deleted_at: caseFiles.deleted_at,
+      has_data: sql<boolean>`${caseFiles.data} IS NOT NULL`,
+    })
+    .from(caseFiles)
+    .where(eq(caseFiles.case_id, caseId));
+  return rows;
+}
+
+/** Lấy nội dung nhị phân của 1 file đính kèm thuộc ca */
+export async function getCaseFileById(caseId: string, fileId: string) {
+  const rows = await db
+    .select({
+      id: caseFiles.id,
+      mime_type: caseFiles.mime_type,
+      size_bytes: caseFiles.size_bytes,
+      data: caseFiles.data,
+      delete_after: caseFiles.delete_after,
+      deleted_at: caseFiles.deleted_at,
+    })
+    .from(caseFiles)
+    .where(and(eq(caseFiles.id, fileId), eq(caseFiles.case_id, caseId)))
+    .limit(1);
+  return rows[0] ?? null;
 }
 
 /** Chèn file đính kèm mới */

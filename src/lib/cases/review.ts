@@ -29,7 +29,7 @@ export interface ReporterReview {
  * Xây dựng review object dành cho reporter:
  * - review.entities[] có `value` (giá trị đã chuẩn hóa, đủ để reporter đối chiếu và sửa)
  *   cùng needs_confirmation, id, type, bank; KHÔNG trả value_masked cho reporter.
- * - Nếu degraded: entities=[], notices cho reporter biết nhập tay
+ * - Nếu degraded: hiển thị cả định danh đã có để reporter có thể xác nhận hoặc bổ sung
  */
 export async function buildReporterReview(caseId: string): Promise<ReporterReview> {
   const caseRow = await getCaseById(caseId);
@@ -47,17 +47,6 @@ export async function buildReporterReview(caseId: string): Promise<ReporterRevie
 
   const isDegraded = caseRow.status === "degraded";
 
-  if (isDegraded) {
-    return {
-      summary: caseRow.summary ?? null,
-      status: caseRow.status,
-      entities: [],
-      needs_confirmation_fields: [],
-      degraded: true,
-      notices: ["AI tạm thời không đọc được, bạn có thể nhập tay"],
-    };
-  }
-
   const entityRows = await getEntitiesByCaseId(caseId);
 
   const reviewEntities: ReporterReviewEntity[] = entityRows.map((e) => ({
@@ -74,6 +63,7 @@ export async function buildReporterReview(caseId: string): Promise<ReporterRevie
     .filter((v, i, arr) => arr.indexOf(v) === i); // unique types
 
   const notices: string[] = [];
+  if (isDegraded) notices.push("AI tạm thời không đọc được đầy đủ. Hãy kiểm tra thông tin có sẵn hoặc nhập tay.");
   if (caseRow.status === "needs_confirmation") {
     notices.push("Vui lòng kiểm tra và xác nhận các thông tin cần xác nhận bên dưới");
   }
@@ -83,7 +73,7 @@ export async function buildReporterReview(caseId: string): Promise<ReporterRevie
     status: caseRow.status,
     entities: reviewEntities,
     needs_confirmation_fields: needsConfirmationFields,
-    degraded: false,
+    degraded: isDegraded,
     notices,
     amount_vnd: caseRow.amount_vnd ?? null,
     transaction_time: caseRow.transaction_time ? new Date(caseRow.transaction_time).toISOString() : null,
