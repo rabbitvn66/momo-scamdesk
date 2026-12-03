@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { addLocalAnalystSession } from "./analyst-session";
 
-test("@mock security report submits minimal incident data and focuses its reference", async ({ page }) => {
+test("@mock security report submits minimal incident data and focuses its reference", async ({ page, baseURL }) => {
+  test.skip(Boolean(process.env.BASE_URL), "Local Analyst UI fixture only.");
+  await addLocalAnalystSession(page.context(), baseURL!);
   await page.route("**/api/security/reports", route => {
     const body: Record<string, unknown> = route.request().postDataJSON();
     expect(body.category).toBe("suspicious_activity");
@@ -18,7 +21,9 @@ test("@mock security report submits minimal incident data and focuses its refere
   await expect(page.getByLabel("Mô tả sự cố", { exact: false })).toHaveValue("");
 });
 
-test("@mock security report preserves input and permits retry after a network failure", async ({ page }) => {
+test("@mock security report preserves input and permits retry after a network failure", async ({ page, baseURL }) => {
+  test.skip(Boolean(process.env.BASE_URL), "Local Analyst UI fixture only.");
+  await addLocalAnalystSession(page.context(), baseURL!);
   await page.route("**/api/security/reports", route => route.abort("internetdisconnected"));
   await page.goto("/security-report");
   const text = "Mô tả sự cố thử nghiệm bằng dữ liệu hoàn toàn giả lập.";

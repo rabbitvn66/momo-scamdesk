@@ -96,6 +96,23 @@ describe("Security Reports API", () => {
     expect(JSON.stringify(mockAudit.mock.calls)).not.toContain(sentinel);
   });
 
+  it("POST từ User bị chặn trước khi đọc hoặc lưu dữ liệu", async () => {
+    mockRequireAnalyst.mockResolvedValueOnce(
+      NextResponse.json({ error: { code: "forbidden", message: "Forbidden" } }, { status: 403 })
+    );
+    const res = await reportsPost(
+      makePost({
+        category: "vulnerability",
+        area: "api",
+        reporter_severity: "low",
+        description: "Người dùng không được gửi báo cáo sự cố bảo mật.",
+      })
+    );
+    expect(res.status).toBe(403);
+    expect(mockCheckRateLimit).not.toHaveBeenCalled();
+    expect(mockCreateReport).not.toHaveBeenCalled();
+  });
+
   it("vượt rate limit -> 429 và ghi sec_rate_limited", async () => {
     mockCheckRateLimit.mockResolvedValueOnce({
       allowed: false,

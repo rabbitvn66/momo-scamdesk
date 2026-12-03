@@ -74,12 +74,12 @@ test("@db genuine rule engine, Purple Team review, comparison and isolation", as
     const retestId = await page.getByRole("combobox", { name: "Lần chạy đang xem", exact: true }).inputValue();
     expect(retestId).not.toBe(baselineId);
     await proposal.getByLabel("Ghi chú rà soát", { exact: true }).fill("Thử kiểm chứng nhưng retest thực tế vẫn chưa đạt.");
-    await proposal.getByRole("combobox", { name: "Lần retest làm bằng chứng", exact: true }).selectOption(retestId);
+    await proposal.getByRole("combobox", { name: "Lần kiểm thử lại làm bằng chứng", exact: true }).selectOption(retestId);
     await proposal.getByRole("button", { name: "Lưu rà soát DEMO-LAB-003", exact: true }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Cần retest mới" })).toBeVisible();
-    await page.getByRole("combobox", { name: "Baseline", exact: true }).selectOption(baselineId);
+    await page.getByRole("combobox", { name: "Lần chạy gốc", exact: true }).selectOption(baselineId);
     await page.getByRole("combobox", { name: "Lần chạy mới", exact: true }).selectOption(retestId);
-    await expect(page.getByRole("status").filter({ hasText: "Regression mới:" })).toContainText("Không đổi: 1");
+    await expect(page.getByRole("status").filter({ hasText: "Kết quả kém hơn:" })).toContainText("Không đổi: 1");
     await page.getByRole("button", { name: "Chạy toàn bộ bằng luật", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "36/36 tình huống đã có kết quả." })).toBeVisible({ timeout: 90000 });
     await page.getByRole("combobox", { name: "Kết quả", exact: true }).selectOption("FN");

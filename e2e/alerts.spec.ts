@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("@mock alerts displays synthetic notice and no personal identifiers", async ({ page }) => {
   await page.goto("/alerts");
-  await expect(page.getByText(/Dữ liệu trong bản demo là synthetic/)).toBeVisible();
+  await expect(page.getByText(/Dữ liệu trong bản demo là giả lập/)).toBeVisible();
   await expect(page.getByText(/không công khai thông tin cá nhân/i)).toBeVisible();
 });
 

@@ -581,3 +581,63 @@ export const defenseProposals = pgTable("defense_proposals", {
   check("defense_proposals_status_check", sql`${table.status} IN ('open', 'reviewed', 'accepted', 'rejected', 'verified')`),
   index("defense_proposals_run_idx").on(table.run_id),
 ]).enableRLS();
+
+// Internal support is separate from public scam reports and security telemetry.
+export const helpdeskRequests = pgTable("helpdesk_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reference: text("reference").notNull().unique(),
+  source: text("source", { enum: ["internal", "security_alert", "drill"] }).notNull(),
+  summary: text("summary").notNull(),
+  priority: text("priority", { enum: ["low", "medium", "high"] }).notNull().default("medium"),
+  status: text("status", { enum: ["open", "in_progress", "resolved"] }).notNull().default("open"),
+  assignee: text("assignee"),
+  security_alert_id: uuid("security_alert_id").references(() => securityAlerts.id),
+  case_id: uuid("case_id").references(() => cases.id),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  is_synthetic: boolean("is_synthetic").notNull().default(true),
+}, table => [
+  check("helpdesk_requests_source_check", buildCheckConstraint(table.source, ["internal", "security_alert", "drill"])),
+  check("helpdesk_requests_priority_check", buildCheckConstraint(table.priority, ["low", "medium", "high"])),
+  check("helpdesk_requests_status_check", buildCheckConstraint(table.status, ["open", "in_progress", "resolved"])),
+  check("helpdesk_requests_synthetic_check", sql`${table.is_synthetic} = true`),
+  index("helpdesk_requests_status_created_idx").on(table.status, table.created_at),
+]).enableRLS();
+
+// One run contains many scenarios. Existing drill_assignments and Defense Lab remain intact.
+export const securityDrillRuns = pgTable("security_drill_runs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  status: text("status", { enum: ["draft", "active", "completed", "ended"] }).notNull().default("draft"),
+  created_by: text("created_by").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  started_at: timestamp("started_at", { withTimezone: true }),
+  ended_at: timestamp("ended_at", { withTimezone: true }),
+  is_synthetic: boolean("is_synthetic").notNull().default(true),
+}, table => [
+  check("security_drill_runs_status_check", buildCheckConstraint(table.status, ["draft", "active", "completed", "ended"])),
+  check("security_drill_runs_synthetic_check", sql`${table.is_synthetic} = true`),
+  index("security_drill_runs_status_created_idx").on(table.status, table.created_at),
+]).enableRLS();
+
+// Ground truth is never selected by analyst-facing queries; database grants deny direct access.
+export const securityDrillScenarios = pgTable("security_drill_scenarios", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  run_id: uuid("run_id").notNull().references(() => securityDrillRuns.id),
+  type: text("type", { enum: ["scam_report", "transfer_precheck", "security_event", "helpdesk"] }).notNull(),
+  status: text("status", { enum: ["pending", "queued", "in_progress", "completed", "missed", "error"] }).notNull().default("pending"),
+  input: jsonb("input").notNull(),
+  ground_truth: jsonb("ground_truth").notNull(),
+  detection: jsonb("detection"),
+  ai_result: jsonb("ai_result"),
+  drill_assignment_id: uuid("drill_assignment_id").references(() => drillAssignments.id),
+  defense_run_id: uuid("defense_run_id").references(() => defenseTestRuns.id),
+  helpdesk_request_id: uuid("helpdesk_request_id").references(() => helpdeskRequests.id),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  completed_at: timestamp("completed_at", { withTimezone: true }),
+  is_synthetic: boolean("is_synthetic").notNull().default(true),
+}, table => [
+  check("security_drill_scenarios_type_check", buildCheckConstraint(table.type, ["scam_report", "transfer_precheck", "security_event", "helpdesk"])),
+  check("security_drill_scenarios_status_check", buildCheckConstraint(table.status, ["pending", "queued", "in_progress", "completed", "missed", "error"])),
+  check("security_drill_scenarios_synthetic_check", sql`${table.is_synthetic} = true`),
+  index("security_drill_scenarios_run_status_idx").on(table.run_id, table.status),
+]).enableRLS();

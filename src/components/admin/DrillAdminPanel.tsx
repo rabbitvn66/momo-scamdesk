@@ -28,7 +28,7 @@ export function DrillAdminPanel({ view }: { view: AdminView }) {
             <li>Khi chuyên viên hoàn tất hoặc chủ động kết thúc, xem kết quả tại mục Kết quả. Điểm được tính từ rubric, không do AI quyết định.</li>
             <li>Xem nhật ký ở mục Nhật ký diễn tập. Không chia sẻ nhãn, nội dung tình huống hay đáp án trước bước reveal.</li>
           </ol>
-          <p className="mt-2 text-xs text-ink-600">Các đợt trong danh sách là dữ liệu diễn tập nội bộ synthetic, không phải kết quả kiểm thử bảo mật hệ thống thật.</p>
+          <p className="mt-2 text-xs text-ink-600">Các đợt trong danh sách là dữ liệu diễn tập nội bộ giả lập, không phải kết quả kiểm thử bảo mật hệ thống thật.</p>
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">

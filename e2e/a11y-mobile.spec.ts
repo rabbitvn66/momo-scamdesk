@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { addLocalAnalystSession } from "./analyst-session";
 
-const routes = ["/", "/report", "/report/DEMO-mobile", "/alerts", "/precheck", "/lookup", "/practice", "/security-report", "/login", "/analyst/login"];
+const routes = ["/", "/report", "/report/DEMO-mobile", "/alerts", "/precheck", "/lookup", "/practice", "/login", "/analyst/login"];
 
 for (const width of [375, 768, 1280]) {
   test(`@mock public pages at ${width}px: headings, labels, targets and overflow`, async ({ page }, testInfo) => {
@@ -36,7 +37,9 @@ test("@mock keyboard crosses lookup form and exposes visible focus", async ({ pa
   expect(await button.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe("none");
 });
 
-test("@mock security honeypot is outside the accessible form", async ({ page }) => {
+test("@mock security honeypot is outside the accessible form", async ({ page, baseURL }) => {
+  test.skip(Boolean(process.env.BASE_URL), "Local Analyst UI fixture only.");
+  await addLocalAnalystSession(page.context(), baseURL!);
   await page.goto("/security-report");
   const honeypot = page.locator("#sec-website");
   await expect(honeypot).toHaveAttribute("tabindex", "-1");

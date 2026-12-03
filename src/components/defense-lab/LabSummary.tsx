@@ -21,7 +21,7 @@ export function LabSummary({ run, fixtures }: { run: DefenseRun | undefined; fix
       <p>Bỏ sót: <strong>{ratio(stats.misses)}</strong></p>
       <p>Cảnh báo nhầm: <strong>{ratio(stats.false_positives)}</strong></p>
     </div>
-    <p className="text-sm text-ink-600">Ngưỡng positive: trung bình/cao; negative: thấp. Loại lỗi và chưa đủ căn cứ khỏi mẫu số. Số lần AI lỗi/dự phòng: {stats.ai_failures}. Đây là bộ synthetic tự gán nhãn, không đo an toàn thực tế.</p>
+    <p className="text-sm text-ink-600">Ngưỡng có rủi ro: trung bình/cao; ít rủi ro: thấp. Loại lỗi và chưa đủ căn cứ khỏi mẫu số. Số lần AI lỗi/dự phòng: {stats.ai_failures}. Đây là bộ dữ liệu giả lập tự gán nhãn, không đo an toàn thực tế.</p>
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Ma trận kết quả">{(["TP", "FN", "FP", "TN"] as const).map(code => <div key={code} className="rounded-xl border border-line p-3"><p>{code} — {classLabels[code]}</p><strong className="text-2xl tabular-nums">{stats.matrix[code]}</strong></div>)}</div>
     <details><summary className="min-h-11 cursor-pointer font-semibold text-primary">Kết quả theo nhóm kịch bản</summary>
       <ul className="mt-3 space-y-2">{Object.entries(GROUP_LABELS).map(([group, label]) => {
