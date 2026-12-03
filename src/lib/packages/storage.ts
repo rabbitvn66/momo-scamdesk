@@ -35,8 +35,8 @@ export function serializePackage<T extends RevisionFields>(row: T, identifiers: 
   const outcome_review_required = currentOutcome !== undefined && (row.status === "draft" ? content.case_outcome_at_draft : content.case_outcome_at_review) !== currentOutcome;
   return { ...row, content, missing_fields, redactions, privacy_review_required, outcome_review_required, revision: packageRevision(row) };
 }
-export const PACKAGE_DISCLAIMER = "Tài liệu minh họa (illustrative), chưa được tổ chức nào xác minh. Không có giá trị pháp lý tự động. Chuyên viên phải đối chiếu hồ sơ và tự chuyển qua kênh chính thức; Mori không tự gửi hay thực thi.";
-export const recipientLabel = (recipient: ActionPackageRecipient) => recipient === "legal" ? "Bộ phận pháp chế và tuân thủ" : "Bộ phận quản lý rủi ro";
+export const PACKAGE_DISCLAIMER = "Tài liệu minh họa (illustrative), chưa được tổ chức nào xác minh. Không có giá trị pháp lý tự động. Chuyên viên phải đối chiếu hồ sơ trước khi sử dụng báo cáo; Mori không tự gửi hay thực thi.";
+export const recipientLabel = (recipient: ActionPackageRecipient) => recipient === "legal" ? "Báo cáo tổng hợp bằng chứng" : "Báo cáo đánh giá rủi ro";
 
 export function redactStoredContent(content: StoredPackageContent, identifiers: IdentifierToMask[]): StoredPackageContent {
   const redact = (value: string) => redactPackageText(value, identifiers);
