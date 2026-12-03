@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { advanceDrillAssignment, cancelDrillAssignment, startDrillAssignment } from "@/lib/db/queries/drills";
+import { advanceDrillAssignment, cancelDrillAssignment, getDrillVariantForAssignment, startDrillAssignment } from "@/lib/db/queries/drills";
 
 const query = vi.hoisted(() => ({ transaction: vi.fn(), select: vi.fn(), from: vi.fn(), limit: vi.fn(), update: vi.fn(), set: vi.fn(), where: vi.fn(), returning: vi.fn(), insert: vi.fn(), values: vi.fn() }));
 vi.mock("@/lib/db/client", () => ({ db: query }));
@@ -15,6 +15,12 @@ beforeEach(() => {
 const where = () => new PgDialect().sqlToQuery(query.where.mock.calls.at(-1)![0]);
 
 describe("assignment database mutation guards", () => {
+  it("keeps a previously created Helpdesk assignment readable without replacing its stored input", async () => {
+    query.limit.mockResolvedValueOnce([{ input: { scenario_version: "staff_helpdesk.v1" } }]);
+    expect(await getDrillVariantForAssignment(id)).toBeNull();
+    query.limit.mockResolvedValueOnce([{ input: { scenario_version: "unapproved.v1" } }]);
+    await expect(getDrillVariantForAssignment(id)).rejects.toThrow();
+  });
   it("claims only a pending approved scenario and stores the bound analyst", async () => {
     await startDrillAssignment(id, "staff-one");
     expect(where().params).toEqual([id, "pending", "staff_helpdesk.v1"]);

@@ -1,9 +1,11 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { auditEvents, helpdeskRequests } from "@/lib/db/schema";
 
 export async function listHelpdeskRequests() {
-  return db.select().from(helpdeskRequests).orderBy(desc(helpdeskRequests.created_at)).limit(100);
+  // Operational queue must never expose an unintegrated drill row or its internal metadata.
+  return db.select().from(helpdeskRequests).where(ne(helpdeskRequests.source, "drill"))
+    .orderBy(desc(helpdeskRequests.created_at)).limit(100);
 }
 
 export async function createHelpdeskRequest(input: { summary: string; priority: "low" | "medium" | "high"; actorId: string }) {
@@ -21,7 +23,7 @@ export async function createHelpdeskRequest(input: { summary: string; priority: 
 export async function advanceHelpdeskRequest(id: string, expected: "open" | "in_progress", next: "in_progress" | "resolved", actorId: string) {
   return db.transaction(async tx => {
     const [item] = await tx.update(helpdeskRequests).set({ status: next, assignee: actorId, updated_at: new Date() })
-      .where(and(eq(helpdeskRequests.id, id), eq(helpdeskRequests.status, expected),
+      .where(and(eq(helpdeskRequests.id, id), eq(helpdeskRequests.status, expected), ne(helpdeskRequests.source, "drill"),
         expected === "in_progress" ? eq(helpdeskRequests.assignee, actorId) : undefined)).returning();
     if (!item) return null;
     await tx.insert(auditEvents).values({ actor: "analyst", action: "helpdesk_status_changed", target_type: "helpdesk_request", target_id: id, detail: { actor_id: actorId, from: expected, to: next } });
