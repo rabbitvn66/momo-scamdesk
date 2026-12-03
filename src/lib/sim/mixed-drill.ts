@@ -73,7 +73,7 @@ export async function evaluateMixedInput(raw: unknown, scope: string): Promise<D
     return DetectionSchema.parse({ execution: "done", detected: actual.level !== "low", severity: actual.level,
       summary: accepted ? enhanced.explanation_vi : "Đánh giá theo các tín hiệu quy tắc. Cần chuyên viên đối chiếu bằng chứng.",
       evidence: [`Số tiền: ${input.input.amount_vnd.toLocaleString("vi-VN")} đồng`, `Người nhận: ${input.input.recipient}`,
-        ...actual.signals.map(signal => signal.reason_vi)],
+        ...actual.signals.map(signal => signal.reason_vi), ...(input.input.memo ? [input.input.memo] : [])],
       ai_status: status, ai_reason: reason, engine: "precheck", duration_ms: Date.now() - started });
   }
   const countsByCode = { [input.code]: input.event_count };

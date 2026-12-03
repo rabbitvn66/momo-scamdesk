@@ -3,6 +3,8 @@ import { db } from "@/lib/db/client";
 import { auditEvents, drillAssignments, securityDrillRuns, securityDrillScenarios } from "@/lib/db/schema";
 import { TRAINING_SCENARIO_VERSION } from "@/lib/sim/training-schema";
 import { generateDrillVariants } from "@/lib/sim/drill-variant";
+import { generateMixedPlan, classifyDetection } from "@/lib/sim/mixed-drill";
+import { DetectionSchema, ExecutionClaimSchema, TruthSchema } from "@/lib/sim/mixed-drill-schema";
 
 export async function listSecurityDrillRuns() {
   return db.select({ id: securityDrillRuns.id, status: securityDrillRuns.status, created_at: securityDrillRuns.created_at })
@@ -10,8 +12,10 @@ export async function listSecurityDrillRuns() {
 }
 
 /** Existing staff assignment flow is reused; all writes and audit share one transaction. */
-export async function createSecurityDrillRun(adminId: string, quantity: number) {
-  const generated = await generateDrillVariants(quantity);
+export async function createSecurityDrillRun(adminId: string, quantity: number, mode: "helpdesk" | "mixed" = "helpdesk") {
+  if (!Number.isInteger(quantity) || quantity < (mode === "mixed" ? 3 : 1) || quantity > 5) throw new Error("Số tình huống không hợp lệ.");
+  const generated = await generateDrillVariants(mode === "mixed" ? 1 : quantity);
+  const mixed = mode === "mixed" ? await generateMixedPlan(quantity) : null;
   return db.transaction(async tx => {
     const [run] = await tx.insert(securityDrillRuns).values({ created_by: adminId }).returning();
     if (!run) throw new Error("Không tạo được đợt");
@@ -20,7 +24,12 @@ export async function createSecurityDrillRun(adminId: string, quantity: number) 
       ground_truth: { rubric_version: "staff_rubric.v1" },
       ai_result: { generator_status: generated.aiStatus, reason: generated.reason },
     })));
-    await tx.insert(auditEvents).values({ actor: "system", action: "security_drill_created", target_type: "security_drill_run", target_id: run.id, detail: { admin_id: adminId, quantity } });
+    if (mixed) await tx.insert(securityDrillScenarios).values(mixed.entries.map(entry => ({
+      run_id: run.id, type: entry.input.kind, input: entry.input,
+      ground_truth: { truth: entry.truth, fixture_id: entry.fixtureId },
+      ai_result: { generator_status: mixed.aiStatus, reason: mixed.reason },
+    })));
+    await tx.insert(auditEvents).values({ actor: "system", action: "security_drill_created", target_type: "security_drill_run", target_id: run.id, detail: { admin_id: adminId, quantity, mode } });
     return run;
   });
 }
@@ -30,10 +39,12 @@ export async function activateSecurityDrillRun(id: string, adminId: string) {
     const [run] = await tx.update(securityDrillRuns).set({ status: "active", started_at: new Date() })
       .where(and(eq(securityDrillRuns.id, id), eq(securityDrillRuns.status, "draft"))).returning();
     if (!run) return null;
-    const scenarios = await tx.select({ id: securityDrillScenarios.id }).from(securityDrillScenarios)
+    const scenarios = await tx.select({ id: securityDrillScenarios.id, type: securityDrillScenarios.type }).from(securityDrillScenarios)
       .where(and(eq(securityDrillScenarios.run_id, id), eq(securityDrillScenarios.status, "pending")));
     if (!scenarios.length) throw new Error("Không có tình huống");
     for (const scenario of scenarios) {
+      // Non-Helpdesk scenarios await an explicit Blue evaluation step. No alert is queued until detection.
+      if (scenario.type !== "helpdesk") continue;
       const [assignment] = await tx.insert(drillAssignments).values({ scenario_version: TRAINING_SCENARIO_VERSION, created_by: adminId }).returning();
       if (!assignment) throw new Error("Không kích hoạt được tình huống");
       await tx.update(securityDrillScenarios).set({ status: "queued", drill_assignment_id: assignment.id }).where(eq(securityDrillScenarios.id, scenario.id));
@@ -60,7 +71,7 @@ export async function endSecurityDrillRun(id: string, adminId: string) {
         await tx.update(drillAssignments).set({ status: "cancelled" })
           .where(and(eq(drillAssignments.id, scenario.assignmentId), inArray(drillAssignments.status, ["pending", "in_progress"])));
       }
-      if (scenario.status === "queued" || scenario.status === "in_progress") {
+      if (scenario.status === "queued" || scenario.status === "in_progress" || (run.started_at && scenario.status === "pending")) {
         await tx.update(securityDrillScenarios).set({ status: scenario.assignmentStatus === "completed" ? "completed" : "missed",
           completed_at: scenario.assignmentCompletedAt ?? new Date() })
           .where(eq(securityDrillScenarios.id, scenario.id));
@@ -77,22 +88,51 @@ export async function getSecurityDrillRun(id: string) {
   if (!run) return null;
   const scenarios = await db.select({ status: securityDrillScenarios.status, assignmentStatus: drillAssignments.status,
     startedAt: drillAssignments.started_at, completedAt: drillAssignments.completed_at,
-    result: drillAssignments.result, id: drillAssignments.id, aiResult: securityDrillScenarios.ai_result })
+    result: drillAssignments.result, id: drillAssignments.id, aiResult: securityDrillScenarios.ai_result,
+    scenarioId: securityDrillScenarios.id, type: securityDrillScenarios.type, detection: securityDrillScenarios.detection,
+    groundTruth: securityDrillScenarios.ground_truth })
     .from(securityDrillScenarios).leftJoin(drillAssignments, eq(securityDrillScenarios.drill_assignment_id, drillAssignments.id))
     .where(eq(securityDrillScenarios.run_id, id));
   const completed = scenarios.filter(item => item.status === "completed");
   const total = scenarios.length;
-  const not_activated = scenarios.filter(item => item.status === "pending").length;
-  const unprocessed = scenarios.filter(item => item.status === "missed" && item.assignmentStatus === "cancelled").length;
-  const missed = scenarios.filter(item => item.status === "missed" && item.assignmentStatus !== "cancelled").length;
+  const not_activated = run.started_at ? 0 : scenarios.filter(item => item.status === "pending").length;
+  const unprocessed = scenarios.filter(item => item.status === "missed").length;
+  const terminal = run.status === "ended" || run.status === "completed";
+  const matrix = { TP: 0, TN: 0, FP: 0, FN: 0, inconclusive: 0, error: 0 };
+  const blue_ai = { success: 0, cached: 0, fallback: 0, timeout: 0, not_requested: 0 };
+  const reviews: { id: string; type: string; decision: string; response_ms: number }[] = [];
+  const assessments: { id: string; type: string; detected: boolean; classification: string; ai_status: string; ai_reason: string | null; duration_ms: number; summary: string; evidence: string[] }[] = [];
+  if (terminal) for (const item of scenarios) {
+    if (item.type === "helpdesk") continue;
+    if (item.status === "error") { matrix.error++; continue; }
+    const parsed = DetectionSchema.safeParse(item.detection);
+    if (!parsed.success) continue; // Never count an unexecuted/aborted scenario as an FN.
+    const truth = TruthSchema.safeParse(item.groundTruth && typeof item.groundTruth === "object" && "truth" in item.groundTruth ? item.groundTruth.truth : null);
+    const value = parsed.data;
+    const classification = truth.success ? classifyDetection(truth.data, value) : "inconclusive";
+    matrix[classification]++;
+    blue_ai[value.ai_status]++;
+    assessments.push({ id: item.scenarioId, type: item.type, detected: value.detected, classification,
+      ai_status: value.ai_status, ai_reason: value.ai_reason, duration_ms: value.duration_ms, summary: value.summary, evidence: value.evidence });
+    if (value.review?.completed_at && value.review.decision) reviews.push({ id: item.scenarioId, type: item.type,
+      decision: value.review.decision, response_ms: Math.max(0, Date.parse(value.review.completed_at) - Date.parse(value.review.claimed_at)) });
+  }
+  const missed = matrix.FN;
+  const rate = (numerator: number, denominator: number) => ({ numerator, denominator, value: denominator ? numerator / denominator : null });
+  const analysis = run.status === "active" ? scenarios.filter(item => item.type !== "helpdesk" && item.status === "pending").map(item => {
+    const claim = ExecutionClaimSchema.safeParse(item.detection);
+    return { id: item.scenarioId, busy: claim.success && Date.now() - Date.parse(claim.data.started_at) < 120_000 };
+  }) : [];
   const error = scenarios.filter(item => item.status === "error").length;
   const generatorStatus = (status: string) => scenarios.filter(item => item.aiResult && typeof item.aiResult === "object" &&
     "generator_status" in item.aiResult && item.aiResult.generator_status === status).length;
   return { id: run.id, status: run.status, created_at: run.created_at, started_at: run.started_at, ended_at: run.ended_at,
-    progress: { total, pending: scenarios.filter(item => item.status === "queued").length, in_progress: scenarios.filter(item => item.status === "in_progress").length, completed: completed.length,
+    analysis,
+    progress: { total, awaiting_analysis: analysis.length, pending: scenarios.filter(item => item.status === "queued").length, in_progress: scenarios.filter(item => item.status === "in_progress").length, completed: completed.length,
       not_activated, unprocessed, missed, error },
-    results: run.status === "ended" || run.status === "completed" ? { completed: completed.length, unprocessed,
-      not_activated, missed, error,
+    results: terminal ? { completed: completed.length, unprocessed,
+      not_activated, missed, error, matrix, blue_ai, assessments, reviews,
+      rates: { detection: rate(matrix.TP, matrix.TP + matrix.FN), false_positive: rate(matrix.FP, matrix.FP + matrix.TN) },
       red_ai: { success: generatorStatus("success"), cached: generatorStatus("cached"), fallback: generatorStatus("fallback") },
       scores: completed.filter(item => item.id).map(item => ({ id: item.id!,
         score: typeof item.result === "object" && item.result !== null && "score" in item.result && typeof item.result.score === "number" ? item.result.score : null,
