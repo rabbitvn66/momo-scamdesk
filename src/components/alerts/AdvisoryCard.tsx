@@ -1,6 +1,7 @@
+import { AdvisoryCover } from "./AdvisoryCover";
 import type { AdvisoryContent } from "@/lib/advisories/content";
 import { ADVISORY_LEVERS, type AdvisoryLeverSlug } from "@/lib/advisories/levers";
-import { analyzeUrl, defang } from "@/lib/precheck/url-check";
+import { isVerifiedNewsSource } from "@/lib/advisories/editorial";
 
 export interface AdvisoryCardItem {
   title: string;
@@ -23,12 +24,13 @@ function formatHHmm(iso: string | null): string {
   }).format(d);
 }
 
-export function AdvisoryCard({ item }: { item: AdvisoryCardItem }) {
+export function AdvisoryCard({ item, expanded = false }: { item: AdvisoryCardItem; expanded?: boolean }) {
   const c = item.content;
   const totalCases = Number(item.evidence?.total ?? 0);
 
   return (
     <article className="rounded-2xl border border-line bg-surface p-5 shadow-sm md:p-6 space-y-4">
+      <AdvisoryCover image={c.image} />
       <header className="border-b border-line pb-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-full bg-primary-50 px-2.5 py-0.5 font-semibold text-primary">
@@ -40,13 +42,25 @@ export function AdvisoryCard({ item }: { item: AdvisoryCardItem }) {
             </span>
           )}
         </div>
+        <dl className="mt-3 grid gap-x-4 gap-y-1 rounded-xl bg-bg p-3 text-xs text-ink-600 sm:grid-cols-2">
+          <div><dt className="font-semibold">Loại bản tin</dt><dd>{item.origin === "news" ? "Giáo dục từ báo chí đã đối chiếu" : item.origin === "system_cases" ? "Tổng hợp từ hồ sơ mô phỏng" : item.origin === "system_security" ? "Tổng hợp tín hiệu an ninh" : "Cảnh báo do chuyên viên biên soạn"}</dd></div>
+          {item.origin === "news" && <div><dt className="font-semibold">Nguồn báo chí</dt><dd>{item.sources?.map(source => source.name).join(", ") || "Chưa có nguồn"}</dd></div>}
+          {item.origin === "news" && <div><dt className="font-semibold">Ngày bài báo</dt><dd>{item.sources?.[0]?.published_at ?? "Chưa rõ"}</dd></div>}
+          <div><dt className="font-semibold">Mori xuất bản</dt><dd>{item.published_at && !Number.isNaN(Date.parse(item.published_at)) ? new Intl.DateTimeFormat("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(item.published_at)) : "Chưa xuất bản"}</dd></div>
+        </dl>
         <h2 className="mt-2 text-lg font-bold text-plum-900">{item.title}</h2>
         <p className="mt-1.5 text-sm font-medium text-ink-900">{c.hook}</p>
+        {!expanded && <p className="mt-2 line-clamp-3 text-sm leading-6 text-ink-600">{c.story}</p>}
       </header>
 
+      <details open={expanded} className="group">
+        <summary className="cursor-pointer rounded-lg bg-primary-50 px-3 py-2 text-sm font-semibold text-primary focus-visible:outline focus-visible:outline-2">
+          Đọc đầy đủ nội dung, dấu hiệu và cách phòng tránh
+        </summary>
+        <div className="mt-4 space-y-4">
       <div>
         <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-600">
-          Chuyện đang xảy ra
+          {item.origin === "news" ? "Nội dung nguồn tham khảo" : "Tình huống tổng hợp"}
         </h3>
         <p className="mt-1 text-sm leading-6 text-ink-900">{c.story}</p>
       </div>
@@ -55,6 +69,7 @@ export function AdvisoryCard({ item }: { item: AdvisoryCardItem }) {
         <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-600">
           Họ đang đánh vào
         </h3>
+        <p className="mt-1 text-sm leading-6 text-ink-900">{c.how_they_manipulate}</p>
         <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           {c.levers.map((slug) => {
             const meta = ADVISORY_LEVERS[slug as AdvisoryLeverSlug];
@@ -115,23 +130,18 @@ export function AdvisoryCard({ item }: { item: AdvisoryCardItem }) {
       <footer className="border-t border-line pt-2.5 text-xs text-ink-600">
         {item.origin === "system_cases" && totalCases >= 3 && (
           <span>
-            Dựa trên {totalCases} ca trong hệ thống trong {item.evidence?.window_days ?? 7} ngày
-            gần nhất · cập nhật lúc {formatHHmm(item.published_at)}
+            Dựa trên {totalCases} hồ sơ trong cửa sổ {item.evidence?.window_days ?? 7} ngày tại thời điểm tổng hợp (không phải số đếm trực tiếp hiện tại) · xuất bản lúc {formatHHmm(item.published_at)}
           </span>
         )}
         {item.origin === "news" && Array.isArray(item.sources) && item.sources.length > 0 && (
           <div className="space-y-1">
             {item.sources.map((src) => {
-              const check = analyzeUrl(src.url);
-              const isSafeHttps =
-                check !== null &&
-                src.url.toLowerCase().startsWith("https://") &&
-                check.signals.length === 0;
+              const verified = isVerifiedNewsSource(src);
               return (
                 <div key={src.url}>
                   Nguồn: {src.name} {src.published_at ? `· ${src.published_at}` : ""} · Tóm tắt do
                   nhóm viết lại ·{" "}
-                  {isSafeHttps ? (
+                  {verified ? (
                     <a
                       href={src.url}
                       target="_blank"
@@ -141,7 +151,7 @@ export function AdvisoryCard({ item }: { item: AdvisoryCardItem }) {
                       Đọc bài gốc
                     </a>
                   ) : (
-                    <span className="font-mono">{defang(src.url)}</span>
+                    <span>Chưa xác minh nguồn liên kết</span>
                   )}
                 </div>
               );
@@ -149,6 +159,8 @@ export function AdvisoryCard({ item }: { item: AdvisoryCardItem }) {
           </div>
         )}
       </footer>
+        </div>
+      </details>
     </article>
   );
 }

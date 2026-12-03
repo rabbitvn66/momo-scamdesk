@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAnalyst } from "@/lib/auth/session";
-import { audit } from "@/lib/audit";
 import { createErrorResponse } from "@/lib/http/errors";
+import { AdvisoryVersionSchema, matchesAdvisoryVersion } from "@/lib/advisories/editorial";
 import { getAdvisoryById, updateAdvisory } from "@/lib/db/queries/advisories";
 
 export async function POST(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await requireAnalyst();
@@ -20,25 +20,14 @@ export async function POST(
     return createErrorResponse("invalid_input", "Chỉ có thể lưu trữ cảnh báo đang xuất bản.");
   }
 
+  const parsed = AdvisoryVersionSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success || !matchesAdvisoryVersion(existing.item.updated_at, parsed.data.expected_updated_at)) return createErrorResponse("invalid_input", "Bản tin đã thay đổi. Vui lòng tải lại.");
   const updated = await updateAdvisory(id, {
     status: "archived",
-  });
+  }, existing.item, { action: "advisory_archived", analystId: session.userId ?? "analyst" });
 
-  if (!updated.ok || !updated.item) {
-    return createErrorResponse("db_unavailable", "Không thể lưu trữ cảnh báo.");
-  }
-
-  await audit({
-    actor: "analyst",
-    action: "advisory_archived",
-    targetType: "advisory",
-    targetId: id,
-    detail: {
-      advisory_id: id,
-      category: updated.item.category,
-      audience: updated.item.audience,
-    },
-  });
+  if (!updated.ok) return createErrorResponse("db_unavailable", "Không thể lưu trữ cảnh báo và nhật ký.");
+  if (!updated.item) return createErrorResponse("invalid_input", "Bản tin đã thay đổi. Vui lòng tải lại.");
 
   return NextResponse.json({ success: true, item: updated.item });
 }

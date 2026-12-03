@@ -1,13 +1,19 @@
-import { and, count, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, gte, lte, ne, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   advisories,
+  auditEvents,
+  cases,
   type AdvisoryAudience,
   type AdvisoryCategory,
   type AdvisoryOrigin,
   type AdvisoryStatus,
 } from "@/lib/db/schema";
 
+import { ADVISORY_RULES_V1, canPublishPublicSystemAdvisory } from "@/lib/advisories/signals";
+import { AdvisoryContentSchema } from "@/lib/advisories/content";
+
+class AdvisoryThresholdChanged extends Error {}
 export type AdvisoryRow = typeof advisories.$inferSelect;
 
 export async function upsertSuggestedAdvisory(input: {
@@ -40,7 +46,7 @@ export async function upsertSuggestedAdvisory(input: {
         set: {
           title: sql`excluded.title`,
           evidence: sql`excluded.evidence`,
-          updated_at: new Date(),
+          updated_at: sql`greatest(clock_timestamp(), ${advisories.updated_at} + interval '1 millisecond')`,
         },
         // Không ghi đè bản mà staff đã soạn/duyệt/từ chối/lưu trữ
         setWhere: eq(advisories.status, "suggested"),
@@ -128,9 +134,10 @@ export async function createAdvisory(input: {
   published_by?: string | null;
   published_at?: Date | null;
   expires_at?: Date | null;
-}): Promise<{ ok: boolean; item: AdvisoryRow | null }> {
+}, options?: { skipDuplicate?: boolean; event?: { action: string; analystId: string } }): Promise<{ ok: boolean; item: AdvisoryRow | null }> {
   try {
-    const rows = await db
+    const item = await db.transaction(async tx => {
+    const insert = tx
       .insert(advisories)
       .values({
         dedupe_key: input.dedupe_key,
@@ -147,9 +154,16 @@ export async function createAdvisory(input: {
         published_by: input.published_by ?? null,
         published_at: input.published_at ?? null,
         expires_at: input.expires_at ?? null,
-      })
-      .returning();
-    return { ok: true, item: rows[0] ?? null };
+      });
+    const rows = await (options?.skipDuplicate ? insert.onConflictDoNothing({ target: advisories.dedupe_key }) : insert).returning();
+    const item = rows[0] ?? null;
+    if (item && options?.event) await tx.insert(auditEvents).values({
+      actor: "analyst", action: options.event.action, target_type: "advisory", target_id: item.id,
+      detail: { advisory_id: item.id, category: item.category, audience: item.audience, new_status: item.status, analyst_id: options.event.analystId },
+    });
+    return item;
+    });
+    return { ok: true, item };
   } catch {
     console.error("[Advisories Create Error]");
     return { ok: false, item: null };
@@ -169,19 +183,48 @@ export async function updateAdvisory(
     published_by: string | null;
     published_at: Date | null;
     expires_at: Date | null;
-  }>
-): Promise<{ ok: boolean; item: AdvisoryRow | null }> {
+  }>,
+  observed: { status: AdvisoryStatus; updated_at: Date },
+  event: { action: string; analystId: string }
+): Promise<{ ok: boolean; item: AdvisoryRow | null; reason?: "threshold" }> {
   try {
-    const rows = await db
-      .update(advisories)
-      .set({
-        ...params,
-        updated_at: new Date(),
-      })
-      .where(eq(advisories.id, id))
-      .returning();
-    return { ok: true, item: rows[0] ?? null };
-  } catch {
+    const item = await db.transaction(async tx => {
+      const [current] = await tx.select().from(advisories).where(eq(advisories.id, id)).for("update");
+      // Compare Date values under lock, not SQL timestamp equality: PostgreSQL can
+      // retain microseconds that are lost when a value is serialized as a JS Date.
+      if (!current || current.status !== observed.status || current.updated_at.getTime() !== observed.updated_at.getTime()) return null;
+      // Public system advisories require both the reviewed snapshot and a fresh
+      // qualifying population. Keep the reviewed snapshot intact; it is historical.
+      let eligibility: { total: number; confirmed_count: number; checked_at: string } | undefined;
+      if (params.status === "published" && current.audience === "public" && current.origin === "system_cases") {
+        if (!current.scenario_family || !canPublishPublicSystemAdvisory(current.evidence)) throw new AdvisoryThresholdChanged();
+        const now = new Date();
+        const cutoff = new Date(now.getTime() - ADVISORY_RULES_V1.window_days * 86400000);
+        const population = await tx.select({ outcome: cases.outcome }).from(cases)
+          .where(and(eq(cases.scenario_family, current.scenario_family), ne(cases.source, "sim"), gte(cases.created_at, cutoff), lte(cases.created_at, now)))
+          .orderBy(cases.id).for("share");
+        eligibility = { total: population.length, confirmed_count: population.filter(row => row.outcome === "confirmed_scam").length, checked_at: now.toISOString() };
+        if (!canPublishPublicSystemAdvisory(eligibility)) throw new AdvisoryThresholdChanged();
+      }
+      const [updated] = await tx.update(advisories).set({
+        ...params, updated_at: new Date(Math.max(Date.now(), current.updated_at.getTime() + 1)),
+      }).where(eq(advisories.id, id)).returning();
+      if (!updated) throw new Error("Advisory disappeared during update");
+      await tx.insert(auditEvents).values({
+        actor: "analyst", action: event.action, target_type: "advisory", target_id: id,
+        detail: { advisory_id: id, category: updated.category, audience: updated.audience,
+          previous_status: current.status, new_status: updated.status, analyst_id: event.analystId,
+          ...(params.content ? {
+            previous_image_path: AdvisoryContentSchema.safeParse(current.content).data?.image?.path ?? null,
+            new_image_path: AdvisoryContentSchema.safeParse(updated.content).data?.image?.path ?? null,
+          } : {}),
+          ...(eligibility ? { publication_eligibility: eligibility } : {}) },
+      });
+      return updated;
+    });
+    return { ok: true, item };
+  } catch (error) {
+    if (error instanceof AdvisoryThresholdChanged) return { ok: true, item: null, reason: "threshold" };
     console.error("[Advisories Update Error]");
     return { ok: false, item: null };
   }

@@ -23,6 +23,7 @@ vi.mock("@/lib/audit", () => ({
 import { POST as publishPost } from "@/app/api/advisories/[id]/publish/route";
 
 const ADV_ID = "11111111-1111-4111-8111-111111111111";
+const UPDATED_AT = "2026-12-03T00:00:00.000Z";
 
 describe("POST /api/advisories/[id]/publish", () => {
   beforeEach(() => {
@@ -32,6 +33,8 @@ describe("POST /api/advisories/[id]/publish", () => {
       ok: true,
       item: {
         id: ADV_ID,
+        updated_at: new Date(UPDATED_AT),
+        title: "Cảnh báo cuộc gọi mạo danh",
         status: "draft",
         audience: "public",
         origin: "system_cases",
@@ -67,6 +70,8 @@ describe("POST /api/advisories/[id]/publish", () => {
       ok: true,
       item: {
         id: ADV_ID,
+        updated_at: new Date(UPDATED_AT),
+        title: "Cảnh báo cuộc gọi mạo danh",
         status: "draft",
         audience: "public",
         origin: "system_cases",
@@ -82,6 +87,7 @@ describe("POST /api/advisories/[id]/publish", () => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           confirm_no_identifiers: true,
+          expected_updated_at: UPDATED_AT,
           review_note: "Đã kiểm tra kỹ nội dung",
         }),
       }),
@@ -97,14 +103,18 @@ describe("POST /api/advisories/[id]/publish", () => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           confirm_no_identifiers: true,
+          expected_updated_at: UPDATED_AT,
           review_note: "Đã kiểm tra kỹ nội dung",
         }),
       }),
       { params: Promise.resolve({ id: ADV_ID }) }
     );
     expect(res.status).toBe(200);
-    expect(mockAudit).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "advisory_published", targetId: ADV_ID })
+    expect(mockUpdateAdvisory).toHaveBeenCalledWith(
+      ADV_ID,
+      expect.objectContaining({ status: "published" }),
+      expect.objectContaining({ updated_at: new Date(UPDATED_AT) }),
+      expect.objectContaining({ action: "advisory_published" })
     );
   });
 });

@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AdvisoryRow } from "@/lib/db/queries/advisories";
+import { AdvisoryCover } from "@/components/alerts/AdvisoryCover";
+import { AdvisoryContentSchema } from "@/lib/advisories/content";
 import { displayLabel } from "@/lib/analyst/labels";
 import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
 
@@ -13,7 +15,20 @@ const TABS = [
   { id: "published", label: "Đã xuất bản" },
   { id: "staff", label: "Bản tin nội bộ" },
   { id: "archived", label: "Lưu trữ" },
+  { id: "rejected", label: "Đã từ chối" },
 ] as const;
+
+async function loadAllAdvisories(): Promise<AdvisoryRow[]> {
+  const refreshed: AdvisoryRow[] = [];
+  for (let offset = 0; ; offset += 100) {
+    const res = await fetch(`/api/advisories?limit=100&offset=${offset}`, { cache: "no-store" });
+    if (!res.ok) throw new Error("Không thể tải danh sách bản tin.");
+    const data: unknown = await res.json();
+    if (!data || typeof data !== "object" || !("items" in data) || !Array.isArray(data.items)) throw new Error("Phản hồi danh sách không hợp lệ.");
+    refreshed.push(...data.items as AdvisoryRow[]);
+    if (data.items.length < 100) return refreshed;
+  }
+}
 
 export function AdvisoryStudioListClient({
   initialItems,
@@ -26,6 +41,14 @@ export function AdvisoryStudioListClient({
   const [items, setItems] = useState<AdvisoryRow[]>(initialItems);
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("suggested");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+    void loadAllAdvisories().then(all => { if (mounted) setItems(all); })
+      .catch(() => { if (mounted) setError("Không thể cập nhật đầy đủ danh sách. Vui lòng tải lại trang."); });
+    return () => { mounted = false; };
+  }, []);
 
   if (!dbReady) {
     return (
@@ -37,14 +60,14 @@ export function AdvisoryStudioListClient({
 
   async function refreshSuggestions() {
     setLoading(true);
+    setError("");
     try {
-      await fetch("/api/advisories/suggestions");
-      const res = await fetch("/api/advisories");
-      if (res.ok) {
-        const data = await res.json();
-        setItems(data.items ?? []);
-      }
+      const suggestions = await fetch("/api/advisories/suggestions", {cache:"no-store"});
+      if (!suggestions.ok) throw new Error("Không thể làm mới gợi ý từ hồ sơ.");
+      setItems(await loadAllAdvisories());
       router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể làm mới. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
@@ -72,7 +95,7 @@ export function AdvisoryStudioListClient({
                   : "border border-line bg-surface text-ink-900 hover:bg-primary-50"
               }`}
             >
-              {t.label}
+              {t.label} ({items.filter(item => t.id === "staff" ? item.audience === "staff" : item.audience === "public" && item.status === t.id).length})
             </button>
           ))}
         </div>
@@ -87,6 +110,7 @@ export function AdvisoryStudioListClient({
         </button>
       </div>
 
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="rounded-2xl border border-line bg-surface overflow-x-auto">
         {filtered.length === 0 ? (
           <p className="p-6 text-sm text-ink-600">Không có mục nào trong tab này.</p>
@@ -94,6 +118,7 @@ export function AdvisoryStudioListClient({
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line bg-bg text-xs uppercase text-ink-600">
               <tr>
+                <th className="px-3 py-2.5">Ảnh</th>
                 <th className="px-3 py-2.5">Tiêu đề</th>
                 <th className="px-3 py-2.5">Nhóm</th>
                 <th className="px-3 py-2.5">Nguồn</th>
@@ -104,9 +129,16 @@ export function AdvisoryStudioListClient({
             <tbody className="divide-y divide-line">
               {filtered.map((item) => (
                 <tr key={item.id} className="hover:bg-primary-50">
+                  <td className="w-28 px-3 py-2.5">
+                    <AdvisoryCover compact image={AdvisoryContentSchema.safeParse(item.content).success
+                      ? AdvisoryContentSchema.parse(item.content).image
+                      : undefined} />
+                  </td>
                   <td className="px-3 py-2.5 font-medium text-ink-900">{item.title}</td>
                   <td className="px-3 py-2.5 text-xs">{displayLabel(item.category)}</td>
-                  <td className="px-3 py-2.5 text-xs text-ink-600">{displayLabel(item.origin)}</td>
+                  <td className="px-3 py-2.5 text-xs text-ink-600">{item.origin === "news" && Array.isArray(item.sources)
+                      ? (item.sources[0] as { name?: string } | undefined)?.name ?? "Báo chí"
+                      : displayLabel(item.origin)}</td>
                   <td className="px-3 py-2.5 text-xs">{displayLabel(item.status)}</td>
                   <td className="px-3 py-2.5">
                     <Link

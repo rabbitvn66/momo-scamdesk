@@ -14,7 +14,7 @@ const DEMO_CODE_REGEX = /\bDEMO-[A-Z0-9-]+\b/i;
 const AGENCY_REGEX =
   /(?:công an|bộ công an|viện kiểm sát|tòa án|ngân hàng nhà nước|cục cảnh sát)/i;
 const PROMISE_REGEX = /(?:hoàn tiền|thu hồi tiền|chắc chắn|100%|ngăn chặn được)/i;
-const SHAME_REGEX = /\b(?:ngu|dại|đáng đời|ngu ngốc|dai dot)\b/i;
+const SHAME_REGEX = /(?<![\p{L}\p{M}\p{N}_])(?:ngu|dại|đáng đời|ngu ngốc|dai dot)(?![\p{L}\p{M}\p{N}_])/iu;
 const HTML_MD_REGEX = /[<>]|```|\[[^\]]+\]\([^)]+\)/;
 const LONG_QUOTE_REGEX = /"([^"]{20,})"/g;
 
@@ -68,6 +68,10 @@ export function lintAdvisoryContent(content: AdvisoryContent): AdvisoryLintIssue
   checkTextField("stop_moment", content.stop_moment, issues);
   checkTextField("if_happened", content.if_happened, issues);
   checkTextField("reassurance", content.reassurance, issues);
+  if (content.image) {
+    checkTextField("image.alt", content.image.alt, issues);
+    checkTextField("image.caption", content.image.caption, issues);
+  }
 
   content.warning_signs.forEach((item, idx) => {
     checkTextField(`warning_signs[${idx}]`, item, issues);
@@ -76,5 +80,11 @@ export function lintAdvisoryContent(content: AdvisoryContent): AdvisoryLintIssue
     checkTextField(`safe_script[${idx}]`, item, issues);
   });
 
+  return issues;
+}
+
+export function lintAdvisoryTitle(title: string): AdvisoryLintIssue[] {
+  const issues: AdvisoryLintIssue[] = [];
+  checkTextField("title", title, issues);
   return issues;
 }

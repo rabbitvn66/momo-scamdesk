@@ -69,7 +69,7 @@ export async function GET() {
 
     const suggestions = computeAdvisorySignals(whitelisted);
     for (const sug of suggestions) {
-      await upsertSuggestedAdvisory({
+      const saved = await upsertSuggestedAdvisory({
         dedupe_key: sug.dedupe_key,
         audience: "public",
         category: sug.category,
@@ -82,11 +82,12 @@ export async function GET() {
         >,
         evidence: sug.evidence as unknown as Record<string, unknown>,
       });
+      if (!saved.ok) throw new Error("Cannot save advisory suggestion");
     }
 
     const digest = computeSecurityDigest(alertRows, reportRows);
     if (digest) {
-      await upsertSuggestedAdvisory({
+      const saved = await upsertSuggestedAdvisory({
         dedupe_key: digest.dedupe_key,
         audience: "staff",
         category: "cyber",
@@ -96,9 +97,11 @@ export async function GET() {
         content: buildTemplateAdvisoryContent(null) as unknown as Record<string, unknown>,
         evidence: digest.evidence as unknown as Record<string, unknown>,
       });
+      if (!saved.ok) throw new Error("Cannot save security digest");
     }
   } catch {
     console.error("[Advisories Suggestions Error]");
+    return createErrorResponse("db_unavailable", "Không thể xác nhận đã cập nhật gợi ý. Vui lòng tải lại.");
   }
 
   const listRes = await listAdvisories({ status: "suggested" });
