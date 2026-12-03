@@ -25,7 +25,7 @@ const FeedbackSchema = z.object({
     ),
 }).strict();
 
-export async function trainingTurn(choices: TrainingChoice[], assignmentId: string, analystId: string): Promise<TrainingResponse> {
+export async function trainingTurn(choices: TrainingChoice[], assignmentId: string, analystId: string): Promise<Exclude<TrainingResponse, { result_pending: true }>> {
   scoreTraining(choices); // Kiểm tra đúng thứ tự; không tin lựa chọn client gửi lên.
   if (choices.length >= TRAINING_MAX_TURNS) return finishTraining(choices);
   const step = TRAINING_STEPS[choices.length];

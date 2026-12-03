@@ -43,7 +43,9 @@ export const TrainingRevealSchema = z.object({
   prompt_version: z.string(),
 });
 export type TrainingReveal = z.infer<typeof TrainingRevealSchema>;
-export const TrainingResponseSchema = z.discriminatedUnion("finished", [
+export const TrainingPendingSchema = z.object({ finished: z.literal(true), result_pending: z.literal(true),
+  is_synthetic: z.literal(true), message: z.string() });
+export const TrainingResponseSchema = z.union([
   z.object({
     finished: z.literal(false),
     token: z.string(),
@@ -54,6 +56,7 @@ export const TrainingResponseSchema = z.discriminatedUnion("finished", [
     choices: z.array(z.object({ id: TrainingChoiceSchema, label: z.string() })).length(2),
   }),
   TrainingRevealSchema,
+  TrainingPendingSchema,
 ]);
 export type TrainingResponse = z.infer<typeof TrainingResponseSchema>;
 

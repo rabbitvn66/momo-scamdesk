@@ -31,6 +31,13 @@ test("@db helpdesk queue enforces ownership and records each transition", async 
     await expect(page.getByText(item.reference)).toBeVisible();
     expect((await other.request.patch(`/api/analyst/helpdesk/${item.id}`, { data: { action: "resolve" } })).status()).toBe(400);
     expect((await owner.request.patch(`/api/analyst/helpdesk/${item.id}`, { data: { action: "claim" } })).status()).toBe(200);
+    await page.reload();
+    await expect(page.locator("li").filter({ hasText: item.reference }).getByRole("button", { name: "Hoàn tất" })).toBeVisible();
+    const otherPage = await other.newPage();
+    await otherPage.goto("/analyst/helpdesk");
+    const otherItem = otherPage.locator("li").filter({ hasText: item.reference });
+    await expect(otherItem.getByText("Chỉ người phụ trách có thể hoàn tất yêu cầu này.")).toBeVisible();
+    await expect(otherItem.getByRole("button", { name: "Hoàn tất" })).toHaveCount(0);
     expect((await other.request.patch(`/api/analyst/helpdesk/${item.id}`, { data: { action: "resolve" } })).status()).toBe(400);
     expect((await owner.request.patch(`/api/analyst/helpdesk/${item.id}`, { data: { action: "resolve" } })).status()).toBe(200);
     const [row] = await sql`select status, assignee from helpdesk_requests where id = ${item.id}`;

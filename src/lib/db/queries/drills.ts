@@ -16,6 +16,14 @@ export async function getDrillAssignment(id: string): Promise<DrillAssignment | 
   return rows[0] ?? null;
 }
 
+/** A completed assignment in an active batch must not reveal the shared rubric. */
+export async function isDrillBatchActive(id: string): Promise<boolean> {
+  const [row] = await db.select({ status: securityDrillRuns.status }).from(securityDrillScenarios)
+    .innerJoin(securityDrillRuns, eq(securityDrillRuns.id, securityDrillScenarios.run_id))
+    .where(eq(securityDrillScenarios.drill_assignment_id, id)).limit(1);
+  return row?.status === "active";
+}
+
 /** Admin projection reads run state in the same query as assignment data. */
 export async function getAdminDrillAssignment(id: string) {
   const [row] = await db.select({ assignment: drillAssignments, runStatus: securityDrillRuns.status })

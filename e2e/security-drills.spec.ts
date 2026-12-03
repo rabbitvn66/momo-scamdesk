@@ -18,7 +18,8 @@ async function finishAssignment(context: BrowserContext, id: string) {
     expect(response.status()).toBe(200);
     state = await response.json();
   }
-  expect(state).toMatchObject({ finished: true, score: 100 });
+  expect(state.finished).toBe(true);
+  return state;
 }
 
 test("@db drill batches are atomic and private", async ({ page, context }) => {
@@ -91,7 +92,9 @@ test("@db batch auto-completes; old APIs lock results and cannot cancel one link
     expect(assignments).toHaveLength(2);
     const first = String(assignments[0].drill_assignment_id), second = String(assignments[1].drill_assignment_id);
     expect((await admin.request.post(`/api/admin/drills/${second}/cancel`)).status()).toBe(400);
-    await finishAssignment(analyst, first);
+    expect(await finishAssignment(analyst, first)).toMatchObject({ finished: true, result_pending: true });
+    const pendingReplay = await analyst.request.post("/api/practice", { data: { action: "start", assignmentId: first } });
+    expect(await pendingReplay.json()).toMatchObject({ finished: true, result_pending: true });
     const active = await (await admin.request.get(`/api/admin/security-drills/${id}`)).json();
     expect(active).toMatchObject({ status: "active", progress: { total: 2, completed: 1, pending: 1 }, results: null });
     const oldList = await (await admin.request.get("/api/admin/drills")).json();
@@ -106,7 +109,9 @@ test("@db batch auto-completes; old APIs lock results and cannot cancel one link
     const analystAudit = await analyst.newPage();
     await analystAudit.goto("/analyst/audit?action=security_drill_created");
     await expect(analystAudit.getByText("Không có sự kiện phù hợp.")).toBeVisible();
-    await finishAssignment(analyst, second);
+    expect(await finishAssignment(analyst, second)).toMatchObject({ finished: true, score: 100 });
+    const released = await analyst.request.post("/api/practice", { data: { action: "start", assignmentId: first } });
+    expect(await released.json()).toMatchObject({ finished: true, score: 100 });
     const completed = await (await admin.request.get(`/api/admin/security-drills/${id}`)).json();
     expect(completed).toMatchObject({ status: "completed", progress: { total: 2, completed: 2, pending: 0, in_progress: 0 },
       results: { completed: 2, unprocessed: 0, scores: [{ score: 100 }, { score: 100 }] } });

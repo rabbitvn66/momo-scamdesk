@@ -11,7 +11,7 @@ import { finishTraining, trainingTurn } from "@/lib/sim/training";
 import { readTrainingSession } from "@/lib/sim/training-session";
 import { scoreTraining } from "@/lib/sim/training-scenario";
 import {
-  advanceDrillAssignment, getDrillAssignment, getWorkNotice, startDrillAssignment,
+  advanceDrillAssignment, getDrillAssignment, getWorkNotice, isDrillBatchActive, startDrillAssignment,
 } from "@/lib/db/queries/drills";
 import { getSessionSecret } from "@/lib/config/env";
 import { checkRateLimit, hashIp } from "@/lib/ratelimit";
@@ -23,6 +23,8 @@ export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "no-store" };
 const stale = () => createErrorResponse("invalid_input", "Yêu cầu đã thay đổi hoặc đã kết thúc. Vui lòng tải lại hộp thư.");
+const pendingReveal = { finished: true, result_pending: true, is_synthetic: true,
+  message: "Đã hoàn tất tình huống. Kết quả sẽ hiện khi toàn bộ đợt diễn tập kết thúc." } as const;
 
 export async function GET() {
   const session = await requireAnalyst();
@@ -69,6 +71,7 @@ export async function POST(req: NextRequest) {
       if (assignment.status === "completed") {
         const saved = AssignmentResultSchema.safeParse(assignment.result);
         if (!saved.success || saved.data.analyst_id !== analystId) return stale();
+        if (await isDrillBatchActive(assignmentId)) return NextResponse.json(pendingReveal, { headers: noStore });
         return NextResponse.json(TrainingRevealSchema.parse(saved.data), { headers: noStore });
       }
       const progress = AssignmentProgressSchema.safeParse(assignment.result);
@@ -87,7 +90,7 @@ export async function POST(req: NextRequest) {
     const result = body.action === "finish" ? await finishTraining(choices) : await trainingTurn(choices, assignmentId, analystId);
     const saved = await advanceDrillAssignment(assignmentId, analystId, progress.data.choices, choices, result.finished ? result : undefined);
     if (!saved) return stale();
-    return NextResponse.json(result, { headers: noStore });
+    return NextResponse.json(result.finished && await isDrillBatchActive(assignmentId) ? pendingReveal : result, { headers: noStore });
   } catch {
     return createErrorResponse("db_unavailable", "Chưa lưu được lựa chọn. Vui lòng thử lại hoặc tải lại hộp thư.");
   }

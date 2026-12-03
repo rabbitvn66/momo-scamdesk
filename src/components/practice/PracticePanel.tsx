@@ -73,7 +73,12 @@ export function PracticePanel({ assignmentId }: { assignmentId?: string }) {
       <button type="button" className="min-h-11 text-sm text-primary underline" disabled={busy}
         onClick={() => void send({ action: "finish", token: session.token })}>Kết thúc trao đổi</button>
     </section>}
-    {session?.finished && <section className="space-y-4 rounded-2xl border border-line bg-surface p-5"
+    {session?.finished && "result_pending" in session && <section className="space-y-4 rounded-2xl border border-line bg-surface p-5"
+      ref={focusResult} tabIndex={-1} aria-live="polite" role="status" data-testid="work-result-pending">
+      <h2 className="font-bold">Đã hoàn tất tình huống</h2><p>{session.message}</p>
+      <button type="button" className={secondaryButton} disabled={busy} onClick={() => void send()}>Tải lại kết quả</button>
+    </section>}
+    {session?.finished && !("result_pending" in session) && <section className="space-y-4 rounded-2xl border border-line bg-surface p-5"
       ref={focusResult} tabIndex={-1} aria-live="polite" role="status" data-testid="work-result">
       <h2 className="rounded-xl bg-warning-bg p-3 font-bold text-warning">Đây là bài diễn tập an toàn nội bộ</h2>
       <p>Toàn bộ tình huống là dữ liệu mô phỏng (synthetic). Không có thao tác nào được gửi ra ngoài.</p>
