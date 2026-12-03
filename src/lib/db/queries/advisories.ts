@@ -11,6 +11,7 @@ import {
 } from "@/lib/db/schema";
 
 import { ADVISORY_RULES_V1, canPublishPublicSystemAdvisory } from "@/lib/advisories/signals";
+import { AdvisoryContentSchema } from "@/lib/advisories/content";
 
 class AdvisoryThresholdChanged extends Error {}
 export type AdvisoryRow = typeof advisories.$inferSelect;
@@ -213,6 +214,10 @@ export async function updateAdvisory(
         actor: "analyst", action: event.action, target_type: "advisory", target_id: id,
         detail: { advisory_id: id, category: updated.category, audience: updated.audience,
           previous_status: current.status, new_status: updated.status, analyst_id: event.analystId,
+          ...(params.content ? {
+            previous_image_path: AdvisoryContentSchema.safeParse(current.content).data?.image?.path ?? null,
+            new_image_path: AdvisoryContentSchema.safeParse(updated.content).data?.image?.path ?? null,
+          } : {}),
           ...(eligibility ? { publication_eligibility: eligibility } : {}) },
       });
       return updated;

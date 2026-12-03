@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import type { AdvisoryRow } from "@/lib/db/queries/advisories";
 import type { AdvisoryContent } from "@/lib/advisories/content";
 import { displayLabel } from "@/lib/analyst/labels";
-import { AdvisoryContentSchema } from "@/lib/advisories/content";
-import { editorialIssue } from "@/lib/advisories/editorial";
+import { AdvisoryContentSchema, editableAdvisoryContent } from "@/lib/advisories/content";
+import { APPROVED_ADVISORY_IMAGES, editorialIssue, isApprovedAdvisoryImage } from "@/lib/advisories/editorial";
+import { AdvisoryCover } from "@/components/alerts/AdvisoryCover";
 import { ADVISORY_LEVERS, ADVISORY_LEVER_SLUGS } from "@/lib/advisories/levers";
 import { lintAdvisoryContent, lintAdvisoryTitle } from "@/lib/advisories/lint";
 import { AdvisoryCard } from "@/components/alerts/AdvisoryCard";
@@ -17,7 +18,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
   const [item, setItem] = useState<AdvisoryRow>(initialItem);
   const [title, setTitle] = useState(initialItem.title);
   const [content, setContent] = useState<AdvisoryContent>(
-    initialItem.content as unknown as AdvisoryContent
+    editableAdvisoryContent(initialItem.content, initialItem.origin)
   );
   const [reviewNote, setReviewNote] = useState(initialItem.review_note ?? "");
   const [confirmNoIds, setConfirmNoIds] = useState(false);
@@ -31,7 +32,8 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
   const issue = contentValid.success ? editorialIssue(item.origin, contentValid.data, item.sources) : "Nội dung chưa đúng giới hạn hoặc số mục yêu cầu.";
   const expectedVersion = () => new Date(item.updated_at).toISOString();
   const editable = item.status === "suggested" || item.status === "draft";
-  const dirty = title !== item.title || JSON.stringify(content) !== JSON.stringify(item.content);
+  const dirty = title !== item.title || JSON.stringify(content) !== JSON.stringify(editableAdvisoryContent(item.content, item.origin));
+  const legacyContent = !AdvisoryContentSchema.safeParse(item.content).success;
   const aiMeta = item.ai_meta as { degraded?: boolean; edited_by_analyst?: boolean } | null;
   const canSave = editable && !issue && lintIssues.length === 0 && title.trim().length >= 5 && title.trim().length <= 160 && reviewNote.trim().length <= 500;
   const canPublish = canSave && item.status === "draft" && !dirty && confirmNoIds && reviewNote.trim().length >= 10;
@@ -55,7 +57,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
       }
       setItem(data.item);
       setTitle(data.item.title);
-      setContent(data.item.content as AdvisoryContent);
+      setContent(editableAdvisoryContent(data.item.content, data.item.origin));
       setConfirmNoIds(false);
       setMsg("Đã lưu bản nháp. Kiểm tra lại nội dung trước khi xuất bản.");
       router.refresh();
@@ -82,7 +84,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
       }
       setItem(data.item);
       setTitle(data.item.title);
-      setContent(data.item.content as AdvisoryContent);
+      setContent(editableAdvisoryContent(data.item.content, data.item.origin));
       setConfirmNoIds(false);
       setMsg(data.item.ai_meta?.degraded ? "Đã lưu bản nháp từ khung mẫu dự phòng." : "Đã lưu bản nháp do AI hỗ trợ soạn.");
     } catch {
@@ -138,7 +140,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
       if (!res.ok || data?.item?.id !== item.id || data.item.status !== (action === "archive" ? "archived" : "rejected")) {
         setErr(data?.error?.message ?? "Không thể xác nhận thay đổi trạng thái."); return;
       }
-      setItem(data.item); setTitle(data.item.title); setContent(data.item.content as AdvisoryContent);
+      setItem(data.item); setTitle(data.item.title); setContent(editableAdvisoryContent(data.item.content, data.item.origin));
       setConfirmNoIds(false);
       setMsg(action === "archive" ? "Đã thu hồi bản tin và lưu nhật ký." : "Đã từ chối bản tin và lưu nhật ký.");
       router.refresh();
@@ -164,6 +166,7 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
         </div>
 
         {item.origin === "news" && <p className="text-xs text-ink-600">Tin tham khảo đã biên tập theo nguồn báo chí; không dùng AI tổng hợp để thay thế nội dung nguồn.</p>}
+        {legacyContent && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Nội dung cũ chưa đúng định dạng. Hãy rà soát các trường và lưu lại bản nháp.</p>}
         {aiMeta && <p className="text-xs text-ink-600">{aiMeta.degraded ? "Nguồn soạn: khung mẫu dự phòng" : "Nguồn soạn: AI hỗ trợ"}{aiMeta.edited_by_analyst ? " · Đã biên tập lại bởi chuyên viên" : ""}</p>}
         <fieldset disabled={loading || !editable} className="space-y-4">
         <label className="block text-sm font-medium">
@@ -175,6 +178,20 @@ export function AdvisoryEditorClient({ initialItem }: { initialItem: AdvisoryRow
             className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm"
           />
         </label>
+
+        <div className="space-y-2 rounded-xl border border-line bg-bg p-3">
+          <label htmlFor="advisory-image" className="block text-sm font-medium">Ảnh tư liệu đã kiểm tra giấy phép</label>
+          <select id="advisory-image" value={content.image?.path ?? ""} onChange={event => {
+            const selected = APPROVED_ADVISORY_IMAGES.find(image => image.path === event.target.value);
+            setContent({ ...content, image: selected });
+          }} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm">
+            <option value="">Không dùng ảnh</option>
+            {APPROVED_ADVISORY_IMAGES.map(image => <option key={image.path} value={image.path}>{image.alt} · {image.license}</option>)}
+          </select>
+          {content.image && !isApprovedAdvisoryImage(content.image) && <p role="alert" className="text-xs text-rose-800">Ảnh cũ không còn trong danh mục được duyệt. Hãy đổi hoặc bỏ ảnh trước khi lưu.</p>}
+          <AdvisoryCover image={content.image} />
+          <p className="text-xs text-ink-600">Ảnh chỉ minh họa chủ đề, không phải bằng chứng của vụ việc.</p>
+        </div>
 
         <label className="block text-sm font-medium">
           Câu mở

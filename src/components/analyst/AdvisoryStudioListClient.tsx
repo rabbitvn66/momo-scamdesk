@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AdvisoryRow } from "@/lib/db/queries/advisories";
@@ -18,6 +18,18 @@ const TABS = [
   { id: "rejected", label: "Đã từ chối" },
 ] as const;
 
+async function loadAllAdvisories(): Promise<AdvisoryRow[]> {
+  const refreshed: AdvisoryRow[] = [];
+  for (let offset = 0; ; offset += 100) {
+    const res = await fetch(`/api/advisories?limit=100&offset=${offset}`, { cache: "no-store" });
+    if (!res.ok) throw new Error("Không thể tải danh sách bản tin.");
+    const data: unknown = await res.json();
+    if (!data || typeof data !== "object" || !("items" in data) || !Array.isArray(data.items)) throw new Error("Phản hồi danh sách không hợp lệ.");
+    refreshed.push(...data.items as AdvisoryRow[]);
+    if (data.items.length < 100) return refreshed;
+  }
+}
+
 export function AdvisoryStudioListClient({
   initialItems,
   dbReady,
@@ -30,6 +42,13 @@ export function AdvisoryStudioListClient({
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("suggested");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+    void loadAllAdvisories().then(all => { if (mounted) setItems(all); })
+      .catch(() => { if (mounted) setError("Không thể cập nhật đầy đủ danh sách. Vui lòng tải lại trang."); });
+    return () => { mounted = false; };
+  }, []);
 
   if (!dbReady) {
     return (
@@ -45,11 +64,7 @@ export function AdvisoryStudioListClient({
     try {
       const suggestions = await fetch("/api/advisories/suggestions", {cache:"no-store"});
       if (!suggestions.ok) throw new Error("Không thể làm mới gợi ý từ hồ sơ.");
-      const res = await fetch("/api/advisories", {cache:"no-store"});
-      if (!res.ok) throw new Error("Không thể tải danh sách bản tin.");
-      const data = await res.json();
-      if (!Array.isArray(data.items)) throw new Error("Phản hồi danh sách không hợp lệ.");
-      setItems(data.items);
+      setItems(await loadAllAdvisories());
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không thể làm mới. Vui lòng thử lại.");
@@ -80,7 +95,7 @@ export function AdvisoryStudioListClient({
                   : "border border-line bg-surface text-ink-900 hover:bg-primary-50"
               }`}
             >
-              {t.label}
+              {t.label} ({items.filter(item => t.id === "staff" ? item.audience === "staff" : item.audience === "public" && item.status === t.id).length})
             </button>
           ))}
         </div>

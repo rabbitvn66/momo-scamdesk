@@ -15,7 +15,8 @@ describe("editorial seed", () => {
   });
 });
 
-import { isVerifiedNewsSource, isApprovedAdvisoryImage, matchesAdvisoryVersion } from "@/lib/advisories/editorial";
+import { isVerifiedNewsSource, isApprovedAdvisoryImage, matchesAdvisoryVersion, APPROVED_ADVISORY_IMAGES } from "@/lib/advisories/editorial";
+import { editableAdvisoryContent, AdvisoryContentSchema } from "@/lib/advisories/content";
 import { lintAdvisoryTitle } from "@/lib/advisories/lint";
 import news from "../../data/seed/advisories.news.json";
 describe("editorial verification", () => {
@@ -26,6 +27,20 @@ describe("editorial verification", () => {
   });
   it("rejects a claimed licensed image not in the approved local asset manifest", () => {
     expect(isApprovedAdvisoryImage({path:"/advisories/missing.jpg",alt:"Ảnh điện thoại trên bàn",caption:"Ảnh minh họa",source_url:"https://commons.wikimedia.org/wiki/File:Example.jpg",license:"CC-BY-4.0",author:"Example",changes:"Không"})).toBe(false);
+  });
+  it("accepts only intact metadata from the two licensed assets", () => {
+    expect(APPROVED_ADVISORY_IMAGES).toHaveLength(2);
+    for (const image of APPROVED_ADVISORY_IMAGES) {
+      expect(isApprovedAdvisoryImage(image)).toBe(true);
+      expect(isApprovedAdvisoryImage({ ...image, license: "CC0" })).toBe(false);
+    }
+  });
+  it("opens malformed historical content for repair without trusting its image", () => {
+    const content = editableAdvisoryContent({ hook: "Old hook", warning_signs: null, image: { path: "/outside.jpg" } }, "news");
+    expect(content.hook).toBe("Old hook");
+    expect(content.warning_signs).toEqual([]);
+    expect(content.image).toBeUndefined();
+    expect(AdvisoryContentSchema.safeParse(content).success).toBe(false);
   });
   it("does not confuse Vietnamese words with shaming", () => {
     expect(lintAdvisoryTitle("Đối chiếu nguồn tin")).toEqual([]);

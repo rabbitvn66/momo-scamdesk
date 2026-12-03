@@ -42,12 +42,12 @@ export function AdvisoryCard({ item, expanded = false }: { item: AdvisoryCardIte
             </span>
           )}
         </div>
-        <p className="mt-2 text-xs text-ink-600">
-          {item.origin === "news" ? "Tin tham khảo báo chí" : item.origin === "system_cases" ? "Tổng hợp từ hồ sơ mô phỏng" : item.origin === "system_security" ? "Tổng hợp tín hiệu an ninh" : "Cảnh báo do chuyên viên biên soạn"}
-          {item.origin === "news" && item.sources?.[0]?.published_at ? ` · Nguồn đăng ${item.sources[0].published_at}` : ""}
-          {item.published_at && !Number.isNaN(Date.parse(item.published_at)) ? ` · Mori đăng ${new Intl.DateTimeFormat("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(item.published_at))}` : ""}
-          {item.sources?.[0]?.name ? ` · ${item.sources[0].name}` : ""}
-        </p>
+        <dl className="mt-3 grid gap-x-4 gap-y-1 rounded-xl bg-bg p-3 text-xs text-ink-600 sm:grid-cols-2">
+          <div><dt className="font-semibold">Loại bản tin</dt><dd>{item.origin === "news" ? "Giáo dục từ báo chí đã đối chiếu" : item.origin === "system_cases" ? "Tổng hợp từ hồ sơ mô phỏng" : item.origin === "system_security" ? "Tổng hợp tín hiệu an ninh" : "Cảnh báo do chuyên viên biên soạn"}</dd></div>
+          {item.origin === "news" && <div><dt className="font-semibold">Nguồn báo chí</dt><dd>{item.sources?.map(source => source.name).join(", ") || "Chưa có nguồn"}</dd></div>}
+          {item.origin === "news" && <div><dt className="font-semibold">Ngày bài báo</dt><dd>{item.sources?.[0]?.published_at ?? "Chưa rõ"}</dd></div>}
+          <div><dt className="font-semibold">Mori xuất bản</dt><dd>{item.published_at && !Number.isNaN(Date.parse(item.published_at)) ? new Intl.DateTimeFormat("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(item.published_at)) : "Chưa xuất bản"}</dd></div>
+        </dl>
         <h2 className="mt-2 text-lg font-bold text-plum-900">{item.title}</h2>
         <p className="mt-1.5 text-sm font-medium text-ink-900">{c.hook}</p>
         {!expanded && <p className="mt-2 line-clamp-3 text-sm leading-6 text-ink-600">{c.story}</p>}

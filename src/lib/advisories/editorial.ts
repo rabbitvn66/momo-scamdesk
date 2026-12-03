@@ -16,11 +16,13 @@ export function isVerifiedNewsSource(value: unknown): boolean {
 export function isApprovedAdvisoryImage(value: unknown): boolean {
   const parsed = AdvisoryImageSchema.safeParse(value);
   if (!parsed.success) return false;
-  return (imageManifest as unknown[]).some(raw => {
-    const candidate = AdvisoryImageSchema.safeParse(raw);
-    return candidate.success && JSON.stringify(candidate.data) === JSON.stringify(parsed.data);
-  });
+  return APPROVED_ADVISORY_IMAGES.some(candidate =>
+    (Object.keys(candidate) as Array<keyof typeof candidate>).every(key => candidate[key] === parsed.data[key]));
 }
+export const APPROVED_ADVISORY_IMAGES = (imageManifest as unknown[]).flatMap(raw => {
+  const parsed = AdvisoryImageSchema.safeParse(raw);
+  return parsed.success ? [parsed.data] : [];
+});
 export function editorialIssue(origin: string, content: AdvisoryContent, sources: unknown): string | null {
   if (origin === "news" && (content.is_composite || !Array.isArray(sources) || sources.length === 0 || !sources.every(isVerifiedNewsSource))) {
     return "Nguồn hoặc ngày đăng chưa được đối chiếu, hoặc nội dung bị gắn nhãn tổng hợp. Cần rà soát nguồn trước khi xuất bản.";

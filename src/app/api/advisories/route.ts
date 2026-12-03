@@ -32,6 +32,11 @@ export async function GET(req: NextRequest) {
   const statusParam = searchParams.get("status");
   const audienceParam = searchParams.get("audience");
   const categoryParam = searchParams.get("category");
+  const page = z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    offset: z.coerce.number().int().min(0).default(0),
+  }).safeParse({ limit: searchParams.get("limit") ?? undefined, offset: searchParams.get("offset") ?? undefined });
+  if (!page.success) return createErrorResponse("invalid_input", "Tham số phân trang không hợp lệ.");
 
   const status =
     statusParam && (ADVISORY_STATUSES as readonly string[]).includes(statusParam)
@@ -46,7 +51,7 @@ export async function GET(req: NextRequest) {
       ? (categoryParam as AdvisoryCategory)
       : undefined;
 
-  const res = await listAdvisories({ status, audience, category });
+  const res = await listAdvisories({ status, audience, category, ...page.data });
   if (!res.ok) {
     return createErrorResponse("db_unavailable", "Bảng advisories chưa sẵn sàng.");
   }
