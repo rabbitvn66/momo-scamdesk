@@ -80,6 +80,35 @@ test("@db isolated editorial draft, concurrent edit, publish, polling and archiv
     const saved = (await savedResponse.json()).item as { updated_at: string; content: { image?: { path: string } } };
     expect(saved.content.image?.path).toBe("/advisories/phone-desk.jpg");
 
+    const concurrent = await Promise.all([
+      editor.request.patch(`/api/advisories/${draft.id}`, {
+        data: { title: `${title} A`, expected_updated_at: saved.updated_at },
+      }),
+      rival.request.patch(`/api/advisories/${draft.id}`, {
+        data: { title: `${title} B`, expected_updated_at: saved.updated_at },
+      }),
+    ]);
+    expect(concurrent.map(response => response.status()).sort()).toEqual([200, 400]);
+
+    const signalCreated = await editor.request.post("/api/advisories", {
+      data: {
+        title: `${title} tín hiệu`,
+        audience: "public",
+        category: "fraud",
+        scenario_family: "impersonation_nonexistent_family",
+        content: { ...content, is_composite: true },
+      },
+    });
+    expect(signalCreated.status()).toBe(201);
+    const signalDraft = (await signalCreated.json()).item as { id: string; updated_at: string };
+    const signalPublish = await editor.request.post(`/api/advisories/${signalDraft.id}/publish`, {
+      data: {
+        expected_updated_at: signalDraft.updated_at,
+        review_note: "Kiểm thử ngưỡng xuất bản bản tin tổng hợp từ tín hiệu.",
+      },
+    });
+    expect(signalPublish.status()).toBe(400);
+
     const stale = await rival.request.patch(`/api/advisories/${draft.id}`, { data: {
       title: `${title} sửa song song`, expected_updated_at: draft.updated_at,
     } });

@@ -45,7 +45,8 @@ export default defineConfig({
     : {
         command: "npm run dev -- --hostname 127.0.0.1",
         url: baseURL,
-        reuseExistingServer: Boolean(process.env.SESSION_SECRET) && !process.env.CI,
+        reuseExistingServer:
+          !process.env.CI && process.env.E2E_WITH_DB !== "1" && Boolean(process.env.SESSION_SECRET),
         env: { SESSION_SECRET: localSessionSecret },
         timeout: 120000,
       },
