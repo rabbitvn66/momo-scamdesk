@@ -16,10 +16,10 @@ export default async function AnalystSecurityReportsPage() {
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-plum-900">
-            Báo cáo sự cố bảo mật từ công khai
+            Sự cố được chuyên viên ghi nhận
           </h1>
           <p className="mt-1 text-sm text-ink-600">
-            Hàng đợi tiếp nhận báo cáo sự cố liên quan đến Mori demo.
+            Nguồn ghi nhận thủ công, phân biệt với cảnh báo do các cơ chế bảo vệ tự phát hiện.
           </p>
         </div>
 

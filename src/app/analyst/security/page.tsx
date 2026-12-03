@@ -24,8 +24,8 @@ export default async function AnalystSecurityPage() {
             </span>
           </div>
           <p className="mt-1 text-sm text-ink-600">
-            Theo dõi các dấu hiệu bất thường nhằm vào Mori demo. Luật minh họa, chưa đánh giá
-            độ chính xác; hệ thống không tự chặn hay khóa tài khoản.
+            Cảnh báo từ xác thực, phân quyền, giới hạn tần suất, tải tệp và kiểm tra đầu vào đang chạy.
+            Đây là dấu hiệu nghi vấn cần chuyên viên xem xét; các yêu cầu vượt chính sách được từ chối tại API.
           </p>
         </div>
 
