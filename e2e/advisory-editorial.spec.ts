@@ -2,9 +2,37 @@ import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import seed from "../data/seed/advisories.news.json";
 
-test.skip(process.env.ADVISORY_E2E_ISOLATED !== "1" || !process.env.DATABASE_URL ||
-  !process.env.ANALYST_DEMO_EMAIL || !process.env.ANALYST_DEMO_PASSWORD || Boolean(process.env.BASE_URL),
-"Requires an explicitly isolated local PostgreSQL DB and analyst credentials; never runs against Preview or shared DB.");
+function isIsolatedTestDatabase(): boolean {
+  if (
+    process.env.E2E_WITH_DB !== "1" ||
+    process.env.BASE_URL ||
+    !process.env.E2E_TEST_DATABASE_URL ||
+    process.env.DATABASE_URL !== process.env.E2E_TEST_DATABASE_URL
+  ) {
+    return false;
+  }
+  try {
+    const url = new URL(process.env.DATABASE_URL);
+    return (
+      (url.protocol === "postgresql:" || url.protocol === "postgres:") &&
+      ["127.0.0.1", "localhost", "::1"].includes(url.hostname) &&
+      /^mori_e2e_[a-z0-9_]+$/.test(decodeURIComponent(url.pathname.slice(1))) &&
+      Boolean(url.port)
+    );
+  } catch {
+    return false;
+  }
+}
+
+const isolated = isIsolatedTestDatabase();
+const isolationMessage =
+  "Requires E2E_WITH_DB=1, no BASE_URL, and matching DATABASE_URL/E2E_TEST_DATABASE_URL for a local mori_e2e_* database.";
+if (process.env.E2E_WITH_DB === "1" && !isolated) throw new Error(isolationMessage);
+
+test.skip(
+  !isolated || !process.env.ANALYST_DEMO_EMAIL || !process.env.ANALYST_DEMO_PASSWORD,
+  `${isolationMessage} Also requires ANALYST_DEMO_EMAIL and ANALYST_DEMO_PASSWORD.`
+);
 
 test("@db isolated editorial draft, concurrent edit, publish, polling and archive", async ({ browser }) => {
   test.setTimeout(180_000);
