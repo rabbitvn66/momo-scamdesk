@@ -13,6 +13,7 @@ export const analystNav: WorkspaceItem[] = [
   { href: "/analyst", label: "Bàn điều tra" },
   { href: "/analyst/intel", label: "Bản tin và cảnh báo" },
   { href: "/analyst/security", label: "An ninh hệ thống" },
+  { href: "/analyst/helpdesk", label: "Hỗ trợ CNTT" },
   { href: "/analyst/audit", label: "Nhật ký hoạt động" },
 ];
 
