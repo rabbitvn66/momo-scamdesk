@@ -10,6 +10,13 @@ import seedCases from "../../data/seed/cases.demo.json";
 const first = seedCases.find(item => item.id.endsWith("0210"))!;
 const second = seedCases.find(item => item.id.endsWith("0211"))!;
 
+// Highlight the shared literal clue while preserving every character of the seed excerpt.
+function ClueExcerpt({ text }: { text: string }) {
+  return <>{text.split(/(«đối chiếu 47»)/g).map((part, index) =>
+    part === "«đối chiếu 47»" ? <mark key={index} className="mori-clue-mark">{part}</mark> : part
+  )}</>;
+}
+
 export default async function HomePage() {
   const session = await getSession();
   if (session.role !== "anonymous") redirect(roleHome(session.role));
@@ -39,20 +46,20 @@ export default async function HomePage() {
           <ScrollColorReveal as="li" className="mori-step mori-story-reveal">
             <div className="mori-card grid items-center gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
               <div><ClueIllustration kind="report"/><p className="mt-4 text-xs font-semibold text-primary">Buổi sáng · lời kể thứ nhất</p></div>
-              <div><h3 className="text-xl font-bold text-plum-900">Mỗi báo cáo là một manh mối.</h3><blockquote className="mt-4 border-l-2 border-primary pl-4 text-sm leading-7 text-ink-600">{first.raw_text}</blockquote><p className="mt-4 text-xs text-ink-600">Trích từ hồ sơ giả lập.</p></div>
+              <div><h3 className="text-xl font-bold text-plum-900">Mỗi báo cáo là một manh mối.</h3><blockquote className="mt-4 border-l-2 border-primary pl-4 text-sm leading-7 text-ink-600"><ClueExcerpt text={first.raw_text}/></blockquote><p className="mt-4 text-xs text-ink-600">Trích từ hồ sơ giả lập.</p></div>
             </div>
           </ScrollColorReveal>
           <ScrollColorReveal as="li" className="mori-step mori-story-reveal">
             <div className="mori-card grid items-center gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
               <div><ClueIllustration kind="compare"/><p className="mt-4 text-xs font-semibold text-primary">Buổi trưa · lời kể thứ hai</p></div>
-              <div><h3 className="text-xl font-bold text-plum-900">Một lời dặn xuất hiện lần nữa.</h3><blockquote className="mt-4 border-l-2 border-primary pl-4 text-sm leading-7 text-ink-600">{second.raw_text}</blockquote><p className="mt-4 text-xs text-ink-600">Trích từ hồ sơ giả lập.</p></div>
+              <div><h3 className="text-xl font-bold text-plum-900">Một lời dặn xuất hiện lần nữa.</h3><blockquote className="mt-4 border-l-2 border-primary pl-4 text-sm leading-7 text-ink-600"><ClueExcerpt text={second.raw_text}/></blockquote><p className="mt-4 text-xs text-ink-600">Trích từ hồ sơ giả lập.</p></div>
             </div>
           </ScrollColorReveal>
           <ScrollColorReveal as="li" className="mori-step mori-story-reveal">
             <div className="mori-card rounded-2xl border border-primary-100 bg-primary-50 p-5 sm:p-7">
               <p className="text-xs font-semibold text-primary">Khi hai lời kể được đặt cạnh nhau</p>
               <h3 className="mt-3 text-2xl font-bold text-plum-900">Manh mối nhỏ, chiến dịch lớn.</h3>
-              <p className="mt-4 text-sm leading-7 text-ink-600">Cả hai người gọi đều viện dẫn “đối chiếu 47”, yêu cầu giữ máy, không hỏi người thân và chuyển tiền vào tài khoản tạm giữ. Cụm từ tự đặt ấy là một dấu hiệu riêng, không phải bằng chứng kết luận. Những điểm giống nhau tạo nên một nghi vấn đáng để xem xét.</p>
+              <p className="mt-4 text-sm leading-7 text-ink-600">Cả hai người gọi đều viện dẫn <mark className="mori-clue-mark">“đối chiếu 47”</mark>, yêu cầu giữ máy, không hỏi người thân và chuyển tiền vào tài khoản tạm giữ. Cụm từ tự đặt ấy là một dấu hiệu riêng, không phải bằng chứng kết luận. Những điểm giống nhau tạo nên một nghi vấn đáng để xem xét.</p>
               <p className="mt-3 text-sm leading-7 text-ink-600">Nhưng số tiền và tài khoản khác nhau. Hai lời kể chưa chứng minh có cùng người đứng sau. Mỗi chi tiết vẫn cần được xác nhận.</p>
             </div>
           </ScrollColorReveal>
