@@ -17,12 +17,12 @@ export function claimFixture(run: DefenseRun, fixtureId: string, claim: string, 
       status: "error", classification: "error", baseline: null, actual: null, missing_signals: [], extra_signals: [],
       ai_status: run.mode === "ai" ? "timeout" : "not_requested", ai_reason: "interrupted", explanation: null,
       duration_ms: Date.parse(now) - Date.parse(run.active.at), error: "Lần xử lý trước bị gián đoạn; không tự gọi lại AI." }];
-    history = [...history, { action: "fixture_interrupted", admin_id: admin, at: now }];
+    history = [...history, { action: "fixture_interrupted", admin_id: admin, at: now, fixture_id: run.active.fixture_id }];
   }
   const next = { ...run, results, history, active: null };
   if (results.some(result => result.fixture_id === fixtureId)) return next;
   return { ...next, active: { fixture_id: fixtureId, claim, at: now },
-    history: [...history, { action: "fixture_claimed", admin_id: admin, at: now }],
+    history: [...history, { action: "fixture_claimed", admin_id: admin, at: now, fixture_id: fixtureId }],
   };
 }
 
@@ -30,6 +30,6 @@ export function finishFixture(run: DefenseRun, claim: string, result: DefenseRes
   if (run.active?.claim !== claim || run.active.fixture_id !== result.fixture_id)
     throw new LabInputError("Kết quả đến muộn hoặc tình huống đã được xử lý; không ghi đè.");
   return { ...run, active: null, results: [...run.results, result],
-    history: [...run.history, { action: "fixture_completed", admin_id: admin, at: now }],
+    history: [...run.history, { action: "fixture_completed", admin_id: admin, at: now, fixture_id: result.fixture_id }],
   };
 }

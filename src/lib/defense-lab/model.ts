@@ -16,7 +16,7 @@ export const ResultSchema = z.object({
   ai_reason: z.string().nullable(), explanation: z.string().max(600).nullable(),
   duration_ms: z.number().nonnegative(), error: z.string().nullable(),
 });
-export const HistorySchema = z.object({ action: z.string(), admin_id: z.string(), at: z.string().datetime() });
+export const HistorySchema = z.object({ action: z.string(), admin_id: z.string(), at: z.string().datetime(), fixture_id: z.string().optional() });
 export const RunSchema = z.object({
   id: z.string().uuid(), created_by: z.string(), created_at: z.string().datetime(),
   mode: ModeSchema, config_hash: z.string(), fixture_set_hash: z.string(), engine_version: z.string(),

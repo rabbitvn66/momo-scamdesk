@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PrecheckInputSchema } from "@/lib/precheck/types";
+import { ScenarioFamilyEnum } from "@/lib/ai/schemas/tactic-profile";
 
 export const FIXTURE_VERSION = "defense-fixtures.v1";
 export const GROUP_LABELS = {
@@ -13,7 +14,7 @@ export const RiskSchema = z.enum(["low", "medium", "high"]);
 export const FixtureSchema = z.object({
   id: z.string().regex(/^DEMO-LAB-\d{3}$/), title: z.string().min(1).max(150),
   group: z.enum(["authority", "family", "investment_job", "unusual_payment", "suspicious_link", "fake_receipt", "urgency", "sensitive_data", "legitimate", "insufficient"]),
-  scenario_family: z.enum(["police_impersonation", "investment_or_job", "fake_receipt", "other"]),
+  scenario_family: ScenarioFamilyEnum,
   purpose: z.string().min(10).max(500), input: PrecheckInputSchema.extend({ memo: z.string().max(300) }),
   intelligence: z.object({ recipient_confirmed: z.boolean(), domain_confirmed: z.boolean(), available: z.boolean() }).strict(),
   expected: z.object({

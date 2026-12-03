@@ -85,9 +85,11 @@ test("@db genuine rule engine, Purple Team review, comparison and isolation", as
     await page.getByRole("combobox", { name: "Kết quả", exact: true }).selectOption("FN");
     await expect(page.getByRole("button", { name: "Chạy DEMO-LAB-003", exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("defense-lab-desktop.png"), fullPage: true });
+    await page.getByRole("region", { name: "Tổng quan kết quả" }).screenshot({ path: testInfo.outputPath("defense-summary-desktop.png") });
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath("defense-lab-mobile.png"), fullPage: true });
+    await page.getByRole("region", { name: "Tổng quan kết quả" }).screenshot({ path: testInfo.outputPath("defense-summary-mobile.png") });
     await page.getByRole("combobox", { name: "Chế độ đánh giá", exact: true }).selectOption("ai");
     await page.getByRole("button", { name: "Chạy DEMO-LAB-003", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "1/1 tình huống đã có kết quả." })).toBeVisible();
