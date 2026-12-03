@@ -556,3 +556,28 @@ export const drillAssignments = pgTable(
     index("drill_assignments_status_created_idx").on(table.status, table.created_at),
   ]
 ).enableRLS();
+
+// TASK 036: owner-approved isolated Lab storage; never a business case or signal.
+export const defenseTestRuns = pgTable("defense_test_runs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  created_by: text("created_by").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  document: jsonb("document").notNull(),
+  is_synthetic: boolean("is_synthetic").notNull().default(true),
+}, table => [
+  check("defense_test_runs_synthetic_check", sql`${table.is_synthetic} = true`),
+  index("defense_test_runs_admin_created_idx").on(table.created_by, table.created_at),
+]).enableRLS();
+
+export const defenseProposals = pgTable("defense_proposals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  run_id: uuid("run_id").notNull().references(() => defenseTestRuns.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("open"),
+  created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  document: jsonb("document").notNull(),
+  is_synthetic: boolean("is_synthetic").notNull().default(true),
+}, table => [
+  check("defense_proposals_synthetic_check", sql`${table.is_synthetic} = true`),
+  check("defense_proposals_status_check", sql`${table.status} IN ('open', 'reviewed', 'accepted', 'rejected', 'verified')`),
+  index("defense_proposals_run_idx").on(table.run_id),
+]).enableRLS();
