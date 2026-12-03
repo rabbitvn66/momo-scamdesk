@@ -6,6 +6,7 @@ import { z } from "zod";
 import { fetchClient, readClientJson } from "@/lib/client/json";
 import { PrecheckResponseSchema } from "@/lib/client/response-schemas";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
 import { caseReference } from "@/lib/analyst/labels";
 import { PRECHECK_SAMPLES } from "@/lib/precheck/samples";
@@ -62,8 +63,9 @@ export function PrecheckClient() {
   const [simActionNote, setSimActionNote] = useState<string | null>(null);
   const [referLoading, setReferLoading] = useState(false);
   const referLock = useRef(false);
-  const lastSentPayload = useRef<string | null>(null);
+  const [checkedSnapshot, setCheckedSnapshot] = useState<{ payload: string; key: string; secret: string } | null>(null);
   const [referredCaseId, setReferredCaseId] = useState<string | null>(null);
+  const [referredAt, setReferredAt] = useState<string | null>(null);
   const focusResult = useResultFocus(result || errorMsg || simActionNote);
 
   useEffect(() => {
@@ -87,7 +89,21 @@ export function PrecheckClient() {
     setResult(null);
     setSimActionNote(null);
     setReferredCaseId(null);
+    setReferredAt(null);
+    setCheckedSnapshot(null);
     setSecondConfirmOpen(false);
+  }
+
+  function currentInput(): PrecheckInput {
+    const amount = Number(amountStr.replace(/[^\d]/g, ""));
+    const typical = typicalAmountStr.trim()
+      ? Number(typicalAmountStr.replace(/[^\d]/g, ""))
+      : null;
+    return {
+      recipient: recipient.trim(), recipient_bank: recipientBank.trim() || undefined,
+      amount_vnd: amount, memo, link: link.trim() || undefined,
+      context: { first_time_recipient: firstTime, typical_amount_vnd: typical, guided_by_third_party: guidedByThirdParty },
+    };
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -96,34 +112,25 @@ export function PrecheckClient() {
     setErrorMsg(null);
     setSimActionNote(null);
     setReferredCaseId(null);
+    setReferredAt(null);
+    setCheckedSnapshot(null);
+    setResult(null);
     setSecondConfirmOpen(false);
 
-    const amount = Number(amountStr.replace(/[^\d]/g, ""));
-    const typical = typicalAmountStr.trim()
-      ? Number(typicalAmountStr.replace(/[^\d]/g, ""))
-      : null;
+    const input = currentInput();
 
     setLoading(true);
     try {
       const res = await fetchClient("/api/precheck", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          recipient: recipient.trim(),
-          recipient_bank: recipientBank.trim() || undefined,
-          amount_vnd: amount,
-          memo,
-          link: link.trim() || undefined,
-          context: {
-            first_time_recipient: firstTime,
-            typical_amount_vnd: typical,
-            guided_by_third_party: guidedByThirdParty,
-          },
-        }),
+        body: JSON.stringify(input),
       });
 
       const precheckResult = await readClientJson(res, PrecheckResponseSchema);
       setResult(precheckResult);
+      const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, "0")).join("");
+      setCheckedSnapshot({ payload: JSON.stringify(input), key: randomHex(), secret: randomHex() });
       if (precheckResult.level === "medium") {
         setCountdown(30);
       } else {
@@ -137,28 +144,11 @@ export function PrecheckClient() {
   }
 
   async function handleRefer() {
-    if (referLock.current || referredCaseId || !result || result.level === "low") return;
+    if (referLock.current || referredCaseId || !result || result.level === "low" || !checkedSnapshot) return;
     referLock.current = true;
-    const amount = Number(amountStr.replace(/[^\d]/g, ""));
-    const typical = typicalAmountStr.trim()
-      ? Number(typicalAmountStr.replace(/[^\d]/g, ""))
-      : null;
-
-    const payload = JSON.stringify({
-      recipient: recipient.trim(),
-      recipient_bank: recipientBank.trim() || undefined,
-      amount_vnd: amount,
-      memo,
-      link: link.trim() || undefined,
-      context: {
-        first_time_recipient: firstTime,
-        typical_amount_vnd: typical,
-        guided_by_third_party: guidedByThirdParty,
-      },
-    });
-    if (lastSentPayload.current === payload) {
+    if (JSON.stringify(currentInput()) !== checkedSnapshot.payload) {
       referLock.current = false;
-      setSimActionNote("Yêu cầu này đã được gửi; không tạo hồ sơ trùng khi gửi lại cùng dữ liệu.");
+      setSimActionNote("Thông tin đã thay đổi. Vui lòng kiểm tra rủi ro lại trước khi gửi chuyên viên.");
       return;
     }
     setReferLoading(true);
@@ -166,13 +156,14 @@ export function PrecheckClient() {
       const res = await fetchClient("/api/precheck/refer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: payload,
+        body: JSON.stringify({ ...JSON.parse(checkedSnapshot.payload), idempotency_key: checkedSnapshot.key, requester_secret: checkedSnapshot.secret }),
       });
-      const data = await readClientJson(res, z.object({ message: z.string(), case_id: z.string().min(1) }));
+      const data = await readClientJson(res, z.object({ message: z.string(), case_id: z.string().uuid(), access_token: z.string().min(1), submitted_at: z.string(), status: z.string() }));
+      sessionStorage.setItem(`case:${data.case_id}`, data.access_token);
       setReferredCaseId(data.case_id);
-      lastSentPayload.current = payload;
+      setReferredAt(data.submitted_at);
       setSimActionNote(
-        `${data.message} Mã hồ sơ: ${caseReference(data.case_id)}. Yêu cầu đang chờ chuyên viên tiếp nhận, chưa được đánh giá và không cam kết phản hồi tức thì.`
+        `${data.message} Mã hồ sơ: ${caseReference(data.case_id)}. Yêu cầu đang chờ chuyên viên xác nhận; chưa có giao dịch thật nào được thực hiện.`
       );
     } catch (error) {
       setSimActionNote(error instanceof Error ? error.message : "Lỗi kết nối khi gửi chuyên viên xem xét.");
@@ -348,6 +339,19 @@ export function PrecheckClient() {
           </button>
         </div>
       </form>
+
+      {referredCaseId && (
+        <section className="rounded-2xl border border-primary-100 bg-primary-50 p-4 text-sm" role="status">
+          <h2 className="text-lg font-bold text-plum-900">Đã gửi yêu cầu xem xét</h2>
+          <p>Mã hồ sơ: <strong>{caseReference(referredCaseId)}</strong></p>
+          <p>Thời điểm gửi: {referredAt ? new Date(referredAt).toLocaleString("vi-VN") : "Đang cập nhật"}</p>
+          <p>Trạng thái: Cần chuyên viên xác nhận.</p>
+          <p>Hãy tạm dừng giao dịch và xác minh qua kênh chính thức trong khi chờ phản hồi.</p>
+          <Link className="mt-3 inline-block font-semibold text-primary underline" href={`/precheck/cases/${referredCaseId}`}>
+            Xem tiến độ và phản hồi
+          </Link>
+        </section>
+      )}
 
       {result && (
         <section

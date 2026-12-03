@@ -81,7 +81,7 @@ export async function GET(
   // 3. Phản hồi cho Reporter: chỉ trả review object (không lộ access_token, không lộ raw tactic_profile)
   if (!isAnalyst && isAuthorizedReporter) {
     const review = await buildReporterReview(id);
-    return NextResponse.json({ review });
+    return NextResponse.json({ review }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
   // 4. Phản hồi cho Analyst: trả đầy đủ chi tiết ca
@@ -103,7 +103,7 @@ export async function GET(
       linked_count: linkedCount,
       files: filesList,
     },
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 const PATCH_MAX_BODY_BYTES = 64 * 1024;

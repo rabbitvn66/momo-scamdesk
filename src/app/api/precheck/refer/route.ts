@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { checkRateLimit, hashIp } from "@/lib/ratelimit";
 import { createErrorResponse, createRateLimitResponse } from "@/lib/http/errors";
 import { PrecheckInputSchema } from "@/lib/precheck/types";
@@ -7,20 +8,18 @@ import { lookupConfirmedDomain, lookupConfirmedRecipient } from "@/lib/db/querie
 import {
   analyzeUrl,
   confirmedHostCandidates,
-  defang,
   extractUrls,
   type UrlFinding,
 } from "@/lib/precheck/url-check";
-import {
-  maskIdentifier,
-  normalizeAccount,
-  normalizePhone,
-} from "@/lib/matching/normalize";
-import { calculateUrgencyScore } from "@/lib/triage/urgency";
-import { insertCase } from "@/lib/db/queries/cases";
-import { insertEntities } from "@/lib/db/queries/entities";
-import { logAuditEvent } from "@/lib/db/queries/audit";
+import { createReferral, ReferralConflict, ReferralInvalidInput } from "@/lib/precheck/referral";
 import { recordSecurityEvent } from "@/lib/security/events";
+import { getSessionSecret } from "@/lib/config/env";
+
+const ReferralRequestSchema = PrecheckInputSchema.extend({
+  idempotency_key: z.string().regex(/^[a-f0-9]{64}$/, "Khóa gửi yêu cầu không hợp lệ."),
+  requester_secret: z.string().regex(/^[a-f0-9]{64}$/, "Phiên gửi yêu cầu không hợp lệ."),
+});
+const NO_STORE = { "Cache-Control": "private, no-store" };
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get("x-forwarded-for");
@@ -58,7 +57,7 @@ export async function POST(req: NextRequest) {
     return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ.");
   }
 
-  const parsed = PrecheckInputSchema.safeParse(body);
+  const parsed = ReferralRequestSchema.safeParse(body);
   if (!parsed.success) {
     return createErrorResponse(
       "invalid_input",
@@ -66,7 +65,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const input = parsed.data;
+  const { idempotency_key, requester_secret, ...input } = parsed.data;
   const urlFindings: UrlFinding[] = [];
   const seenHosts = new Set<string>();
   if (input.link?.trim()) {
@@ -100,83 +99,20 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const normalizedPhone = normalizePhone(input.recipient);
-  const normalizedAccount = normalizeAccount(input.recipient);
-  const entityType = normalizedPhone ? "phone" : "account";
-  const valueNormalized = normalizedPhone || normalizedAccount || input.recipient.trim();
-  const valueMasked = maskIdentifier(valueNormalized);
-
-  const urgencyScore = calculateUrgencyScore({
-    amountVnd: input.amount_vnd,
-    transactionTime: new Date(),
-  });
-
-  const structuredRawText = [
-    "[Precheck mô phỏng]",
-    `Người nhận: ${valueMasked}`,
-    input.recipient_bank ? `Ngân hàng/Ví: ${input.recipient_bank}` : null,
-    `Số tiền: ${input.amount_vnd} VND`,
-    input.memo ? `Lời nhắn: ${input.memo}` : null,
-    `Mức rủi ro: ${scored.level} (${scored.score} điểm)`,
-    `Tín hiệu: ${scored.signals.map((s) => s.code).join(", ") || "không có"}`,
-    urlFindings.length > 0
-      ? `Liên kết (defang): ${urlFindings.map((f) => `${defang(f.host)} [${f.signals.join(",")}]`).join("; ")}`
-      : null,
-  ]
-    .filter(Boolean)
-    .join("\n");
-
   try {
-    const caseId = await insertCase({
-      source: "reporter",
-      is_synthetic: true,
-      status: "ready",
-      raw_text: structuredRawText,
-    });
-
-    await insertEntities([
-      {
-        case_id: caseId,
-        type: entityType,
-        value_normalized: valueNormalized,
-        value_masked: valueMasked,
-        needs_confirmation: true,
-        lookup_eligible: false,
-      },
-      ...urlFindings
-        .filter((f) => f.signals.length > 0)
-        .map((f) => ({
-          case_id: caseId,
-          type: "domain" as const,
-          value_normalized: f.host,
-          value_masked: maskIdentifier(f.host),
-          needs_confirmation: true,
-          lookup_eligible: false,
-        })),
-    ]);
-
-    await logAuditEvent({
-      actor: "reporter",
-      action: "precheck_referred",
-      target_type: "case",
-      target_id: caseId,
-      detail: {
-        level: scored.level,
-        score: scored.score,
-        signal_codes: scored.signals.map((s) => s.code),
-        urgency_score: urgencyScore,
-      },
-    });
-
+    const saved = await createReferral(input, scored, urlFindings, idempotency_key, requester_secret, getSessionSecret());
     return NextResponse.json(
       {
         ok: true,
-        case_id: caseId,
-        message: "Đã gửi chuyên viên xem xét (mô phỏng). Hệ thống không tự chặn hay hoàn tiền.",
+        case_id: saved.caseId, access_token: saved.accessToken, submitted_at: saved.createdAt.toISOString(),
+        status: "needs_confirmation", replayed: saved.replayed,
+        message: "Đã gửi chuyên viên xem xét. Vui lòng tạm dừng giao dịch và xác minh qua kênh chính thức.",
       },
-      { status: 201 }
+      { status: saved.replayed ? 200 : 201, headers: NO_STORE }
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof ReferralInvalidInput) return NextResponse.json({ error: { code: "invalid_input", message: error.message } }, { status: 400, headers: NO_STORE });
+    if (error instanceof ReferralConflict) return NextResponse.json({ error: { code: "conflict", message: error.message } }, { status: 409, headers: NO_STORE });
     console.error("[Precheck Refer Error]");
     return createErrorResponse(
       "db_unavailable",

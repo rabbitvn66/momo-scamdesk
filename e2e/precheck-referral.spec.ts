@@ -1,0 +1,226 @@
+import { randomBytes } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import postgres from "postgres";
+
+const isolated = process.env.E2E_WITH_DB === "1" && process.env.DATABASE_URL?.includes("127.0.0.1:55439/mori_task030") && !process.env.BASE_URL;
+// Each local run uses a distinct documentation-only address so the real
+// hourly rate limiter remains enabled without inheriting earlier test runs.
+const testHeaders = { "x-forwarded-for": `192.0.2.${randomBytes(1)[0] || 1}` };
+test.use({ extraHTTPHeaders: testHeaders });
+const input = (recipient = "DEMO-ACC-9001") => ({
+  recipient, amount_vnd: 45_000_000, memo: "Chuyen tien doi soat tai khoan tam giu",
+  context: { first_time_recipient: true, typical_amount_vnd: 2_000_000, guided_by_third_party: true },
+});
+const credentials = () => ({ idempotency_key: randomBytes(32).toString("hex"), requester_secret: randomBytes(32).toString("hex") });
+
+test("@db TASK030 concurrent retry, token isolation and risk recomputation", async ({ request }) => {
+  test.skip(!isolated, "Requires the isolated mori_task030 Docker database.");
+  test.setTimeout(120000);
+  const keys = credentials();
+  const body = { ...input(), ...keys, level: "low", score: 0 };
+  const responses = await Promise.all([
+    request.post("/api/precheck/refer", { data: body }),
+    request.post("/api/precheck/refer", { data: body }),
+  ]);
+  expect(responses.map(response => response.status()).sort()).toEqual([200, 201]);
+  const [first, second] = await Promise.all(responses.map(response => response.json()));
+  expect(second.case_id).toBe(first.case_id);
+  expect(second.access_token).toBe(first.access_token);
+  expect(first.status).toBe("needs_confirmation");
+  expect(responses[0].headers()["cache-control"]).toContain("no-store");
+  expect((await request.post("/api/precheck/refer", { data: { ...body, amount_vnd: 46_000_000 } })).status()).toBe(409);
+  expect((await request.post("/api/precheck/refer", { data: { ...body, requester_secret: credentials().requester_secret } })).status()).toBe(409);
+  const path = `/api/precheck/referrals/${first.case_id}`;
+  expect((await request.get(path)).status()).toBe(404);
+  expect((await request.get(path, { headers: { "x-case-token": "0".repeat(64) } })).status()).toBe(404);
+  const other = await request.post("/api/precheck/refer", { data: { ...input("DEMO-ACC-9012"), ...credentials() } });
+  expect(other.status()).toBe(201);
+  const otherId = (await other.json()).case_id;
+  expect((await request.get(`/api/precheck/referrals/${otherId}`, { headers: { "x-case-token": first.access_token } })).status()).toBe(404);
+  const own = await request.get(path, { headers: { "x-case-token": first.access_token } });
+  expect(own.status()).toBe(200);
+  const view = await own.json();
+  expect(view).toMatchObject({ status: "needs_confirmation", planned_amount_vnd: 45_000_000, sent_feedback: null });
+  expect(Object.keys(view).sort()).toEqual(["case_id", "guidance", "is_synthetic", "level", "planned_amount_vnd", "reference", "sent_feedback", "status", "submitted_at"]);
+  const medium = await request.post("/api/precheck/refer", { data: {
+    ...input("DEMO-ACC-9013"), amount_vnd: 1_000_000, memo: "OTP trong tình huống mô phỏng",
+    context: { first_time_recipient: true, typical_amount_vnd: 1_000_000, guided_by_third_party: false },
+    ...credentials(),
+  } });
+  expect(medium.status()).toBe(201);
+  const mediumCase = await medium.json();
+  const mediumView = await request.get(`/api/precheck/referrals/${mediumCase.case_id}`, { headers: { "x-case-token": mediumCase.access_token } });
+  expect((await mediumView.json()).level).toBe("medium");
+  const low = { ...input("DEMO-PHONE-9999"), amount_vnd: 150_000, memo: "Tien an trua",
+    context: { first_time_recipient: false, typical_amount_vnd: 200_000, guided_by_third_party: false }, ...credentials(), level: "high" };
+  expect((await request.post("/api/precheck/refer", { data: low })).status()).toBe(400);
+});
+
+test("@db TASK030 edited input requires a fresh risk check before referral", async ({ page }) => {
+  test.skip(!isolated, "Requires the isolated mori_task030 Docker database.");
+  test.setTimeout(120000);
+  await page.goto("/precheck");
+  await page.getByRole("button", { name: /Mẫu 1: Giả danh/ }).click();
+  await page.getByRole("button", { name: "Kiểm tra rủi ro (mô phỏng)" }).click();
+  await expect(page.getByText(/Rủi ro cao/).first()).toBeVisible();
+  await page.locator("#amount_vnd").fill("46000000");
+  let referrals = 0;
+  page.on("request", request => { if (new URL(request.url()).pathname === "/api/precheck/refer") referrals++; });
+  await page.getByRole("button", { name: "Gửi chuyên viên xem xét" }).click();
+  await expect(page.getByText("Thông tin đã thay đổi. Vui lòng kiểm tra rủi ro lại trước khi gửi chuyên viên.")).toBeVisible();
+  expect(referrals).toBe(0);
+  await page.getByRole("button", { name: "Kiểm tra rủi ro (mô phỏng)" }).click();
+  await expect(page.getByText(/Rủi ro cao/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Gửi chuyên viên xem xét" }).click();
+  await expect(page.getByRole("link", { name: "Xem tiến độ và phản hồi" })).toBeVisible();
+  expect(referrals).toBe(1);
+});
+
+test("@db TASK030 lost response retries the same committed referral", async ({ page }) => {
+  test.skip(!isolated, "Requires the isolated mori_task030 Docker database.");
+  test.setTimeout(120000);
+  let firstAttempt = true;
+  await page.route("**/api/precheck/refer", async route => {
+    if (firstAttempt) {
+      firstAttempt = false;
+      const committed = await route.fetch();
+      expect(committed.status()).toBe(201);
+      await route.abort("failed");
+    } else await route.continue();
+  });
+  await page.goto("/precheck");
+  await page.getByRole("button", { name: /Mẫu 1: Giả danh/ }).click();
+  await page.getByRole("button", { name: "Kiểm tra rủi ro (mô phỏng)" }).click();
+  await expect(page.getByText(/Rủi ro cao/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Gửi chuyên viên xem xét" }).click();
+  await expect(page.getByText(/Không thể kết nối máy chủ/)).toBeVisible();
+  const replay = page.waitForResponse(response => response.url().endsWith("/api/precheck/refer") && response.status() === 200);
+  await page.getByRole("button", { name: "Gửi chuyên viên xem xét" }).click();
+  expect((await replay).status()).toBe(200);
+  await expect(page.getByRole("link", { name: "Xem tiến độ và phản hồi" })).toBeVisible();
+});
+
+test("@db TASK030 two browser contexts share one case and only sent advice becomes public", async ({ browser, baseURL }) => {
+  test.skip(!isolated || !process.env.ANALYST_DEMO_EMAIL || !process.env.ANALYST_DEMO_PASSWORD, "Requires isolated DB and analyst demo login.");
+  test.setTimeout(240000);
+  const reporterContext = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, extraHTTPHeaders: testHeaders });
+  const analystContext = await browser.newContext({ baseURL, extraHTTPHeaders: testHeaders });
+  try {
+    const reporter = await reporterContext.newPage();
+    await reporter.goto("/precheck");
+    await reporter.getByRole("button", { name: /Mẫu 1: Giả danh/ }).click();
+    await reporter.getByRole("button", { name: "Kiểm tra rủi ro (mô phỏng)" }).click();
+    await expect(reporter.getByText(/Rủi ro cao/).first()).toBeVisible();
+    const referred = reporter.waitForResponse(response => response.url().endsWith("/api/precheck/refer") && response.request().method() === "POST");
+    await reporter.getByRole("button", { name: "Gửi chuyên viên xem xét" }).click();
+    const created = await referred;
+    expect(created.status()).toBe(201);
+    const { case_id: caseId, access_token: token } = await created.json();
+    await expect(reporter.getByText(/Mã hồ sơ:/).first()).toBeVisible();
+    await reporter.getByRole("link", { name: "Xem tiến độ và phản hồi" }).click();
+    await expect(reporter).toHaveURL(new RegExp(`/precheck/cases/${caseId}$`));
+    await expect(reporter.getByText("Chờ chuyên viên xác nhận")).toBeVisible();
+    await reporter.reload();
+    await expect(reporter.getByText("Chờ chuyên viên xác nhận")).toBeVisible();
+    const lostContext = await browser.newContext({ baseURL, extraHTTPHeaders: testHeaders });
+    try {
+      const lostPage = await lostContext.newPage();
+      await lostPage.goto(`/precheck/cases/${caseId}`);
+      await expect(lostPage.getByText(/Phiên truy cập hồ sơ đã mất/)).toBeVisible();
+    } finally { await lostContext.close(); }
+
+    expect((await analystContext.request.post("/api/auth/login", { data: {
+      email: process.env.ANALYST_DEMO_EMAIL, password: process.env.ANALYST_DEMO_PASSWORD,
+    } })).status()).toBe(200);
+    const analyst = await analystContext.newPage();
+    await analyst.goto(`/analyst/cases/${caseId}`);
+    const panel = analyst.getByTestId("referral-feedback-panel");
+    await expect(panel).toContainText("Yêu cầu kiểm tra chuyển tiền");
+    await expect(panel).toContainText("Số tiền trong hồ sơ là dự kiến");
+    await analyst.getByRole("group", { name: "Kiểm tra định danh hiện có" }).getByRole("checkbox").first().check();
+    await analyst.getByRole("button", { name: "Xác nhận & chuyển Sẵn sàng" }).click();
+    await expect(panel.getByLabel("Khuyến nghị cho người gửi")).toBeEnabled();
+    const advice = "Tôi đã kiểm tra thông tin mô phỏng. Hãy tạm dừng chuyển tiền và xác minh người nhận qua kênh chính thức do bạn tự tra cứu; chưa thể khẳng định giao dịch an toàn.";
+    await panel.getByLabel("Khuyến nghị cho người gửi").fill(advice);
+    await panel.getByRole("button", { name: "Lưu bản nháp" }).click();
+    await expect(panel).toContainText("Đã lưu bản nháp");
+    await reporter.getByRole("button", { name: "Tải lại tiến độ" }).click();
+    await expect(reporter.getByText("Chưa có phản hồi được gửi.")).toBeVisible();
+    await expect(reporter.getByText(advice)).toHaveCount(0);
+    await panel.getByRole("button", { name: "Kiểm tra trước khi gửi" }).click();
+    await panel.getByRole("button", { name: "Xác nhận gửi phản hồi" }).click();
+    await expect(panel).toContainText("Đã gửi cho người dùng");
+    await reporter.getByRole("button", { name: "Tải lại tiến độ" }).click();
+    await expect(reporter.getByText(advice)).toBeVisible();
+    expect((await analystContext.request.get(`/api/cases/${caseId}/referral`)).status()).toBe(200);
+    await analyst.goto(`/analyst/audit?target_id=${caseId}&action=precheck_feedback_sent`);
+    await expect(analyst.getByTestId("audit-table").getByRole("row").filter({ hasText: "Gửi phản hồi người dùng" })).toHaveCount(1);
+    expect(token).toMatch(/^[a-f0-9]{64}$/);
+  } finally { await reporterContext.close(); await analystContext.close(); }
+});
+
+test("@db TASK030 stale analyst drafts conflict and sent feedback is immutable", async ({ browser, baseURL }) => {
+  test.skip(!isolated || !process.env.ANALYST_DEMO_EMAIL || !process.env.ANALYST_DEMO_PASSWORD, "Requires isolated DB and analyst demo login.");
+  test.setTimeout(120000);
+  const reporter = await browser.newContext({ baseURL, extraHTTPHeaders: testHeaders });
+  const firstAnalyst = await browser.newContext({ baseURL, extraHTTPHeaders: testHeaders });
+  const secondAnalyst = await browser.newContext({ baseURL, extraHTTPHeaders: testHeaders });
+  try {
+    const created = await reporter.request.post("/api/precheck/refer", { data: { ...input("DEMO-ACC-9011"), ...credentials() } });
+    expect(created.status()).toBe(201);
+    const { case_id: id, access_token: token } = await created.json();
+    for (const context of [firstAnalyst, secondAnalyst]) {
+      expect((await context.request.post("/api/auth/login", { data: {
+        email: process.env.ANALYST_DEMO_EMAIL, password: process.env.ANALYST_DEMO_PASSWORD,
+      } })).status()).toBe(200);
+    }
+    const detail = await firstAnalyst.request.get(`/api/cases/${id}`);
+    const caseData = await detail.json();
+    const confirmed = await firstAnalyst.request.patch(`/api/cases/${id}`, { data: {
+      action: "analyst_confirm", amount_vnd: 45_000_000,
+      entities: caseData.case.entities.map((entity: { id: string; value_normalized: string }) => ({ id: entity.id, value: entity.value_normalized })),
+    } });
+    expect(confirmed.status()).toBe(200);
+    const endpoint = `/api/cases/${id}/feedback`;
+    const payload = { action: "draft", expected_version: null, content: "Tạm dừng giao dịch và xác minh người nhận qua kênh chính thức đã biết trước khi quyết định." };
+    const [a, b] = await Promise.all([firstAnalyst.request.post(endpoint, { data: payload }), secondAnalyst.request.post(endpoint, { data: payload })]);
+    expect([a.status(), b.status()].sort()).toEqual([200, 409]);
+    const winner = a.status() === 200 ? a : b;
+    const loser = a.status() === 200 ? secondAnalyst : firstAnalyst;
+    const draft = (await winner.json()).feedback;
+    expect((await loser.request.post(endpoint, { data: payload })).status()).toBe(409);
+    const hidden = await reporter.request.get(`/api/precheck/referrals/${id}`, { headers: { "x-case-token": token } });
+    expect((await hidden.json()).sent_feedback).toBeNull();
+    const sent = await firstAnalyst.request.post(endpoint, { data: { action: "send", expected_version: draft.version, content: null } });
+    expect(sent.status()).toBe(200);
+    expect((await firstAnalyst.request.post(endpoint, { data: { ...payload, expected_version: draft.version } })).status()).toBe(409);
+    const visible = await reporter.request.get(`/api/precheck/referrals/${id}`, { headers: { "x-case-token": token } });
+    expect((await visible.json()).sent_feedback.content).toBe(payload.content);
+  } finally { await reporter.close(); await firstAnalyst.close(); await secondAnalyst.close(); }
+});
+
+test("@db TASK030 entity and audit failures roll back the whole referral", async ({ request }) => {
+  test.skip(!isolated, "Requires the isolated mori_task030 Docker database.");
+  test.setTimeout(60000);
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  try {
+    for (const stage of ["entity", "audit"] as const) {
+      const marker = `TASK030-${stage.toUpperCase()}-${Date.now()}`;
+      const triggerTable = stage === "entity" ? "entities" : "audit_events";
+      const triggerCondition = stage === "entity" ? "NEW.value_normalized = 'DEMO-ACC-ROLLBACK'" : "NEW.action = 'precheck_referred'";
+      await sql.unsafe(`CREATE OR REPLACE FUNCTION task030_fail_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF ${triggerCondition} THEN RAISE EXCEPTION 'task030 test failure'; END IF; RETURN NEW; END $$`);
+      await sql.unsafe(`CREATE TRIGGER task030_fail_before_insert BEFORE INSERT ON ${triggerTable} FOR EACH ROW EXECUTE FUNCTION task030_fail_insert()`);
+      try {
+        const response = await request.post("/api/precheck/refer", { data: {
+          ...input("DEMO-ACC-ROLLBACK"), memo: `Chuyen tien doi soat ${marker}`, ...credentials(),
+        } });
+        expect(response.status()).toBe(503);
+        const [count] = await sql<{ count: number }[]>`SELECT count(*)::int AS count FROM cases WHERE raw_text LIKE ${`%${marker}%`}`;
+        expect(count?.count).toBe(0);
+      } finally { await sql.unsafe(`DROP TRIGGER task030_fail_before_insert ON ${triggerTable}`); }
+    }
+  } finally {
+    await sql.unsafe("DROP FUNCTION IF EXISTS task030_fail_insert()");
+    await sql.end();
+  }
+});
