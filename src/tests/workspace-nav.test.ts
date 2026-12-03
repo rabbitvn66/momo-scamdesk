@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { activeWorkspaceHref, adminNav, analystNav } from "@/lib/ui/workspace-nav";
+import { activeWorkspaceHref, adminNav, analystNav, userNav } from "@/lib/ui/workspace-nav";
 import { getPageTrail } from "@/lib/ui/page-trail";
 
 describe("workspace navigation", () => {
+  it("uses the descriptive user-facing lookup label", () => {
+    expect(userNav.find(item => item.href === "/lookup")?.label).toBe("Tra cứu dấu hiệu lừa đảo");
+  });
   it("uses distinct admin routes and marks the containing module active", () => {
     expect(adminNav.map(item => item.href)).toEqual(["/admin", "/admin/drills", "/admin/results", "/admin/audit"]);
     expect(activeWorkspaceHref("/admin/results/123", adminNav)).toBe("/admin/results");
