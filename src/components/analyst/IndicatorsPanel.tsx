@@ -16,6 +16,7 @@ const REASON_LABELS: Record<string, string> = {
   entity_not_confirmed: "Định danh chưa được người báo cáo hoặc chuyên viên xác nhận.",
   insufficient_cases: "Chưa đủ số ca phân biệt (cần ít nhất 2 ca).",
   not_in_case: "Định danh không thuộc ca này.",
+  case_not_eligible: "Hồ sơ mô phỏng hoặc chưa xác nhận không đủ điều kiện đưa vào tra cứu.",
 };
 
 export function IndicatorsPanel({

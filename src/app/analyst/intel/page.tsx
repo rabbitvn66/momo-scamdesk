@@ -15,7 +15,7 @@ export default async function AnalystIntelPage() {
     <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
       <header className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-plum-900">
-          Advisory Studio — Bản tin &amp; cảnh báo
+          Bản tin và cảnh báo
         </h1>
         <p className="mt-1 text-sm text-ink-600">
           Biên soạn, kiểm tra an toàn và xuất bản cảnh báo từ tín hiệu hệ thống hoặc nguồn tin tổng

@@ -25,6 +25,17 @@ export default async function UserMePage() {
       </Link>)}
     </div>
     <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <h2 className="text-base font-bold text-plum-900">Gửi đúng loại báo cáo</h2>
+      <p className="mt-2 text-sm text-ink-600">
+        Giao dịch đáng ngờ và dấu hiệu lừa đảo được chuyển đến bàn điều tra.
+        Nếu phát hiện lỗi bảo mật hoặc sự cố của chính Mori demo, hãy dùng cổng báo cáo sự cố
+        để nhóm an ninh hệ thống tiếp nhận.
+      </p>
+      <Link href="/security-report" className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
+        Gửi báo cáo sự cố bảo mật
+      </Link>
+    </section>
+    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
       <h2 className="text-xl font-bold text-plum-900">Mori hỗ trợ bạn thế nào</h2>
       <ol className="mori-timeline mt-5 space-y-4">
         {[["Ghi lại manh mối", "Giữ nguyên lời kể và bằng chứng trong báo cáo."],["Kiểm tra dấu hiệu", "Đọc dữ kiện và so sánh với thông tin đã có."],["Cân nhắc trước khi quyết định", "Chuyên viên xác nhận kết quả; bạn có thêm thông tin để tự cân nhắc."]].map(([title,text])=><li key={title} className="mori-step pt-3"><h3 className="font-semibold text-plum-900">{title}</h3><p className="mt-1 text-sm text-ink-600">{text}</p></li>)}

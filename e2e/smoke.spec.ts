@@ -93,8 +93,12 @@ test("P0 backend thật: gửi ca → xác nhận → analyst → liên kết �
   await expect(advance).toHaveText("Xuất nội dung (chưa gửi)");
   await advance.click();
   await expect(page.getByTestId(`package-copy-${packageData.id}`)).toBeVisible();
-  await page.goto("/analyst/audit?actor=analyst&action=export_package");
-  await expect(page.getByTestId("audit-table")).toContainText(new RegExp(`(?:HS|GD)-${packageData.id.replace(/-/g, "").slice(-8).toUpperCase()}`));
+  await page.goto(`/analyst/audit?actor=analyst&action=export_package&target_id=${encodeURIComponent(packageData.id)}`);
+  const packageRef = `GD-${packageData.id.replace(/-/g, "").slice(-8).toUpperCase()}`;
+  const auditRow = page.getByTestId("audit-table").getByRole("row").filter({ hasText: packageRef });
+  await expect(auditRow).toHaveCount(1);
+  await expect(auditRow).toContainText("Gói đề nghị");
+  await expect(auditRow).toContainText(/NK-[0-9A-F]{8}/);
   await page.screenshot({ path: testInfo.outputPath("p0-audit.png"), fullPage: true });
 });
 

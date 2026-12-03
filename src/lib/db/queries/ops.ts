@@ -1,4 +1,4 @@
-import { and, count, eq, gte, inArray, ne } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   caseLinks,
@@ -157,33 +157,63 @@ export async function getOpsSummary(): Promise<OpsSummary> {
       );
     }),
     safeMetric(async () => {
-      const [edgeRows, caseRows] = await Promise.all([
-        db
+      const caseRows = await db
+        .select({
+          id: cases.id,
+          source: cases.source,
+          scenario_family: cases.scenario_family,
+          created_at: cases.created_at,
+        })
+        .from(cases)
+        .where(ne(cases.source, "sim"));
+
+      if (caseRows.length === 0) return [];
+      const nonSimIds = caseRows.map((c) => c.id);
+
+      const edgeRows = await db
+        .select({
+          case_a: caseLinks.case_a,
+          case_b: caseLinks.case_b,
+          status: caseLinks.status,
+          created_at: caseLinks.created_at,
+        })
+        .from(caseLinks)
+        .where(
+          and(
+            eq(caseLinks.status, "confirmed_link"),
+            gte(caseLinks.created_at, since30d),
+            inArray(caseLinks.case_a, nonSimIds),
+            inArray(caseLinks.case_b, nonSimIds)
+          )
+        )
+        .orderBy(desc(caseLinks.created_at), desc(caseLinks.id))
+        .limit(500);
+
+      const baseClusters = buildCampaignClusters(edgeRows, caseRows, now);
+      if (baseClusters.length === 0) return baseClusters;
+
+      const clusterCaseIds = Array.from(new Set(baseClusters.flatMap((c) => c.case_ids)));
+      try {
+        const entityRows = await db
           .select({
-            case_a: caseLinks.case_a,
-            case_b: caseLinks.case_b,
-            status: caseLinks.status,
-            created_at: caseLinks.created_at,
+            case_id: entities.case_id,
+            type: entities.type,
+            value_normalized: entities.value_normalized,
+            confirmed_by: entities.confirmed_by,
+            needs_confirmation: entities.needs_confirmation,
           })
-          .from(caseLinks)
+          .from(entities)
           .where(
             and(
-              eq(caseLinks.status, "confirmed_link"),
-              gte(caseLinks.created_at, since30d)
+              inArray(entities.case_id, clusterCaseIds),
+              isNotNull(entities.confirmed_by),
+              eq(entities.needs_confirmation, false)
             )
-          )
-          .limit(500),
-        db
-          .select({
-            id: cases.id,
-            source: cases.source,
-            scenario_family: cases.scenario_family,
-            created_at: cases.created_at,
-          })
-          .from(cases)
-          .where(ne(cases.source, "sim")),
-      ]);
-      return buildCampaignClusters(edgeRows, caseRows, now);
+          );
+        return buildCampaignClusters(edgeRows, caseRows, now, entityRows);
+      } catch {
+        return baseClusters;
+      }
     }),
   ]);
 

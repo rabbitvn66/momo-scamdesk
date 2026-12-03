@@ -9,8 +9,8 @@ export const AUDIT_ACTOR_LABELS = {
 };
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   create_case: "Tiếp nhận báo cáo", extract_case: "Trích xuất hồ sơ", extract_degraded: "Chuyển sang nhập tay",
-  reporter_confirm: "Người báo cáo xác nhận", analyst_update_case: "Cập nhật ca", match_case: "Đề xuất ca liên quan",
-  decision_confirmed_link: "Xác nhận liên kết", decision_rejected_link: "Từ chối liên kết", decision_removed_link: "Gỡ liên kết",
+  reporter_confirm: "Người báo cáo xác nhận", analyst_update_case: "Cập nhật ca", analyst_confirm_case: "Chuyên viên xác nhận hồ sơ", match_case: "Đề xuất ca liên quan",
+  decision_confirm: "Xác nhận liên kết", decision_reject: "Từ chối liên kết", decision_remove: "Gỡ liên kết", decision_confirmed_link: "Xác nhận liên kết", decision_rejected_link: "Từ chối liên kết", decision_removed_link: "Gỡ liên kết",
   create_package: "Tạo gói đề nghị", review_package: "Duyệt gói đề nghị", export_package: "Xuất bản nháp",
   indicators_promoted: "Duyệt chỉ báo", indicators_revoked: "Gỡ chỉ báo", indicators_revoked_auto: "Thu hồi điều kiện tra cứu",
   llm_generate: "Xử lý yêu cầu AI", sec_login_success: "Đăng nhập thành công", sec_login_failed: "Đăng nhập thất bại", sec_login_throttled: "Giới hạn đăng nhập",
@@ -45,14 +45,23 @@ const ActionSchema = z
   .regex(/^[a-zA-Z0-9_.:-]*$/);
 export type AuditSearchParams = Record<string, string | string[] | undefined>;
 
+const TargetIdSchema = z.string().trim().max(100);
+const DateSchema = z.string().date();
+
 export function parseAuditFilters(params: AuditSearchParams) {
   const page = PageSchema.safeParse(params.page);
   const actor = ActorSchema.safeParse(params.actor);
   const action = ActionSchema.safeParse(params.action);
+  const targetId = TargetIdSchema.safeParse(params.target_id);
+  const from = DateSchema.safeParse(params.from);
+  const to = DateSchema.safeParse(params.to);
   return {
     page: page.success ? page.data : 1,
     actor: actor.success ? actor.data : undefined,
     action: action.success && action.data ? action.data : undefined,
+    target_id: targetId.success && targetId.data ? targetId.data : undefined,
+    from: from.success ? from.data : undefined,
+    to: to.success ? to.data : undefined,
   };
 }
 
@@ -60,6 +69,9 @@ export function auditPageHref(filters: ReturnType<typeof parseAuditFilters>, pag
   const query = new URLSearchParams({ page: String(Math.max(1, page)) });
   if (filters.actor) query.set("actor", filters.actor);
   if (filters.action) query.set("action", filters.action);
+  if (filters.target_id) query.set("target_id", filters.target_id);
+  if (filters.from) query.set("from", filters.from);
+  if (filters.to) query.set("to", filters.to);
   return `/analyst/audit?${query}`;
 }
 

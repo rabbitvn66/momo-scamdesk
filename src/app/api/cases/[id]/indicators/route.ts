@@ -2,14 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAnalyst } from "@/lib/auth/session";
 import { createErrorResponse } from "@/lib/http/errors";
-import { getCaseById } from "@/lib/db/queries/cases";
-import { getEntitiesByCaseId } from "@/lib/db/queries/entities";
-import { logAuditEvent } from "@/lib/db/queries/audit";
-import { evaluateIndicatorEligibility } from "@/lib/indicators/eligibility";
-import {
-  countDistinctEligibleCasesForEntity,
-  setEntitiesLookupEligible,
-} from "@/lib/db/queries/indicators";
+import { mutateCaseIndicators } from "@/lib/db/queries/indicators";
 
 const IndicatorsActionSchema = z.object({
   action: z.enum(["promote", "revoke"]),
@@ -24,141 +17,41 @@ const IndicatorsActionSchema = z.object({
     .max(500, "Lý do tối đa 500 ký tự"),
 });
 
-export async function POST(
-  req: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
+export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const session = await requireAnalyst();
-  if (session instanceof NextResponse) {
-    return session;
-  }
-
+  if (session instanceof NextResponse) return session;
   const { id } = await context.params;
-
+  if (!z.string().uuid().safeParse(id).success) return createErrorResponse("not_found", "Không tìm thấy hồ sơ.");
+  // Bound the request before schema traversal.
+  const limit = 16 * 1024;
+  if (Number(req.headers.get("content-length") ?? 0) > limit) {
+    await req.body?.cancel().catch(() => {});
+    return createErrorResponse("too_large", "Dữ liệu cập nhật quá lớn.");
+  }
+  const reader = req.body?.getReader();
+  if (!reader) return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ.");
   let body: unknown;
   try {
-    body = await req.json();
-  } catch {
-    return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ.");
-  }
-
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    while (true) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel().catch(() => {});
+        return createErrorResponse("too_large", "Dữ liệu cập nhật quá lớn.");
+      }
+      chunks.push(value);
+    }
+    body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch { return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ."); }
+  finally { reader.releaseLock(); }
   const parsed = IndicatorsActionSchema.safeParse(body);
-  if (!parsed.success) {
-    return createErrorResponse(
-      "invalid_input",
-      parsed.error.issues[0]?.message ?? "Dữ liệu đầu vào không hợp lệ."
-    );
-  }
-
-  const caseRow = await getCaseById(id);
-  if (!caseRow) {
-    return createErrorResponse("not_found", "Không tìm thấy ca.");
-  }
-
-  const caseEntities = await getEntitiesByCaseId(id);
-  const entityMap = new Map(caseEntities.map((e) => [e.id, e]));
-  const uniqueIds = Array.from(new Set(parsed.data.entity_ids));
-  const skipped: Array<{ entity_id: string; reason_code: string }> = [];
-
-  if (parsed.data.action === "promote") {
-    const promoted: string[] = [];
-
-    for (const entityId of uniqueIds) {
-      const entity = entityMap.get(entityId);
-      if (!entity) {
-        skipped.push({ entity_id: entityId, reason_code: "not_in_case" });
-        continue;
-      }
-
-      const countRes = await countDistinctEligibleCasesForEntity(
-        entity.type,
-        entity.value_normalized
-      );
-      if (!countRes.ok) {
-        return createErrorResponse(
-          "db_unavailable",
-          "Không thể kiểm tra điều kiện định danh lúc này."
-        );
-      }
-
-      const eligibility = evaluateIndicatorEligibility({
-        caseOutcome: caseRow.outcome,
-        confirmedBy: entity.confirmed_by,
-        needsConfirmation: Boolean(entity.needs_confirmation),
-        distinctCasesCount: countRes.count,
-      });
-
-      if (eligibility.eligible) {
-        promoted.push(entityId);
-      } else {
-        skipped.push({ entity_id: entityId, reason_code: eligibility.reason_code });
-      }
-    }
-
-    const updateRes = await setEntitiesLookupEligible(id, promoted, true);
-    if (!updateRes.ok) {
-      return createErrorResponse(
-        "db_unavailable",
-        "Không thể cập nhật trạng thái tra cứu."
-      );
-    }
-
-    await logAuditEvent({
-      actor: "analyst",
-      action: "indicators_promoted",
-      target_type: "case",
-      target_id: id,
-      detail: {
-        case_id: id,
-        promoted_count: promoted.length,
-        promoted_ids: promoted,
-        skipped,
-        reason: parsed.data.reason,
-      },
-    });
-
-    return NextResponse.json({
-      success: true,
-      promoted,
-      skipped,
-    });
-  }
-
-  // action === "revoke"
-  const revoked: string[] = [];
-  for (const entityId of uniqueIds) {
-    if (!entityMap.has(entityId)) {
-      skipped.push({ entity_id: entityId, reason_code: "not_in_case" });
-    } else {
-      revoked.push(entityId);
-    }
-  }
-
-  const updateRes = await setEntitiesLookupEligible(id, revoked, false);
-  if (!updateRes.ok) {
-    return createErrorResponse(
-      "db_unavailable",
-      "Không thể cập nhật trạng thái tra cứu."
-    );
-  }
-
-  await logAuditEvent({
-    actor: "analyst",
-    action: "indicators_revoked",
-    target_type: "case",
-    target_id: id,
-    detail: {
-      case_id: id,
-      revoked_count: revoked.length,
-      revoked_ids: revoked,
-      skipped,
-      reason: parsed.data.reason,
-    },
-  });
-
-  return NextResponse.json({
-    success: true,
-    revoked,
-    skipped,
-  });
+  if (!parsed.success) return createErrorResponse("invalid_input", parsed.error.issues[0]?.message ?? "Dữ liệu đầu vào không hợp lệ.");
+  try {
+    const saved = await mutateCaseIndicators(id, parsed.data, session.userId ?? "analyst");
+    if (!saved) return createErrorResponse("not_found", "Không tìm thấy hồ sơ.");
+    return NextResponse.json({success:true,...saved,audit_saved:true});
+  } catch { return createErrorResponse("db_unavailable", "Không thể lưu trạng thái tra cứu và nhật ký. Vui lòng tải lại hồ sơ."); }
 }

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { z } from "zod";
 import { requireAnalyst } from "@/lib/auth/session";
-import { discardUnprocessedCase, getCasesList, insertCase, updateCaseStatusDegraded } from "@/lib/db/queries/cases";
+import { discardUnprocessedCase, getCasesQueue, insertCase, updateCaseStatusDegraded } from "@/lib/db/queries/cases";
 import { insertCaseFile } from "@/lib/db/queries/caseFiles";
 import { processCase } from "@/lib/cases/process";
 import { buildReporterReview } from "@/lib/cases/review";
@@ -25,15 +26,42 @@ const TEXT_MAX_CHARS = 5000;
  * - GET: Analyst xem danh sách ca trong hàng đợi sắp theo urgency_score DESC, created_at DESC.
  */
 
-export async function GET() {
+const CasesQuerySchema = z.object({
+  q: z.string().trim().max(120).optional(),
+  status: z.enum(["all", "processing", "needs_confirmation", "ready", "in_progress", "closed", "degraded"]).default("all"),
+  family: z.string().trim().max(64).default("all"),
+  source: z.enum(["non_sim", "all", "reporter", "seed", "sim"]).default("non_sim"),
+  owner: z.string().trim().max(80).default("all"),
+  sort: z.enum(["priority", "newest", "oldest", "amount"]).default("priority"),
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export async function GET(req: NextRequest) {
   const analystGuard = await requireAnalyst();
   if (analystGuard instanceof NextResponse) {
     return analystGuard;
   }
 
+  const sp = req.nextUrl.searchParams;
+  const parsed = CasesQuerySchema.safeParse({
+    q: sp.get("q") ?? undefined,
+    status: sp.get("status") ?? undefined,
+    family: sp.get("family") ?? undefined,
+    source: sp.get("source") ?? undefined,
+    owner: sp.get("owner") ?? undefined,
+    sort: sp.get("sort") ?? undefined,
+    page: sp.get("page") ?? undefined,
+    pageSize: sp.get("pageSize") ?? undefined,
+  });
+
+  if (!parsed.success) {
+    return createErrorResponse("invalid_input", "Tham số lọc hàng đợi không hợp lệ");
+  }
+
   try {
-    const casesList = await getCasesList();
-    return NextResponse.json({ cases: casesList });
+    const result = await getCasesQueue(parsed.data);
+    return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return createErrorResponse("db_unavailable", "Chưa tải được hàng đợi ca. Vui lòng thử lại sau.");
   }
