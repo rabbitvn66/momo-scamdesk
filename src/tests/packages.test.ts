@@ -286,7 +286,7 @@ describe("T4: Owner Action Package", () => {
       const fallbackDraft = await draftActionPackage(builtInput, []);
 
       expect(fallbackDraft).toBeDefined();
-      expect(fallbackDraft.title).toContain("Đề nghị rà soát và kiểm soát rủi ro");
+      expect(fallbackDraft.title).toContain("Báo cáo đánh giá rủi ro");
       expect(fallbackDraft.generation_mode).toBe("fallback");
       expect(fallbackDraft.missing_fields.some((m) => m.includes("AI tạm thời gián đoạn"))).toBe(true);
       expect(fallbackDraft.disclaimer.includes("illustrative")).toBe(true);
