@@ -64,7 +64,7 @@ export function PrecheckClient() {
   const [referLoading, setReferLoading] = useState(false);
   const referLock = useRef(false);
   const checkGeneration = useRef(0);
-  const [checkedSnapshot, setCheckedSnapshot] = useState<{ payload: string; key: string; secret: string } | null>(null);
+  const [checkedSnapshot, setCheckedSnapshot] = useState<{ payload: string; key: string; secret: string; assessment: string | null } | null>(null);
   const [referredCaseId, setReferredCaseId] = useState<string | null>(null);
   const [referredAt, setReferredAt] = useState<string | null>(null);
   const focusResult = useResultFocus(result || errorMsg || simActionNote);
@@ -137,7 +137,7 @@ export function PrecheckClient() {
       if (generation !== checkGeneration.current) return;
       setResult(precheckResult);
       const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, "0")).join("");
-      setCheckedSnapshot({ payload: JSON.stringify(input), key: randomHex(), secret: randomHex() });
+      setCheckedSnapshot({ payload: JSON.stringify(input), key: randomHex(), secret: randomHex(), assessment: precheckResult.assessment_token ?? null });
       if (precheckResult.level === "medium") {
         setCountdown(30);
       } else {
@@ -151,7 +151,7 @@ export function PrecheckClient() {
   }
 
   async function handleRefer() {
-    if (referLock.current || loading || referredCaseId || !result || result.level === "low" || !checkedSnapshot) return;
+    if (referLock.current || loading || referredCaseId || !result || result.level === "low" || !checkedSnapshot?.assessment) return;
     referLock.current = true;
     if (JSON.stringify(currentInput()) !== checkedSnapshot.payload) {
       referLock.current = false;
@@ -163,7 +163,8 @@ export function PrecheckClient() {
       const res = await fetchClient("/api/precheck/refer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...JSON.parse(checkedSnapshot.payload), idempotency_key: checkedSnapshot.key, requester_secret: checkedSnapshot.secret }),
+        body: JSON.stringify({ ...JSON.parse(checkedSnapshot.payload), idempotency_key: checkedSnapshot.key,
+          requester_secret: checkedSnapshot.secret, assessment_token: checkedSnapshot.assessment }),
       });
       const data = await readClientJson(res, z.object({ message: z.string(), case_id: z.string().uuid(), access_token: z.string().min(1), submitted_at: z.string(), status: z.string() }));
       sessionStorage.setItem(`case:${data.case_id}`, data.access_token);
@@ -521,7 +522,7 @@ export function PrecheckClient() {
                   </button>}
                   <button
                     type="button"
-                    disabled={referLoading || referredCaseId !== null}
+                    disabled={referLoading || referredCaseId !== null || !checkedSnapshot?.assessment}
                     onClick={handleRefer}
                     className={secondaryButton}
                   >

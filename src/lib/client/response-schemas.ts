@@ -11,6 +11,7 @@ export const ReporterReviewSchema = z.object({
 });
 
 export const PrecheckResponseSchema = z.object({
+  assessment_token: z.string().min(1).optional(),
   level: z.enum(["low", "medium", "high"]), score: z.number(),
   signals: z.array(z.object({ code: z.string(), points: z.number(), reason_vi: z.string() })),
   config_version: z.string(), illustrative: z.literal(true), intel_available: z.boolean(),

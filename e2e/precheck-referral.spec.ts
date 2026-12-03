@@ -1,5 +1,5 @@
-import { createHash, randomBytes } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { createHash, createHmac, randomBytes } from "node:crypto";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 import postgres from "postgres";
 
 function isIsolatedTestDatabase(): boolean {
@@ -26,15 +26,23 @@ const input = (recipient = "DEMO-ACC-9001") => ({
   context: { first_time_recipient: true, typical_amount_vnd: 2_000_000, guided_by_third_party: true },
 });
 const credentials = () => ({ idempotency_key: randomBytes(32).toString("hex"), requester_secret: randomBytes(32).toString("hex") });
+async function withAssessment(request: APIRequestContext, values: Record<string, unknown>) {
+  const response = await request.post("/api/precheck", { data: values, headers: freshHeaders() });
+  expect(response.status()).toBe(200);
+  const result = await response.json();
+  expect(result.assessment_token).toMatch(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+  return { ...values, assessment_token: result.assessment_token as string };
+}
 
 test("@db TASK030 concurrent retry, token isolation and risk recomputation", async ({ request }) => {
   test.skip(!isolated, isolationMessage);
   test.setTimeout(120000);
+  const headers = freshHeaders();
   const keys = credentials();
-  const body = { ...input(), ...keys, level: "low", score: 0 };
+  const body = await withAssessment(request, { ...input(), ...keys, level: "low", score: 0 });
   const responses = await Promise.all([
-    request.post("/api/precheck/refer", { data: body }),
-    request.post("/api/precheck/refer", { data: body }),
+    request.post("/api/precheck/refer", { data: body, headers }),
+    request.post("/api/precheck/refer", { data: body, headers }),
   ]);
   expect(responses.map(response => response.status()).sort()).toEqual([200, 201]);
   const [first, second] = await Promise.all(responses.map(response => response.json()));
@@ -42,12 +50,16 @@ test("@db TASK030 concurrent retry, token isolation and risk recomputation", asy
   expect(second.access_token).toBe(first.access_token);
   expect(first.status).toBe("needs_confirmation");
   expect(responses[0].headers()["cache-control"]).toContain("no-store");
-  expect((await request.post("/api/precheck/refer", { data: { ...body, amount_vnd: 46_000_000 } })).status()).toBe(409);
-  expect((await request.post("/api/precheck/refer", { data: { ...body, requester_secret: credentials().requester_secret } })).status()).toBe(409);
+  expect((await request.post("/api/precheck/refer", { data: { ...body, amount_vnd: 46_000_000 }, headers })).status()).toBe(409);
+  expect((await request.post("/api/precheck/refer", { data: { ...body, requester_secret: credentials().requester_secret }, headers })).status()).toBe(409);
+  const [assessmentPayload, assessmentSignature] = body.assessment_token.split(".");
+  const tampered = `${assessmentPayload}.${assessmentSignature[0] === "A" ? "B" : "A"}${assessmentSignature.slice(1)}`;
+  expect((await request.post("/api/precheck/refer", { data: { ...body, ...credentials(), assessment_token: tampered }, headers })).status()).toBe(400);
+  expect((await request.post("/api/precheck/refer", { data: { ...body, ...credentials(), amount_vnd: 46_000_000 }, headers })).status()).toBe(400);
   const path = `/api/precheck/referrals/${first.case_id}`;
   expect((await request.get(path)).status()).toBe(404);
   expect((await request.get(path, { headers: { "x-case-token": "0".repeat(64) } })).status()).toBe(404);
-  const other = await request.post("/api/precheck/refer", { data: { ...input("DEMO-ACC-9012"), ...credentials() } });
+  const other = await request.post("/api/precheck/refer", { data: await withAssessment(request, { ...input("DEMO-ACC-9012"), ...credentials() }), headers });
   expect(other.status()).toBe(201);
   const otherId = (await other.json()).case_id;
   expect((await request.get(`/api/precheck/referrals/${otherId}`, { headers: { "x-case-token": first.access_token } })).status()).toBe(404);
@@ -56,23 +68,23 @@ test("@db TASK030 concurrent retry, token isolation and risk recomputation", asy
   const view = await own.json();
   expect(view).toMatchObject({ status: "needs_confirmation", planned_amount_vnd: 45_000_000, sent_feedback: null });
   expect(Object.keys(view).sort()).toEqual(["case_id", "guidance", "is_synthetic", "level", "planned_amount_vnd", "reference", "sent_feedback", "status", "submitted_at"]);
-  const medium = await request.post("/api/precheck/refer", { data: {
+  const medium = await request.post("/api/precheck/refer", { data: await withAssessment(request, {
     ...input("DEMO-ACC-9013"), amount_vnd: 1_000_000, memo: "OTP trong tình huống mô phỏng",
     context: { first_time_recipient: true, typical_amount_vnd: 1_000_000, guided_by_third_party: false },
     ...credentials(),
-  } });
+  }), headers });
   expect(medium.status()).toBe(201);
   const mediumCase = await medium.json();
   const mediumView = await request.get(`/api/precheck/referrals/${mediumCase.case_id}`, { headers: { "x-case-token": mediumCase.access_token } });
   expect((await mediumView.json()).level).toBe("medium");
   const low = { ...input("DEMO-PHONE-9999"), amount_vnd: 150_000, memo: "Tien an trua",
     context: { first_time_recipient: false, typical_amount_vnd: 200_000, guided_by_third_party: false }, ...credentials(), level: "high" };
-  expect((await request.post("/api/precheck/refer", { data: low })).status()).toBe(400);
+  expect((await request.post("/api/precheck/refer", { data: await withAssessment(request, low), headers })).status()).toBe(400);
 });
 
 test("@db TASK030 referral token cannot use report review or reporter confirmation", async ({ request }) => {
   test.skip(!isolated, isolationMessage);
-  const created = await request.post("/api/precheck/refer", { data: { ...input("DEMO-ACC-9031"), ...credentials() } });
+  const created = await request.post("/api/precheck/refer", { data: await withAssessment(request, { ...input("DEMO-ACC-9031"), ...credentials() }), headers: freshHeaders() });
   expect(created.status()).toBe(201);
   const { case_id: id, access_token: token } = await created.json();
   const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -101,6 +113,7 @@ test("@db TASK030 referral token cannot use report review or reporter confirmati
 
 test("@db TASK030 authenticated replay survives risk change and returns current status", async ({ request }) => {
   test.skip(!isolated, isolationMessage);
+  const headers = freshHeaders();
   const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
   const recipient = `DEMO-ACC-${randomBytes(5).toString("hex").toUpperCase()}`;
   const [intelCase] = await sql<{ id: string }[]>`
@@ -109,18 +122,27 @@ test("@db TASK030 authenticated replay survives risk change and returns current 
   try {
     await sql`INSERT INTO entities (case_id, type, value_normalized, value_masked, lookup_eligible, needs_confirmation)
       VALUES (${intelCase.id}, 'account', ${recipient}, 'DEMO-ACC-***', true, false)`;
-    const body = { recipient, amount_vnd: 150_000, memo: "Giao dịch mô phỏng", context: {
+    const body = await withAssessment(request, { recipient, amount_vnd: 150_000, memo: "Giao dịch mô phỏng", context: {
       first_time_recipient: false, typical_amount_vnd: 150_000, guided_by_third_party: false,
-    }, ...credentials() };
-    const first = await request.post("/api/precheck/refer", { data: body });
+    }, ...credentials() });
+    const first = await request.post("/api/precheck/refer", { data: body, headers });
     expect(first.status()).toBe(201);
     const saved = await first.json();
     await sql`UPDATE entities SET lookup_eligible = false WHERE case_id = ${intelCase.id}`;
-    expect((await request.post("/api/precheck/refer", { data: { ...body, ...credentials() } })).status()).toBe(400);
-    expect((await request.post("/api/precheck/refer", { data: { ...body, requester_secret: credentials().requester_secret } })).status()).toBe(409);
-    expect((await request.post("/api/precheck/refer", { data: { ...body, memo: "Đã đổi nội dung" } })).status()).toBe(409);
+    const lowNow = await withAssessment(request, { ...body, ...credentials() });
+    expect((await request.post("/api/precheck/refer", { data: lowNow, headers })).status()).toBe(400);
+    expect((await request.post("/api/precheck/refer", { data: { ...body, requester_secret: credentials().requester_secret }, headers })).status()).toBe(409);
+    expect((await request.post("/api/precheck/refer", { data: { ...body, memo: "Đã đổi nội dung" }, headers })).status()).toBe(409);
     await sql`UPDATE cases SET status = 'ready' WHERE id = ${saved.case_id}`;
-    const replay = await request.post("/api/precheck/refer", { data: body });
+    const [encoded] = body.assessment_token.split(".");
+    const issued = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as Record<string, unknown>;
+    issued.issued_at = Date.now() - 20 * 60 * 1000;
+    issued.expires_at = (issued.issued_at as number) + 15 * 60 * 1000;
+    const past = Buffer.from(JSON.stringify(issued)).toString("base64url");
+    const signature = createHmac("sha256", process.env.SESSION_SECRET!).update(`precheck-assessment:v1:${past}`).digest("base64url");
+    const expiredAssessment = `${past}.${signature}`;
+    expect((await request.post("/api/precheck/refer", { data: { ...body, ...credentials(), assessment_token: expiredAssessment }, headers })).status()).toBe(400);
+    const replay = await request.post("/api/precheck/refer", { data: { ...body, assessment_token: expiredAssessment }, headers });
     expect(replay.status()).toBe(200);
     expect(await replay.json()).toMatchObject({ case_id: saved.case_id, access_token: saved.access_token, status: "ready", replayed: true });
   } finally {
@@ -287,7 +309,7 @@ test("@db TASK030 stale analyst drafts conflict and sent feedback is immutable",
   const firstAnalyst = await browser.newContext({ baseURL, extraHTTPHeaders: testHeaders });
   const secondAnalyst = await browser.newContext({ baseURL, extraHTTPHeaders: testHeaders });
   try {
-    const created = await reporter.request.post("/api/precheck/refer", { data: { ...input("DEMO-ACC-9011"), ...credentials() } });
+    const created = await reporter.request.post("/api/precheck/refer", { data: await withAssessment(reporter.request, { ...input("DEMO-ACC-9011"), ...credentials() }), headers: freshHeaders() });
     expect(created.status()).toBe(201);
     const { case_id: id, access_token: token } = await created.json();
     for (const context of [firstAnalyst, secondAnalyst]) {
@@ -333,9 +355,9 @@ test("@db TASK030 entity and audit failures roll back the whole referral", async
       await sql.unsafe(`CREATE OR REPLACE FUNCTION task030_fail_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF ${triggerCondition} THEN RAISE EXCEPTION 'task030 test failure'; END IF; RETURN NEW; END $$`);
       await sql.unsafe(`CREATE TRIGGER task030_fail_before_insert BEFORE INSERT ON ${triggerTable} FOR EACH ROW EXECUTE FUNCTION task030_fail_insert()`);
       try {
-        const response = await request.post("/api/precheck/refer", { headers: rollbackHeaders, data: {
-          ...input("DEMO-ACC-ROLLBACK"), memo: `Chuyen tien doi soat ${marker}`, ...credentials(),
-        } });
+        const body = await withAssessment(request, { ...input("DEMO-ACC-ROLLBACK"),
+          memo: `Chuyen tien doi soat ${marker}`, ...credentials() });
+        const response = await request.post("/api/precheck/refer", { headers: rollbackHeaders, data: body });
         expect(response.status()).toBe(503);
         const [count] = await sql<{ count: number }[]>`SELECT count(*)::int AS count FROM cases WHERE raw_text LIKE ${`%${marker}%`}`;
         expect(count?.count).toBe(0);

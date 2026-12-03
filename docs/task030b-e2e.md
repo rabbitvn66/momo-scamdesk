@@ -13,6 +13,8 @@ export E2E_WITH_DB=1
 
 `E2E_TEST_DATABASE_URL` phải khớp chính xác `DATABASE_URL`; host phải là loopback, tên DB phải có tiền tố `mori_e2e_`, port phải rõ ràng và không được đặt `BASE_URL`. Nếu bật `E2E_WITH_DB=1` mà thiếu điều kiện nào, suite TASK 030 dừng với lỗi cấu hình. Việc đặt tên không thay thế kiểm tra vận hành: xác nhận Docker container và DB thực sự tách biệt trước khi chạy.
 
+`/api/precheck` trả assessment có chữ ký server, gắn với đầu vào đã chuẩn hóa, phiên bản luật, tín hiệu AI và thời hạn 15 phút. Gửi referral mới cần assessment hợp lệ; retry idempotency của hồ sơ đã lưu vẫn khôi phục được sau khi assessment hết hạn. Token này chỉ nằm trong body request/response riêng tư, không đưa vào URL hoặc báo cáo test.
+
 Trên **DB test mới tạo**:
 
 ```bash
