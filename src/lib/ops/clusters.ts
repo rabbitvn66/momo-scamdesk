@@ -13,6 +13,13 @@ export interface ClusterCaseInput {
   created_at: Date | string;
 }
 
+export interface ClusterEntityInput {
+  case_id: string | null;
+  type: string;
+  value_normalized: string;
+  confirmed_by?: string | null;
+}
+
 export interface CampaignCluster {
   size: number;
   scenario_family: string;
@@ -54,7 +61,8 @@ function toMs(val: Date | string): number {
 export function buildCampaignClusters(
   edges: readonly ClusterEdgeInput[],
   cases: readonly ClusterCaseInput[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  clusterEntities?: readonly ClusterEntityInput[]
 ): CampaignCluster[] {
   const cutoffMs = now.getTime() - 30 * 24 * 60 * 60 * 1000;
   const caseMap = new Map<string, ClusterCaseInput>();
@@ -119,10 +127,31 @@ export function buildCampaignClusters(
       }
     }
 
+    let sharedIndicatorsCount: number | null = null;
+    if (clusterEntities !== undefined) {
+      const casesByIndicator = new Map<string, Set<string>>();
+      for (const ent of clusterEntities) {
+        if (!ent.case_id || !memberIds.has(ent.case_id)) continue;
+        if (ent.confirmed_by === null || ent.confirmed_by === undefined) continue;
+        const key = `${ent.type}\0${ent.value_normalized}`;
+        let set = casesByIndicator.get(key);
+        if (!set) {
+          set = new Set();
+          casesByIndicator.set(key, set);
+        }
+        set.add(ent.case_id);
+      }
+      let count = 0;
+      for (const set of casesByIndicator.values()) {
+        if (set.size >= 2) count += 1;
+      }
+      sharedIndicatorsCount = count;
+    }
+
     clusters.push({
       size: memberIds.size,
       scenario_family: topFamily,
-      shared_indicators_count: null,
+      shared_indicators_count: sharedIndicatorsCount,
       case_ids: [...memberIds].sort(),
       first_seen: new Date(firstMs === Number.POSITIVE_INFINITY ? now.getTime() : firstMs).toISOString(),
       last_seen: new Date(lastMs || now.getTime()).toISOString(),

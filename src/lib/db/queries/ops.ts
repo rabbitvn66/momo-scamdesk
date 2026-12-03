@@ -1,4 +1,4 @@
-import { and, count, eq, gte, inArray, ne } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   caseLinks,
@@ -157,7 +157,7 @@ export async function getOpsSummary(): Promise<OpsSummary> {
       );
     }),
     safeMetric(async () => {
-      const [edgeRows, caseRows] = await Promise.all([
+      const [edgeRows, caseRows, entityRows] = await Promise.all([
         db
           .select({
             case_a: caseLinks.case_a,
@@ -172,6 +172,7 @@ export async function getOpsSummary(): Promise<OpsSummary> {
               gte(caseLinks.created_at, since30d)
             )
           )
+          .orderBy(desc(caseLinks.created_at), desc(caseLinks.id))
           .limit(500),
         db
           .select({
@@ -182,8 +183,17 @@ export async function getOpsSummary(): Promise<OpsSummary> {
           })
           .from(cases)
           .where(ne(cases.source, "sim")),
+        db
+          .select({
+            case_id: entities.case_id,
+            type: entities.type,
+            value_normalized: entities.value_normalized,
+            confirmed_by: entities.confirmed_by,
+          })
+          .from(entities)
+          .where(and(isNotNull(entities.confirmed_by), isNotNull(entities.case_id))),
       ]);
-      return buildCampaignClusters(edgeRows, caseRows, now);
+      return buildCampaignClusters(edgeRows, caseRows, now, entityRows);
     }),
   ]);
 

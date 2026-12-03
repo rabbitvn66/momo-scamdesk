@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import type { OpsSummary } from "@/lib/db/queries/ops";
 import { displayLabel } from "@/lib/analyst/labels";
+import { caseReference } from "@/lib/analyst/references";
 
 function formatTimeHHmm(iso: string): string {
   const d = new Date(iso);
@@ -186,7 +187,11 @@ export function OpsSummaryStrip({ summary }: { summary: OpsSummary }) {
                     </svg>
                     <div><span className="font-semibold text-ink-900">{displayLabel(cl.scenario_family)}</span>{" "}
                     <span className="text-ink-600">
-                      ({cl.size} hồ sơ · số chỉ báo chia sẻ chưa thống kê)
+                      ({cl.size} hồ sơ ·{" "}
+                      {cl.shared_indicators_count !== null
+                        ? `${cl.shared_indicators_count} định danh dùng chung`
+                        : "định danh dùng chung: không khả dụng"}
+                      )
                     </span></div>
                   </div>
                   <div className="flex flex-col items-start gap-2">
@@ -204,7 +209,7 @@ export function OpsSummaryStrip({ summary }: { summary: OpsSummary }) {
                       <div className="flex flex-wrap gap-x-4 gap-y-2">
                         {cl.case_ids.map((id) => (
                           <Link key={id} href={`/analyst/cases/${id}`} className="text-primary underline underline-offset-2">
-                            HS-{id.slice(-8)}
+                            {caseReference(id)}
                           </Link>
                         ))}
                       </div>
