@@ -145,7 +145,7 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
       const content = (async () => {
         const { package: fresh } = await packagesRequest(`${url}/${encodeURIComponent(pkg.id)}`, DetailSchema);
         if (fresh.id !== pkg.id || fresh.status !== "exported" || fresh.revision !== pkg.revision || fresh.privacy_review_required || fresh.outcome_review_required) {
-          throw new Error("Đề nghị không còn phù hợp để sao chép. Vui lòng tải lại danh sách.");
+          throw new Error("Báo cáo không còn phù hợp để sao chép. Vui lòng tải lại danh sách.");
         }
         return packageCopyText(fresh);
       })();
@@ -173,19 +173,17 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
       aria-busy={loading || busy !== null}
       className="min-w-0 space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5"
     >
-      <h2 className="text-lg font-bold text-plum-900">Đề nghị phối hợp xử lý</h2>
+      <h2 className="text-lg font-bold text-plum-900">Lập báo cáo xử lý</h2>
       <p className="text-sm text-ink-600">
-        Bản nháp phục vụ phối hợp nội bộ; chuyên viên phải kiểm tra, duyệt, xuất nội dung và tự thực hiện qua kênh chính thức. Xuất nội dung không có nghĩa là đã gửi hoặc đã xử lý.
+        AI hỗ trợ tổng hợp hồ sơ thành báo cáo. Chuyên viên kiểm tra, chỉnh sửa và xác nhận trước khi xuất. Mori không tự gửi báo cáo hoặc thực hiện biện pháp xử lý.
       </p>
       {!canCreate && (
-        <p id="packages-unavailable" className="rounded-xl border-l-4 border-warning bg-warning-bg p-3 text-sm">Chỉ soạn đề nghị từ hồ sơ sẵn sàng, đang điều tra hoặc đã đóng.</p>
+        <p id="packages-unavailable" className="rounded-xl border-l-4 border-warning bg-warning-bg p-3 text-sm">Chỉ lập báo cáo từ hồ sơ sẵn sàng, đang điều tra hoặc đã đóng.</p>
       )}
-      {caseStatus === "closed" && <p className="text-sm text-ink-600">Soạn đề nghị từ hồ sơ đã đóng không mở lại hoặc thay đổi kết luận hồ sơ.</p>}
+      {caseStatus === "closed" && <p className="text-sm text-ink-600">Lập báo cáo từ hồ sơ đã đóng không mở lại hoặc thay đổi kết luận hồ sơ.</p>}
       <div className="grid gap-3 rounded-xl bg-bg p-3 text-xs text-ink-900 sm:grid-cols-2">
-        <p><strong>Quản lý rủi ro:</strong> đề xuất rà soát và kiểm soát rủi ro;
-          không tự khóa, chặn hay gửi yêu cầu ra ngoài.</p>
-        <p><strong>Pháp chế:</strong> tổng hợp dữ kiện, bằng chứng, thông tin còn thiếu
-          và nội dung đã che để phục vụ phối hợp chính thức; chưa phải công văn đã gửi.</p>
+        <p><strong>Báo cáo đánh giá rủi ro:</strong> tổng hợp dấu hiệu, kết luận và hướng xử lý cần xem xét.</p>
+        <p><strong>Báo cáo tổng hợp bằng chứng:</strong> tập hợp dữ kiện, trích đoạn đã kiểm chứng, thông tin còn thiếu và dữ liệu đã che.</p>
       </div>
       <div className="flex flex-wrap gap-3">
         {(["risk_lead", "legal"] as const).map((recipient) => (
@@ -198,7 +196,7 @@ export function PackagesPanel({ caseId, caseStatus }: { caseId: string; caseStat
             onClick={() => createDraft(recipient)}
             className={`w-full sm:w-auto lg:w-full ${primaryButton}`}
           >
-            {recipient === "risk_lead" ? "Soạn đề nghị quản lý rủi ro" : "Soạn hồ sơ phối hợp pháp chế"}
+            {recipient === "risk_lead" ? "Soạn báo cáo đánh giá rủi ro" : "Soạn báo cáo tổng hợp bằng chứng"}
           </button>
         ))}
       </div>
