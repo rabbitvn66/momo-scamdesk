@@ -72,12 +72,6 @@ return [
           >
             {caseReference(item.id)}
           </Link>
-          <Link
-            href={queueCaseHref(item.id, query, page)}
-            className={`text-xs font-semibold text-primary hover:underline ${controlFocus}`}
-          >
-            Xem hồ sơ →
-          </Link>
         </div>
         <Link
           href={queueCaseHref(item.id, query, page)}
