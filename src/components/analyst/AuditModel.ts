@@ -17,6 +17,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   sec_unauthorized_access: "Truy cập không đúng quyền", sec_injection_suspected: "Dấu hiệu chỉ dẫn bất thường", sec_rate_limited: "Giới hạn yêu cầu",
   advisory_drafted: "Soạn bản tin", advisory_edited: "Sửa bản tin", advisory_published: "Xuất bản bản tin", advisory_rejected: "Từ chối bản tin", advisory_archived: "Lưu trữ bản tin",
   security_alert_updated: "Cập nhật cảnh báo bảo mật", security_report_submitted: "Tiếp nhận báo cáo sự cố", security_report_updated: "Cập nhật báo cáo sự cố", precheck_referred: "Chuyển kiểm tra cho chuyên viên",
+  precheck_feedback_draft: "Lưu nháp phản hồi", precheck_feedback_sent: "Gửi phản hồi người dùng",
 };
 
 export function auditDetailSummary(detail: unknown): string {

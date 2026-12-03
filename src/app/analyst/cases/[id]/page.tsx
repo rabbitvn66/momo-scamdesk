@@ -8,6 +8,7 @@ import { queueReturnHref } from "@/lib/analyst/queue-navigation";
 import { mapApiErrorToMessage } from "@/lib/client/api";
 import { TacticProfileSchema, type TacticProfile } from "@/lib/ai/schemas/tactic-profile";
 import { PackagesPanel } from "@/components/analyst/PackagesPanel";
+import { ReferralFeedbackPanel } from "@/components/analyst/ReferralFeedbackPanel";
 import { IndicatorsPanel } from "@/components/analyst/IndicatorsPanel";
 import { LinkDecisionDialog } from "@/components/analyst/LinkDecisionDialog";
 import { MaskedValue } from "@/components/common/MaskedValue";
@@ -192,12 +193,13 @@ export default function CaseDetailPage() {
             <p className="mt-5 break-words font-medium">{item.summary || "Chưa có tóm tắt. Kiểm tra dữ liệu gốc và bằng chứng."}</p>
             <p className="mt-2 text-sm text-ink-600">Nhóm thủ đoạn: {show(item.scenario_family)} · Số tiền: {item.amount_vnd == null ? "Chưa rõ" : `${item.amount_vnd.toLocaleString("vi-VN")} ₫`} · Thời điểm: {item.transaction_time ? new Date(item.transaction_time).toLocaleString("vi-VN") : "Chưa rõ"}</p>
           </header>
+          <ReferralFeedbackPanel caseId={id} />
           {error && <p role="alert" className="rounded-xl border-l-4 border-danger bg-danger-bg p-4 text-danger">{error}</p>}
           {notice && <p role="status" className="rounded-xl border-l-4 border-success bg-surface p-4 text-success">{notice}</p>}
           {(item.status === "degraded" || item.status === "needs_confirmation") && (
             <section className="rounded-2xl border border-warning bg-warning-bg p-5 shadow-sm">
               <h2 className={titleClass}>
-                {item.status === "degraded" ? "Xử lý thủ công (AI chưa trích xuất được)" : "Xác nhận dữ liệu trích xuất"}
+                {item.raw_text?.startsWith("[Precheck mô phỏng") ? "Xác nhận thông tin người gửi cung cấp" : item.status === "degraded" ? "Xử lý thủ công (AI chưa trích xuất được)" : "Xác nhận dữ liệu trích xuất"}
               </h2>
               <p className="mt-1 text-sm text-ink-700">
                 Kiểm tra, bổ sung số tiền hoặc định danh nếu cần, sau đó xác nhận để tính lại độ ưu tiên, chạy đối chiếu và chuyển hồ sơ sang trạng thái Sẵn sàng.

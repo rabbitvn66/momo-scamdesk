@@ -19,6 +19,18 @@ export function DrillAdminPanel({ view }: { view: AdminView }) {
   const overview = view === "overview";
   return (
     <section className="space-y-5" aria-busy={busy || (!data && !error)}>
+      {view === "drills" && (
+        <div className="rounded-2xl border border-line bg-surface p-4 text-sm leading-6 text-ink-900">
+          <h2 className="font-bold text-plum-900">Cách theo dõi một đợt diễn tập</h2>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            <li>Chỉ kích hoạt sau khi nhân viên được thông báo về chương trình ở cấp tổ chức. Đợt mới vào hàng chờ, chưa tiết lộ kịch bản cho chuyên viên.</li>
+            <li>Lọc theo trạng thái: đang chờ, đang thực hiện, đã hoàn tất hoặc đã hủy. Chỉ đợt đang chờ mới hủy được.</li>
+            <li>Khi chuyên viên hoàn tất hoặc chủ động kết thúc, xem kết quả tại mục Kết quả. Điểm được tính từ rubric, không do AI quyết định.</li>
+            <li>Xem nhật ký ở mục Nhật ký diễn tập. Không chia sẻ nhãn, nội dung tình huống hay đáp án trước bước reveal.</li>
+          </ol>
+          <p className="mt-2 text-xs text-ink-600">Các đợt trong danh sách là dữ liệu diễn tập nội bộ synthetic, không phải kết quả kiểm thử bảo mật hệ thống thật.</p>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-ink-600">Phạm vi: tối đa 100 đợt gần nhất, không phải tổng số toàn hệ thống.</p>
         <button type="button" className={secondaryButton} disabled={busy} onClick={() => void refresh()}>Làm mới kết quả</button>
