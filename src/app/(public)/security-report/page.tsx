@@ -1,6 +1,11 @@
 import { SecurityReportForm } from "@/components/security/SecurityReportForm";
+import { getSession } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
 
-export default function SecurityReportPage() {
+export default async function SecurityReportPage() {
+  const session = await getSession();
+  if (session.role === "user") redirect("/me");
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 md:px-6 md:py-10">
       <header className="mb-6 space-y-3">
