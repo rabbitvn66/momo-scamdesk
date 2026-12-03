@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 type Run = { id: string; status: "draft" | "active" | "completed" | "ended"; created_at: Date };
-type Detail = { progress: { total: number; pending: number; in_progress: number; completed: number }; results: { completed: number; unprocessed: number; scores: { id: string; score: number | null; response_ms: number | null }[] } | null };
+type Detail = { progress: { total: number; pending: number; in_progress: number; completed: number; not_activated: number; unprocessed: number; missed: number; error: number }; results: { completed: number; unprocessed: number; not_activated: number; missed: number; error: number; scores: { id: string; score: number | null; response_ms: number | null }[] } | null };
 export function SecurityDrillRunsClient({ initialItems, ready }: { initialItems: Run[]; ready: boolean }) {
   const [items, setItems] = useState(initialItems);
   const [quantity, setQuantity] = useState(2);
@@ -23,14 +23,17 @@ export function SecurityDrillRunsClient({ initialItems, ready }: { initialItems:
         body: JSON.stringify(id ? { action } : { quantity }),
       });
       if (!response.ok) throw new Error("Thao tác không được lưu. Hãy tải lại trạng thái.");
-      await refresh();
+      await refresh(); setDetails({});
     } catch (error) { setMessage(error instanceof Error ? error.message : "Không kết nối được."); }
     finally { setBusy(false); }
   }
   async function inspect(id: string) {
-    const response = await fetch(`/api/admin/security-drills/${id}`, { cache: "no-store" });
-    if (!response.ok) { setMessage("Không tải được chi tiết đợt."); return; }
-    const detail: Detail = await response.json(); setDetails(previous => ({ ...previous, [id]: detail }));
+    setMessage("");
+    try {
+      const response = await fetch(`/api/admin/security-drills/${id}`, { cache: "no-store" });
+      if (!response.ok) throw new Error("Không tải được chi tiết đợt.");
+      const detail: Detail = await response.json(); setDetails(previous => ({ ...previous, [id]: detail }));
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Không thể kết nối."); }
   }
   if (!ready) return <p role="alert">Chưa kết nối được dữ liệu diễn tập.</p>;
   return <div className="space-y-4">
@@ -47,8 +50,8 @@ export function SecurityDrillRunsClient({ initialItems, ready }: { initialItems:
           {(item.status === "draft" || item.status === "active") && <button disabled={busy} onClick={() => void act(item.id, "end")} className="rounded border px-3 py-2">Kết thúc</button>}
           <button onClick={() => void inspect(item.id)} className="rounded border px-3 py-2">Xem tiến độ/kết quả</button>
         </div>
-        {detail && <div className="mt-3 text-sm">Tổng: {detail.progress.total} · Chờ: {detail.progress.pending} · Đang xử lý: {detail.progress.in_progress} · Hoàn thành: {detail.progress.completed}
-          {detail.results && <p>Kết quả đã hoàn thành: {detail.results.completed}; chưa xử lý: {detail.results.unprocessed}. Điểm có dữ liệu: {detail.results.scores.map(score => score.score ?? "Chưa đủ dữ liệu").join(", ") || "Chưa đủ dữ liệu"}.</p>}
+        {detail && <div className="mt-3 text-sm">Tổng: {detail.progress.total} · Chưa kích hoạt: {detail.progress.not_activated} · Chờ: {detail.progress.pending} · Đang xử lý: {detail.progress.in_progress} · Hoàn thành: {detail.progress.completed} · Chưa xử lý: {detail.progress.unprocessed} · Bỏ sót: {detail.progress.missed} · Lỗi: {detail.progress.error}
+          {detail.results ? <p>Kết quả đã hoàn thành: {detail.results.completed}; chưa xử lý: {detail.results.unprocessed}. Điểm có dữ liệu: {detail.results.scores.map(score => score.score ?? "Chưa đủ dữ liệu").join(", ") || "Chưa đủ dữ liệu"}.</p> : <p>Điểm và đáp án chỉ hiển thị sau khi kết thúc toàn bộ đợt.</p>}
         </div>}
       </li>;
     })}</ul>

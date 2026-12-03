@@ -14,6 +14,6 @@ export default async function HelpdeskPage() {
   return <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 md:px-6">
     <h1 className="text-2xl font-bold text-plum-900">Hỗ trợ CNTT</h1>
     <p className="text-sm text-ink-600">Yêu cầu hỗ trợ nội bộ; báo cáo lừa đảo của người dùng được xử lý tại Bàn điều tra.</p>
-    <HelpdeskQueue initialItems={items} ready={ready} />
+    <HelpdeskQueue initialItems={items} ready={ready} analystId={session.userId ?? ""} />
   </main>;
 }

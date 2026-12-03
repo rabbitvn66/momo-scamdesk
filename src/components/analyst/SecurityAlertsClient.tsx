@@ -183,6 +183,7 @@ export function SecurityAlertsClient({
                 {filtered.map((item) => (
                   <tr
                     key={item.id}
+                    id={`alert-${item.id}`}
                     onClick={() => setSelectedId(item.id)}
                     className={`cursor-pointer hover:bg-primary-50 ${
                       selected?.id === item.id ? "bg-primary-50" : ""
