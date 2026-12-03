@@ -2,7 +2,7 @@ import { ActionPackageRecipient } from "../ai/schemas/package";
 
 /**
  * @file templates.ts
- * @description Định nghĩa 2 mẫu gói kiến nghị hành động (Owner Action Package): Risk Lead & Legal.
+ * @description Định nghĩa hai mẫu báo cáo xử lý; giữ mã loại cũ để tương thích dữ liệu.
  * Cả hai mẫu đều gắn nhãn "illustrative" - là mẫu minh họa tự xây dựng, chưa được tổ chức nào xác minh.
  */
 
@@ -26,9 +26,9 @@ export const ACTION_PACKAGE_TEMPLATES: Record<ActionPackageRecipient, PackageTem
   risk_lead: {
     id: "tpl_risk_lead_v1",
     recipient: "risk_lead",
-    name: "Đề nghị rà soát và kiểm soát rủi ro",
+    name: "Báo cáo đánh giá rủi ro",
     label: "illustrative",
-    description: "Bản nháp đề xuất rà soát giao dịch nội bộ, xem xét đưa vào danh sách theo dõi tăng cường (Watchlist) và đối soát ngân hàng đối tác.",
+    description: "Bản nháp đánh giá dấu hiệu, kết luận hồ sơ và hướng xử lý cần chuyên viên xem xét.",
     required_fields: ["facts_established", "recommended_actions"],
     sections: [
       {
@@ -46,9 +46,9 @@ export const ACTION_PACKAGE_TEMPLATES: Record<ActionPackageRecipient, PackageTem
   legal: {
     id: "tpl_legal_v1",
     recipient: "legal",
-    name: "Hồ sơ bằng chứng phục vụ phối hợp pháp chế",
+    name: "Báo cáo tổng hợp bằng chứng",
     label: "illustrative",
-    description: "Bản nháp hồ sơ tổng hợp chứng cứ và định danh mạo danh phục vụ công văn phối hợp cơ quan chức năng.",
+    description: "Bản nháp tổng hợp dữ kiện, bằng chứng đã kiểm chứng và thông tin cần bổ sung.",
     required_fields: ["facts_established", "evidence_summary", "redacted_fields"],
     sections: [
       {
