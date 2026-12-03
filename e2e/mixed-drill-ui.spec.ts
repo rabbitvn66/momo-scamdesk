@@ -10,6 +10,7 @@ test("@db Admin and Analyst finish a mixed run through their real screens", asyn
   const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
   const admin = await browser.newContext({ baseURL });
   const analyst = await browser.newContext({ baseURL });
+  await analyst.setExtraHTTPHeaders({ "x-forwarded-for": `198.18.2.${100 + Math.floor(Math.random() * 100)}` });
   try {
     for (const [context, role] of [[admin, "admin"], [analyst, "analyst"]] as const) {
       await context.addCookies([{ name: SESSION_COOKIE_NAME,
@@ -55,6 +56,7 @@ test("@db Admin and Analyst finish a mixed run through their real screens", asyn
     for (const label of ["Xác minh qua kênh nội bộ đã biết", "Dừng lại và kiểm tra yêu cầu", "Báo qua kênh an toàn chính thức"]) {
       await analystPage.getByRole("button", { name: label, exact: true }).click();
     }
+    await expect(analystPage.getByTestId("work-result")).toBeVisible();
     await card.getByRole("button", { name: "Xem tiến độ/kết quả" }).click();
     await expect(card.getByText("Đã kết thúc", { exact: false })).toBeVisible({ timeout: 30000 });
     await expect(card.getByText("Hoàn thành: 3")).toBeVisible();
