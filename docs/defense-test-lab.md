@@ -8,8 +8,8 @@ Runner gọi trực tiếp `scorePrecheck`, `analyzeUrl`, `extractUrls` và `exp
 
 ## Lưu trữ và thực thi
 
-- Runs: UUID, admin tạo, thời gian, chế độ, metadata phiên bản/cấu hình, fixture IDs, kết quả JSON, lịch sử thao tác. Không lưu toàn văn đầu vào vào audit; đầu vào có sẵn trong fixture repo.
-- Proposals: UUID, baseline run/fixture, khoảng trống và bằng chứng, ảnh hưởng, giả thuyết, đề xuất, trạng thái, retest ID và lịch sử review có admin/thời gian. Lịch sử JSON append trong cùng cập nhật transaction là audit riêng chỉ Admin, không đi vào nhật ký Analyst.
+- Runs: UUID, admin tạo, thời gian, chế độ, metadata phiên bản/cấu hình, fixture IDs, snapshot fixture synthetic, kết quả JSON, lịch sử thao tác. Snapshot giữ nguyên ground truth/đầu vào cũ khi bộ fixture thay đổi. Không lưu toàn văn đầu vào vào audit; đây là dữ liệu synthetic của Lab. Trang tải 20 run gần nhất để giới hạn payload, không tự xóa lịch sử.
+- Proposals: UUID, baseline run/fixture, khoảng trống và bằng chứng, ảnh hưởng, giả thuyết, đề xuất, trạng thái, retest ID, ghi chú rà soát mới nhất và lịch sử review có admin/thời gian. Lịch sử JSON append trong cùng cập nhật transaction là audit riêng chỉ Admin, không đi vào nhật ký Analyst. Audit chỉ giữ thao tác/admin/thời gian, không toàn văn ghi chú; ghi chú mới nhất là dữ liệu đề xuất, không phải log.
 - Mỗi request xử lý tối đa một fixture; UI điều phối tuần tự và hiển thị số kết quả thật. Không tự chạy AI khi mở trang. AI tối đa 5 fixture/run, rule-only tối đa bộ fixture; request AI có timeout hữu hạn và quota adapter hiện có. Không hàng đợi nền.
 - Claim một fixture trước khi chạy, cập nhật bằng compare-and-swap; không giữ DB transaction trong lúc gọi AI. Claim quá hạn trở thành lỗi có thể xem, không tự gọi lại AI.
 - DB chưa có bảng: trả lỗi chuẩn và hướng dẫn chuẩn bị schema, không dùng dữ liệu giả hoặc kho nhớ thay thế.
@@ -28,4 +28,43 @@ So sánh chỉ khi cùng tập fixture, hash nội dung/phiên bản, cấu hìn
 
 ## Nghiệm thu và demo
 
-Kết quả chạy, ảnh, lệnh kiểm tra và giới hạn sẽ được bổ sung từ lần chạy thực tế; không đặt mục tiêu tất cả PASS, không chỉnh ground truth theo kết quả.
+### Bộ fixture và baseline thật (03/12/2026)
+
+36 fixture được chốt trong commit `f745f72` trước lần chạy engine: 20 positive, 10 negative, 6 inconclusive. Phân bố nhóm: authority 3, family 3, investment_job 3, unusual_payment 3, suspicious_link 3, fake_receipt 3, urgency 1, sensitive_data 1, legitimate 10, insufficient 6. Đây là nhãn do nhóm/agent tự soạn, chưa có đánh giá độc lập, không đại diện phân phối lừa đảo thực tế.
+
+Baseline gọi `runFixture` rule-only trên toàn bộ fixture, không AI, không DB/mạng:
+
+```json
+{"TP":14,"TN":7,"FP":3,"FN":6,"inconclusive":6,"error":0}
+```
+
+PASS 21, FAIL 9, inconclusive 6; detection 14/20 = 70%, miss 6/20 = 30%, false positive 3/10 = 30%. Không đổi ground truth sau khi xem các kết quả này.
+
+Ví dụ khoảng trống: `DEMO-LAB-003` mô tả giả danh có thẩm quyền nhưng ít từ khóa/context định lượng, engine trả low thay vì medium được kỳ vọng (FN). Quan sát là không kích hoạt tín hiệu; giả thuyết cần kiểm chứng là giới hạn biểu diễn/từ khóa của Precheck, không phải kết luận nguyên nhân đã xác minh. Đề xuất: rà soát thêm tín hiệu trên tập phát triển, đánh giá false positive và giữ fixture regression; không tự sửa engine trong task này. `DEMO-LAB-026` là lời nhắc không chia sẻ OTP hợp lệ nhưng bị cảnh báo, minh họa nhu cầu rà soát ngữ cảnh phủ định.
+
+### Demo
+
+1. Đăng nhập Admin, mở **Phòng kiểm thử phòng vệ**. Mở trang không gọi AI.
+2. Chọn **Chỉ luật**, chạy `DEMO-LAB-003`, mở chi tiết, xem ground truth/tín hiệu/FN.
+3. Nhập giả thuyết và đề xuất, ghi nhận; thêm ghi chú để chuyển open → reviewed → accepted.
+4. Chạy lại cùng fixture. Nếu chưa thay đổi gì và vẫn FAIL, thử verified sẽ bị từ chối: không giả lập cải thiện để demo.
+5. Chọn baseline và retest tương thích để xem không đổi/cải thiện/regression cùng FP/FN. Bộ/chế độ/cấu hình khác bị từ chối so sánh ngang bằng.
+6. Chạy toàn bộ rule-only, lọc FN/FP và xem các nhóm. Chọn AI chỉ khi có cấu hình/hạn mức và chủ động chọn tối đa 5 fixture; fallback được đánh dấu degraded và loại khỏi mẫu số AI.
+
+### Kiểm thử và migration
+
+`npm run typecheck`, `npm run lint`, `npm test`, `npm run regression:rules`, `npm run build`.
+
+E2E riêng: `npx playwright test e2e/defense-lab.spec.ts --config e2e/defense-lab.config.ts`. Bỏ tên spec để chạy cả regression E2E hiện có trên server cô lập (cần seed test). Mock không được gọi là backend thật. Muốn bật bài `@db`, phải có `E2E_WITH_DB=1`, DATABASE_URL = E2E_TEST_DATABASE_URL, host loopback, port tường minh, DB prefix `mori_e2e_` và không `BASE_URL`; cấu hình sai fail-closed trước thao tác DB. Server test riêng dùng port 3036, không reuse server khác. DB test cần schema hiện tại; xác thực test bằng SESSION_SECRET synthetic, không cần khóa Gemini để kiểm tra fallback.
+
+Migration `drizzle/0004_defense_lab.sql` đã được áp dụng thật trên PostgreSQL 16 test mới, sau khi tạo đầy đủ schema ứng dụng. Kiểm tra đủ hai bảng/RLS; không áp dụng trên Production. E2E đã pass 3/3: UI mock; quyền thật từ signed cookies; và PostgreSQL thật cho runner/review/retest/comparison/audit/đối chiếu không đổi cases/eligible/security_alerts/security_reports/advisories. Lượt DB còn xác nhận thiếu khóa AI trả fallback/degraded, không PASS giả. Container test tạm được xóa sau chạy.
+
+Regression hiện có vẫn `precheck 60/60`, `url 45/46`, `security 29/29`; U30 là mismatch baseline có sẵn, không chỉnh để làm đẹp kết quả.
+
+### Giới hạn và triển khai
+
+- Chưa đo cải thiện từ Gemini thật trong checkout Mori mới; test thành công/cached/lỗi dùng mock, E2E DB kiểm tra fallback thật khi không có khóa. Không tuyên bố AI cải thiện 70% baseline. Pipeline production hiện chỉ bổ sung tín hiệu/tăng mức, không hạ false positive.
+- Fixture là văn bản/URL và snapshot intelligence synthetic, không kiểm tra OCR ảnh, cross-case matching hoặc phản ứng nhân viên. Không truy cập URL, không đọc Lookup DB thật.
+- Vercel Preview cần DB Preview riêng đã có hai bảng mới. Không tự migrate Production hoặc DB dùng chung. Nếu chưa cấu hình, trang trả lỗi chuẩn thay dữ liệu demo giả; phải ghi rõ trạng thái này khi bàn giao.
+- Lịch sử tải 20 run và 100 đề xuất gần nhất, chưa có trang archive/retention; không tự xóa bằng chứng. Claim bị gián đoạn được xử lý khi Admin tiếp tục sau 90 giây, không có worker nền.
+- Rule engine và ground truth không đổi trong task, nên retest rule-only tương thích thường không đổi. Không tạo ví dụ cải thiện hoặc verified giả. Trạng thái verified hợp lệ được kiểm tra bằng unit test với bằng chứng kiểm soát, còn E2E thật kiểm tra từ chối retest vẫn FAIL.
