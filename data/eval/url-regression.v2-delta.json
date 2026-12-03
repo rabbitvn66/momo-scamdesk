@@ -1,0 +1,9 @@
+{
+  "dataset_version": "url-regression.v2-proposed",
+  "base_dataset_version": "url-regression.v1",
+  "review_status": "pending_owner_review",
+  "reason": "WHATWG URL parses backslash as a path separator for special schemes. U30 has host safe.example, empty username and pathname /@DEMO-USER.example/path.",
+  "overrides": [
+    { "id": "U30", "expected_host": "safe.example", "expected_signals": [] }
+  ]
+}

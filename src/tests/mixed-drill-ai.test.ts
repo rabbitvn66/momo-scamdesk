@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import demoCases from "../../data/seed/cases.demo.json";
 import { DEFENSE_FIXTURES } from "@/lib/defense-lab/fixtures";
+import { ruleAssessment } from "@/lib/defense-lab/runner";
+import { explainPrecheck } from "@/lib/precheck/explain";
 
 vi.mock("@/lib/ai/adapter", () => ({ generateStructured: vi.fn() }));
 import { generateStructured } from "@/lib/ai/adapter";
@@ -37,9 +39,11 @@ describe("mixed drill AI stages", () => {
       const result = await evaluateMixedInput(input, `compare:${reason}`, { onCheckpoint });
       expect(onCheckpoint).toHaveBeenCalledTimes(1);
       expect(result.ai_steps).toEqual({ extraction: "success", comparison: reason });
+      expect(result.ai_status).toBe(reason === "timeout" ? "timeout" : "fallback");
       expect(result.evaluation_status).toBe("inconclusive");
       expect(result.detected).toBe(false);
       expect(generate).toHaveBeenCalledTimes(2);
+      expect(generate.mock.calls.every(([options]) => Number(options.timeoutMs) <= 12_000)).toBe(true);
     }
   );
 
@@ -74,14 +78,18 @@ describe("mixed drill AI stages", () => {
   it("keeps valid precheck signals when the explanation is rejected", async () => {
     const fixture = DEFENSE_FIXTURES.find(item => item.expected.truth === "negative");
     expect(fixture).toBeDefined();
-    generate.mockResolvedValueOnce({ success: true, cached: false, degraded: false, data: {
+    const response = { success: true as const, cached: false, degraded: false as const, data: {
       explanation_vi: "https://unsafe.example", scenario_family: null,
       extra_signals: ["urgency_pressure", "secrecy_request", "unusual_payment_instruction"],
-    } });
+    } };
+    const normal = await explainPrecheck(fixture!.input, ruleAssessment(fixture!), { generateFn: async () => response });
+    generate.mockResolvedValueOnce(response);
     const result = await evaluateMixedInput({ kind: "transfer_precheck", input: fixture!.input,
       intelligence: fixture!.intelligence }, "precheck:unsafe");
     expect(result.ai_status).toBe("fallback");
     expect(result.ai_reason).toBe("unsafe_explanation");
+    expect(result.severity).toBe(normal.level);
+    expect(result.detected).toBe(normal.level !== "low");
     expect(result.evidence).toContain("Nội dung lời nhắn có dấu hiệu hối thúc gấp gáp.");
   });
 });

@@ -63,5 +63,12 @@ test("@db Admin and Analyst finish a mixed run through their real screens", asyn
     await expect(card).toBeVisible();
     const [persisted] = await sql`select status from security_drill_runs where id = ${id}`;
     expect(persisted.status).toBe("completed");
+    for (const [page, path] of [[adminPage, "/admin/security-drills"], [analystPage, "/analyst/security"]] as const) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(path);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+    }
   } finally { await Promise.all([admin.close(), analyst.close(), sql.end()]); }
 });

@@ -27,6 +27,8 @@ export const RunSchema = z.object({
   is_synthetic: z.literal(true),
 });
 export const ProposalStatusSchema = z.enum(["open", "reviewed", "accepted", "rejected", "verified"]);
+export const DrillProposalSourceSchema = z.object({ drill_run_id: z.string().uuid(), drill_scenario_id: z.string().uuid(),
+  classification: ClassificationSchema, ai_status: z.string(), evidence: z.array(z.string()).max(32) }).strict();
 export const ProposalSchema = z.object({
   id: z.string().uuid(), run_id: z.string().uuid(), fixture_id: z.string(), created_at: z.string().datetime(),
   status: ProposalStatusSchema, impact: z.enum(["low", "medium", "high"]),
@@ -34,6 +36,7 @@ export const ProposalSchema = z.object({
   hypothesis: z.string().trim().min(10).max(1000), recommendation: z.string().trim().min(10).max(1000),
   evidence: ResultSchema, retest_id: z.string().uuid().nullable(), history: z.array(HistorySchema).max(30),
   review_note: z.string().max(1000).nullable(),
+  drill_source: DrillProposalSourceSchema.optional(),
   is_synthetic: z.literal(true),
 });
 export const LabSnapshotSchema = z.object({ runs: z.array(RunSchema), proposals: z.array(ProposalSchema) });

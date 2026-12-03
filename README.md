@@ -86,6 +86,8 @@ Không có diễn tập tự phục vụ công khai hoặc link luyện tập tr
 
 Đợt đa loại dùng Red AI để **chọn** biến thể trong danh mục synthetic đã duyệt. Admin chọn nhóm và số lượt, kích hoạt, bấm **Tiếp tục phân tích**; mỗi tình huống được lưu riêng nên có thể tải lại trang và tiếp tục. Blue dùng luật Precheck, luật sự kiện bảo mật hoặc trích xuất báo cáo cùng hàm so khớp Tactic Profile hiện có. Sự kiện bảo mật trong đợt là dữ liệu tổng hợp để kiểm thử luật, không phải telemetry thật. Nếu Gemini không khả dụng, trạng thái fallback được ghi rõ; báo cáo lừa đảo không được chấm là bỏ sót khi chưa thể trích xuất. Analyst tiếp nhận và kết luận công việc tại ba hàng đợi; Admin xem ma trận phát hiện, trạng thái AI và thời gian xử lý sau khi đợt kết thúc. Không có luật hoặc policy nào tự thay đổi từ kết quả này.
 
+So khớp trong diễn tập lấy trọng số độ hiếm từ bộ ca synthetic riêng; điểm tương đồng chỉ hỗ trợ nghi vấn về thủ đoạn và không xác nhận cùng đối tượng. Bước trích xuất/so sánh có trạng thái riêng; nếu gián đoạn sau trích xuất, kết quả đã xác thực được lưu để tiếp tục. Khi kết quả Precheck của đợt ghi nhận FP/FN, Admin có thể mở đúng fixture trong Defense Lab, chạy lại kiểm thử luật, ghi đề xuất kèm nguồn scenario và bằng chứng, duyệt rồi kiểm thử lại. Defense Lab chỉ đánh dấu đã kiểm chứng khi lần chạy mới PASS theo cùng cấu hình; không tự thay đổi policy. Các nhóm an ninh hệ thống và báo cáo hiện chưa có fixture tương ứng trong Defense Lab, nên chưa có cầu nối đề xuất tự động cho chúng.
+
 ### Kịch bản demo hai trình duyệt cho giám khảo
 
 1. **Trình duyệt A:** đăng nhập admin ở `/login`, mở `/admin`. Có thể tạo một đợt và hủy ngay khi còn chờ để minh họa nút hủy. Sau đó bấm **Kích hoạt diễn tập** để tạo đợt dùng cho bài thử.

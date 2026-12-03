@@ -109,7 +109,7 @@ export async function getSecurityDrillRun(id: string) {
   const matrix = { TP: 0, TN: 0, FP: 0, FN: 0, inconclusive: 0, error: 0 };
   const blue_ai = { success: 0, cached: 0, fallback: 0, timeout: 0, error: 0, not_requested: 0 };
   const reviews: { id: string; type: string; decision: string; response_ms: number; wait_ms: number | null }[] = [];
-  const assessments: { id: string; type: string; detected: boolean; classification: string; ai_status: string; ai_reason: string | null; duration_ms: number; summary: string; evidence: string[];
+  const assessments: { id: string; type: string; fixture_id: string | null; detected: boolean; classification: string; ai_status: string; ai_reason: string | null; duration_ms: number; summary: string; evidence: string[];
     ai_steps?: Detection["ai_steps"]; tactic_similarity?: Detection["tactic_similarity"]; counter_evidence?: string[] }[] = [];
   if (terminal) for (const item of scenarios) {
     if (item.type === "helpdesk") continue;
@@ -121,7 +121,9 @@ export async function getSecurityDrillRun(id: string) {
     const classification = truth.success ? classifyDetection(truth.data, value) : "inconclusive";
     matrix[classification]++;
     blue_ai[value.ai_status]++;
-    assessments.push({ id: item.scenarioId, type: item.type, detected: value.detected, classification,
+    const fixtureId = item.groundTruth && typeof item.groundTruth === "object" && "fixture_id" in item.groundTruth && typeof item.groundTruth.fixture_id === "string"
+      ? item.groundTruth.fixture_id : null;
+    assessments.push({ id: item.scenarioId, type: item.type, fixture_id: fixtureId, detected: value.detected, classification,
       ai_status: value.ai_status, ai_reason: value.ai_reason, duration_ms: value.duration_ms, summary: value.summary, evidence: value.evidence,
       ai_steps: value.ai_steps, tactic_similarity: value.tactic_similarity, counter_evidence: value.counter_evidence });
     if (value.review?.completed_at && value.review.decision) reviews.push({ id: item.scenarioId, type: item.type,
