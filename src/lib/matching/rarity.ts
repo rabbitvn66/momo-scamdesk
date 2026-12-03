@@ -1,6 +1,6 @@
 import { db } from "../db/client";
 import { cases } from "../db/schema";
-import { sql, inArray } from "drizzle-orm";
+import { sql, inArray, and, isNotNull } from "drizzle-orm";
 import { TacticProfile } from "../ai/schemas/tactic-profile";
 import { ENUM_FIELDS, EnumField } from "./fields";
 
@@ -65,32 +65,25 @@ export async function getEnumRarityCounts(
   try {
     const validStatuses = ["ready", "in_progress", "closed"] as const;
 
-    // 1. Đếm N: tổng số ca có tactic_profile trong trạng thái hợp lệ
-    const nResult = await db
-      .select({ count: sql<number>`count(*)`.mapWith(Number) })
-      .from(cases)
-      .where(sql`${cases.tactic_profile} IS NOT NULL AND ${inArray(cases.status, validStatuses)}`);
-
-    const N = nResult[0]?.count ?? 0;
+    // One aggregate snapshot keeps N and all field counts consistent while avoiding a query per enum.
+    const value = (field: EnumField) => targetProfile[field]?.value ?? null;
+    const [row] = await db.select({
+      N: sql<number>`count(*)`.mapWith(Number),
+      attack_vector: sql<number>`count(*) filter (where ${cases.tactic_profile}->'attack_vector'->>'value' = ${value("attack_vector")})`.mapWith(Number),
+      impersonated_role: sql<number>`count(*) filter (where ${cases.tactic_profile}->'impersonated_role'->>'value' = ${value("impersonated_role")})`.mapWith(Number),
+      requested_action: sql<number>`count(*) filter (where ${cases.tactic_profile}->'requested_action'->>'value' = ${value("requested_action")})`.mapWith(Number),
+      requested_tool: sql<number>`count(*) filter (where ${cases.tactic_profile}->'requested_tool'->>'value' = ${value("requested_tool")})`.mapWith(Number),
+      payment_channel: sql<number>`count(*) filter (where ${cases.tactic_profile}->'payment_channel'->>'value' = ${value("payment_channel")})`.mapWith(Number),
+    }).from(cases).where(and(isNotNull(cases.tactic_profile), inArray(cases.status, validStatuses)));
+    const N = row?.N ?? 0;
     if (N === 0) {
       return { N: 0, counts: {} };
     }
 
-    // 2. Với từng trường enum có giá trị trong targetProfile, đếm số ca có cùng giá trị trong JSONB
     const counts: Partial<Record<EnumField, number>> = {};
-
     for (const field of ENUM_FIELDS) {
       const val = targetProfile[field]?.value;
-      if (typeof val === "string" && val.length > 0) {
-        const countResult = await db
-          .select({ count: sql<number>`count(*)`.mapWith(Number) })
-          .from(cases)
-          .where(
-            sql`${inArray(cases.status, validStatuses)}
-              AND ${cases.tactic_profile}->${field}->>'value' = ${val}`
-          );
-        counts[field] = countResult[0]?.count ?? 0;
-      }
+      if (typeof val === "string" && val.length > 0) counts[field] = row?.[field] ?? 0;
     }
 
     return { N, counts };
