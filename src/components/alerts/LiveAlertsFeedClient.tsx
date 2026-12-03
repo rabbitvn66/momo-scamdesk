@@ -1,45 +1,57 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AdvisoryCard, type AdvisoryCardItem } from "./AdvisoryCard";
+import { useEffect, useRef, useState } from "react";
+import { AdvisoryCard } from "./AdvisoryCard";
+import { acceptFeedUpdate, markFeedUnavailable, PublicFeedResponseSchema, reconcileFeed, type PublicFeedItem, type FeedState } from "@/lib/advisories/public-feed";
 import { primaryButton } from "@/components/ui/button-styles";
 
 export function LiveAlertsFeedClient({
   initialItems,
+  initialUnavailable = false,
 }: {
-  initialItems: AdvisoryCardItem[];
+  initialItems: PublicFeedItem[];
+  initialUnavailable?: boolean;
 }) {
-  const [items, setItems] = useState<AdvisoryCardItem[]>(initialItems);
-  const [pendingItems, setPendingItems] = useState<AdvisoryCardItem[] | null>(null);
+  const [feed, setFeed] = useState<FeedState>({ items: initialItems, pending: null, unavailable: initialUnavailable });
   const [category, setCategory] = useState<"all" | "fraud" | "cyber">("all");
+  const inFlightRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    const interval = setInterval(async () => {
-      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
-        return;
-      }
+    let active = true;
+    const poll = async () => {
+      if (document.visibilityState !== "visible" || inFlightRef.current) return;
+      const controller = new AbortController();
+      inFlightRef.current = controller;
       try {
-        const res = await fetch("/api/alerts/feed");
-        if (!res.ok) return;
-        const data = await res.json();
-        const nextItems = Array.isArray(data?.items) ? (data.items as AdvisoryCardItem[]) : [];
-        if (
-          nextItems.length > 0 &&
-          (nextItems.length !== items.length ||
-            nextItems[0]?.published_at !== items[0]?.published_at ||
-            nextItems[0]?.title !== items[0]?.title)
-        ) {
-          setPendingItems(nextItems);
-        }
+        const res = await fetch("/api/alerts/feed", { cache: "no-store", signal: controller.signal });
+        if (!res.ok) throw new Error("Feed unavailable");
+        const parsed = PublicFeedResponseSchema.safeParse(await res.json());
+        if (!parsed.success) throw new Error("Invalid feed response");
+        if (active && !controller.signal.aborted) setFeed(state => reconcileFeed(state, parsed.data.items, parsed.data.incomplete));
       } catch {
-        // Bỏ qua lỗi poll nền
+        // A failed request is not a withdrawal. Keep the last visible articles,
+        // label them stale and disable the old pending update.
+        if (active && !controller.signal.aborted) setFeed(markFeedUnavailable);
+      } finally {
+        if (inFlightRef.current === controller) inFlightRef.current = null;
       }
-    }, 60_000);
+    };
+    const interval = window.setInterval(() => void poll(), 60_000);
+    const onVisible = () => { if (document.visibilityState === "visible") void poll(); };
+    document.addEventListener("visibilitychange", onVisible);
+    // Refresh on mount, including after a client-side navigation.
+    void poll();
 
-    return () => clearInterval(interval);
-  }, [items]);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+      inFlightRef.current?.abort();
+      inFlightRef.current = null;
+    };
+  }, []);
 
-  const filtered = items.filter((it) => category === "all" || it.category === category);
+  const filtered = feed.items.filter((it) => category === "all" || it.category === category);
 
   return (
     <div className="space-y-4">
@@ -67,13 +79,10 @@ export function LiveAlertsFeedClient({
           ))}
         </div>
 
-        {pendingItems && (
+        {feed.pending && !feed.unavailable && (
           <button
             type="button"
-            onClick={() => {
-              setItems(pendingItems);
-              setPendingItems(null);
-            }}
+            onClick={() => setFeed(acceptFeedUpdate)}
             className={`${primaryButton} !min-h-9 !px-3 !py-1 !text-xs`}
           >
             Có cập nhật mới
@@ -81,15 +90,16 @@ export function LiveAlertsFeedClient({
         )}
       </div>
 
+      {feed.incomplete && !feed.unavailable && <p role="status" className="rounded-xl border border-line bg-bg p-3 text-sm text-ink-600">Một số bản tin đang cần rà soát nội dung và không được hiển thị.</p>}
+      {feed.unavailable && <p role="status" className="rounded-xl border border-line bg-bg p-3 text-sm text-ink-600">Tạm thời chưa cập nhật được bảng tin. Nội dung đã tải trước đó (nếu có) có thể không còn hiệu lực.</p>}
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-ink-600">
-          Chưa có cảnh báo nào được xuất bản trong mục này. Chưa thấy cảnh báo không đồng nghĩa an
-          toàn.
+          {feed.unavailable || feed.incomplete ? "Chưa có cảnh báo hợp lệ để hiển thị trong mục này." : "Chưa có cảnh báo nào được xuất bản trong mục này."} Chưa thấy cảnh báo không đồng nghĩa an toàn.
         </div>
       ) : (
         <div className="grid gap-5">
           {filtered.map((item, idx) => (
-            <AdvisoryCard key={`${item.title}-${idx}`} item={item} />
+            <AdvisoryCard key={`${item.title}-${item.published_at}-${idx}`} item={item} />
           ))}
         </div>
       )}

@@ -6,13 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   session: vi.fn(), readCase: vi.fn(), readToken: vi.fn(), readEntities: vi.fn(),
   confirmCase: vi.fn(), updateCase: vi.fn(), confirmEntity: vi.fn(), insertEntities: vi.fn(),
-  audit: vi.fn(), matching: vi.fn(), revoke: vi.fn(), review: vi.fn(),
+  audit: vi.fn(), matching: vi.fn(), revoke: vi.fn(), review: vi.fn(), reporterTransaction: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({ getSession: mocks.session }));
+vi.mock("@/lib/db/queries/analystConfirmation", () => ({ confirmCaseAsReporter: mocks.reporterTransaction, confirmCaseAsAnalyst: vi.fn() }));
 vi.mock("@/lib/db/queries/cases", () => ({
   getCaseById: mocks.readCase, getCaseAccessToken: mocks.readToken,
   updateCaseAfterConfirm: mocks.confirmCase, updateCaseAnalyst: mocks.updateCase,
   getLinkedCount: vi.fn(),
+  CaseUpdateConflict: class extends Error {},
 }));
 vi.mock("@/lib/db/queries/entities", () => ({
   getEntitiesByCaseId: mocks.readEntities, updateEntityConfirmed: mocks.confirmEntity,
@@ -22,7 +24,7 @@ vi.mock("@/lib/db/queries/evidence", () => ({ getEvidenceByCaseId: vi.fn() }));
 vi.mock("@/lib/db/queries/indicators", () => ({ revokeAllCaseIndicators: mocks.revoke }));
 vi.mock("@/lib/cases/review", () => ({ buildReporterReview: mocks.review }));
 vi.mock("@/lib/cases/matching-hook", () => ({ runMatchingAfterConfirm: mocks.matching }));
-vi.mock("@/lib/audit", () => ({ audit: mocks.audit }));
+vi.mock("@/lib/audit", () => ({ audit: mocks.audit, auditStrict: async (...args: unknown[]) => { await mocks.audit(...args); return true; } }));
 
 import { PATCH } from "@/app/api/cases/[id]/route";
 
@@ -41,7 +43,7 @@ function request(body: unknown, reporterToken?: string) {
   });
 }
 function expectNoMutation() {
-  for (const mutation of [mocks.confirmCase, mocks.updateCase, mocks.confirmEntity,
+  for (const mutation of [mocks.reporterTransaction, mocks.confirmCase, mocks.updateCase, mocks.confirmEntity,
     mocks.insertEntities, mocks.audit, mocks.matching, mocks.revoke]) {
     expect(mutation).not.toHaveBeenCalled();
   }
@@ -54,6 +56,7 @@ beforeEach(() => {
   mocks.readCase.mockResolvedValue(null);
   mocks.readEntities.mockResolvedValue([]);
   mocks.review.mockResolvedValue({ status: "ready", entities: [], notices: [] });
+  mocks.reporterTransaction.mockResolvedValue("ready");
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -178,10 +181,10 @@ describe("case PATCH resource boundaries precede schema traversal and mutations"
     expect(response.status).toBe(200);
     expect(timingSafeEqual).toHaveBeenCalledWith(expect.any(Buffer), expect.any(Buffer));
     expect(timingSafeEqual.mock.calls[0].map((value) => value.byteLength)).toEqual([32, 32]);
-    expect(mocks.confirmCase).toHaveBeenCalledWith(caseId, expect.objectContaining({
-      amount_vnd: 2_350_000, transaction_time: new Date("2026-12-02T10:15"), status: "ready",
-    }));
-    expect(mocks.insertEntities).toHaveBeenCalledOnce();
+    expect(mocks.reporterTransaction).toHaveBeenCalledWith(caseId, expect.objectContaining({
+      amount_vnd: 2_350_000, transaction_time: "2026-12-02T10:15", new_entities:[{type:"phone",value:"DEMO-PHONE-0001"}],
+    }), tokenHash);
+    expect(mocks.insertEntities).not.toHaveBeenCalled();
   });
 
   it("preserves analyst updates with ISO time and bounded owner", async () => {
@@ -193,7 +196,7 @@ describe("case PATCH resource boundaries precede schema traversal and mutations"
     expect(response.status).toBe(200);
     expect(mocks.updateCase).toHaveBeenCalledWith(caseId, expect.objectContaining({
       owner: "Chuyên viên", due_at: new Date("2026-12-03T10:00:00+07:00"),
-    }));
+    }), expect.objectContaining({ status: "in_progress", outcome: null }));
   });
 
   it.each(["2026-12-03", "2028-02-29"])("accepts a valid date-only due_at from the analyst date input: %s", async (date) => {
@@ -201,6 +204,6 @@ describe("case PATCH resource boundaries precede schema traversal and mutations"
     mocks.readCase.mockResolvedValue({ id: caseId, status: "in_progress", outcome: null });
     const response = await PATCH(request({ action: "analyst_update", due_at: date }), context);
     expect(response.status).toBe(200);
-    expect(mocks.updateCase).toHaveBeenCalledWith(caseId, expect.objectContaining({ due_at: new Date(date) }));
+    expect(mocks.updateCase).toHaveBeenCalledWith(caseId, expect.objectContaining({ due_at: new Date(date) }), expect.objectContaining({ status: "in_progress", outcome: null }));
   });
 });

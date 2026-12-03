@@ -1,5 +1,5 @@
 import { runMatchingPipeline } from "../matching/pipeline";
-import { getLinkedCount, updateCaseAfterConfirm, getCaseById } from "../db/queries/cases";
+import { getLinkedCount, updateCaseUrgency, getCaseById } from "../db/queries/cases";
 import { calculateUrgencyScore } from "../triage/urgency";
 
 /**
@@ -10,8 +10,10 @@ import { calculateUrgencyScore } from "../triage/urgency";
  * - Bọc try/catch an toàn: lỗi pipeline không bao giờ làm hỏng luồng PATCH confirm của người dùng.
  */
 
-export async function runMatchingAfterConfirm(caseId: string): Promise<void> {
+export async function runMatchingAfterConfirm(caseId: string): Promise<"completed" | "unavailable" | "no_profile"> {
   try {
+    const original = await getCaseById(caseId);
+    if (!original?.tactic_profile) return "no_profile";
     // 1. Chạy pipeline so khớp
     await runMatchingPipeline(caseId);
 
@@ -26,16 +28,11 @@ export async function runMatchingAfterConfirm(caseId: string): Promise<void> {
         linkedCasesCount: linkedCount,
       });
 
-      const currentFieldState = (caseRow.field_state as Record<string, string>) || {};
-      await updateCaseAfterConfirm(caseId, {
-        status: caseRow.status,
-        urgency_score: updatedUrgency,
-        field_state: currentFieldState,
-        amount_vnd: caseRow.amount_vnd,
-        transaction_time: caseRow.transaction_time,
-      });
+      await updateCaseUrgency(caseId, updatedUrgency);
     }
+    return "completed";
   } catch {
     console.error("[Matching Hook Error]");
+    return "unavailable";
   }
 }
