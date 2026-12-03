@@ -5,7 +5,8 @@ import { randomBytes } from "node:crypto";
 // Ứng dụng/test tự nạp cấu hình; không đọc hoặc in nội dung .env*.
 loadEnvConfig(process.cwd(), true, { info() {}, error() {} });
 // Next dev redirects through localhost; keep browser cookies on that origin.
-const baseURL = process.env.BASE_URL || "http://localhost:3000";
+const port = process.env.PLAYWRIGHT_PORT || "3000";
+const baseURL = process.env.BASE_URL || `http://localhost:${port}`;
 // Chỉ tiến trình test local: ký phiên W14 khi chưa có cấu hình. Không ghi file,
 // không giả lập DB/Gemini và không làm smoke P0 được đánh dấu đủ cấu hình.
 const localSessionSecret = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
@@ -43,9 +44,10 @@ export default defineConfig({
   webServer: process.env.BASE_URL
     ? undefined
     : {
-        command: "npm run dev -- --hostname 127.0.0.1",
+        command: `npm run dev -- --hostname 127.0.0.1 --port ${port}`,
         url: baseURL,
-        reuseExistingServer: process.env.E2E_WITH_DB !== "1" && Boolean(process.env.SESSION_SECRET) && !process.env.CI,
+        reuseExistingServer:
+          !process.env.CI && process.env.E2E_WITH_DB !== "1" && Boolean(process.env.SESSION_SECRET),
         env: { SESSION_SECRET: localSessionSecret },
         timeout: 120000,
       },
