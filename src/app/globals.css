@@ -106,6 +106,21 @@
 .mori-readable-copy > ol > li > span { text-shadow:0 1px 4px var(--plum-900),0 0 10px var(--plum-900); }
 .mori-home-hero { min-height:clamp(420px,48vw,680px); display:flex; align-items:center; }
 .mori-home-hero > div:not(.mori-night-scene) { width:100%; }
+/* Brighter landing palette; login and workspace keep their existing tokens. */
+.mori-home-hero {
+  --plum-900: #681447;
+  --brand-700: #B50972;
+  --brand-500: #FF5BA9;
+  --brand-100: #FFD4ED;
+  --brand-50: #FFF5FA;
+}
+.mori-home-hero .mori-readable-copy > :is(h1,h2,p,.mori-copy-mark)::before {
+  background:rgb(83 12 56 / .65);
+}
+.mori-home-closing {
+  background:linear-gradient(115deg,#79134F 0%,#A50064 58%,#B50972 100%);
+}
+
 .mori-thread-glow { stroke-dasharray:1; stroke-dashoffset:0; animation:mori-draw 3.2s ease-out both; }
 .mori-lens-glint { animation:mori-glow 6s ease-in-out infinite alternate; }
 @keyframes mori-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }

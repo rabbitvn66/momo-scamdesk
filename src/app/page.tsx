@@ -29,7 +29,11 @@ export default async function HomePage() {
         <ScrollColorReveal className="mori-story-reveal max-w-3xl">
           <p className="text-sm font-semibold text-primary">Một câu chuyện giả lập</p>
           <h2 id="story-title" className="mt-3 text-3xl font-bold tracking-tight text-plum-900 sm:text-4xl">Hai cuộc gọi, cùng một lời dặn</h2>
-          <p className="mt-5 text-base leading-8 text-ink-600">Hai người không quen nhau. Hai thời điểm khác nhau. Cả hai cùng nghe một cụm từ lạ: “đối chiếu 47”. Trong câu chuyện giả lập này, đó là tên thủ tục do người mạo danh tự dựng lên để lời yêu cầu chuyển tiền nghe có vẻ chính thức.</p>
+          <p className="mt-5 text-base leading-8 text-ink-600">Hai người không quen nhau nhận hai cuộc gọi ở hai thời điểm khác nhau. Điểm chung là một cụm từ bất thường xuất hiện trong cả hai lời kể.</p>
+          <aside className="mt-5 rounded-xl border border-primary-100 bg-primary-50 p-4 text-sm leading-7 text-ink-600" aria-label="Giải thích manh mối">
+            <p className="font-semibold text-plum-900">Manh mối: “đối chiếu 47”</p>
+            <p className="mt-1">Đây là tên một thủ tục hư cấu trong câu chuyện giả lập, không phải mã hồ sơ của Mori hay quy trình xác minh chính thức. Cụm từ lặp lại giúp chuyên viên tìm điểm tương đồng giữa hai lời kể, nhưng không đủ để kết luận hai hồ sơ có cùng thủ phạm.</p>
+          </aside>
         </ScrollColorReveal>
         <ol className="mori-timeline mt-10 space-y-10">
           <ScrollColorReveal as="li" className="mori-step mori-story-reveal">
@@ -61,7 +65,7 @@ export default async function HomePage() {
         </ol>
         <ScrollColorReveal as="p" className="mt-8 max-w-3xl text-xs leading-6 text-ink-600">Câu chuyện dựa trên hai hồ sơ giả lập, không phải sự kiện có thật. Các định danh trong câu chuyện không dùng để giao dịch.</ScrollColorReveal>
       </article>
-      <ScrollColorReveal as="section" className="mori-dark px-5 py-12 text-white md:px-8 md:py-16">
+      <ScrollColorReveal as="section" className="mori-dark mori-home-closing px-5 py-12 text-white md:px-8 md:py-16">
         <div className="mx-auto flex min-h-24 max-w-6xl items-center">
           <div className="max-w-xl"><h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Mỗi dấu vết đều đáng được lắng nghe.</h2><p className="mt-3 text-sm leading-7 text-primary-50">Khi đã sẵn sàng, chọn Đăng nhập trên thanh đầu trang để mở không gian làm việc của bạn.</p></div>
         </div>
