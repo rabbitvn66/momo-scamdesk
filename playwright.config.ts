@@ -4,7 +4,8 @@ import { randomBytes } from "node:crypto";
 
 // Ứng dụng/test tự nạp cấu hình; không đọc hoặc in nội dung .env*.
 loadEnvConfig(process.cwd(), true, { info() {}, error() {} });
-const baseURL = process.env.BASE_URL || "http://127.0.0.1:3000";
+// Next dev redirects through localhost; keep browser cookies on that origin.
+const baseURL = process.env.BASE_URL || "http://localhost:3000";
 // Chỉ tiến trình test local: ký phiên W14 khi chưa có cấu hình. Không ghi file,
 // không giả lập DB/Gemini và không làm smoke P0 được đánh dấu đủ cấu hình.
 const localSessionSecret = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
