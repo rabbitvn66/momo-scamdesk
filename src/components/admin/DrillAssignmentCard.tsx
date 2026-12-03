@@ -24,7 +24,7 @@ export function DrillAssignmentCard({ item, resultView = false, onCancel, busy =
         <p>Bắt đầu: {formatDrillTime(item.started_at)}</p>
         <p>Hoàn tất: {formatDrillTime(item.completed_at)}</p>
       </div>
-      {resultView && <p className="font-semibold text-plum-900">{item.result ? `Điểm: ${item.result.score}/100` : "Chưa đọc được kết quả."}</p>}
+      {resultView && <p className="font-semibold text-plum-900">{item.result ? `Điểm: ${item.result.score}/100` : item.result_locked ? "Kết quả chỉ hiện khi đợt kết thúc." : "Chưa đọc được kết quả."}</p>}
       <div className="flex flex-wrap gap-2">
         <Link href={href} className={secondaryButton} aria-label={`Xem chi tiết ${item.id}`}>Xem chi tiết</Link>
         {onCancel && item.status === "pending" && <button type="button" className={secondaryButton} disabled={busy} onClick={() => onCancel(item.id)}>Huỷ đợt đang chờ</button>}
@@ -34,7 +34,7 @@ export function DrillAssignmentCard({ item, resultView = false, onCancel, busy =
 }
 export function DrillResultContent({ item }: { item: AdminAssignment }) {
   if (item.status !== "completed") return <p className="rounded-xl border border-line bg-surface p-4 text-sm text-ink-600">Chỉ hiển thị kết quả khi đợt diễn tập đã hoàn tất.</p>;
-  if (!item.result) return <p role="status" className="rounded-xl border border-line bg-surface p-4">Đợt đã hoàn tất nhưng chưa đọc được kết quả. Vui lòng thử lại.</p>;
+  if (!item.result) return <p role="status" className="rounded-xl border border-line bg-surface p-4">{item.result_locked ? "Kết quả chỉ hiện khi toàn bộ đợt diễn tập kết thúc." : "Đợt đã hoàn tất nhưng chưa đọc được kết quả. Vui lòng thử lại."}</p>;
   return (
     <section className="space-y-4 rounded-2xl border border-line bg-surface p-5">
       <h2 className="text-xl font-bold text-primary">Điểm: {item.result.score}/100</h2>

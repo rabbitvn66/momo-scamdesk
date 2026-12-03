@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 const tabs = [
   { href: "/analyst/security", label: "Cảnh báo tự động" },
-  { href: "/analyst/security/reports", label: "Báo cáo sự cố" },
+  { href: "/analyst/security/reports", label: "Ghi nhận thủ công" },
 ];
 
 export function SecurityModuleNav() {

@@ -189,7 +189,7 @@ export function PrecheckClient() {
       </div>
 
       <section className="rounded-2xl border border-line bg-surface p-4 md:p-5">
-        <h2 className="text-sm font-semibold text-plum-900">Điền nhanh ca mẫu (synthetic)</h2>
+        <h2 className="text-sm font-semibold text-plum-900">Điền nhanh tình huống giả lập</h2>
         <div className="mt-2.5 flex flex-wrap gap-2">
           {PRECHECK_SAMPLES.map((sample) => (
             <button

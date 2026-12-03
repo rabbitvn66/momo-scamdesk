@@ -129,6 +129,12 @@ export async function runSeedAdvisories(options?: {
   // Validate the whole file before performing any writes; fail loudly on invalid data.
   if (errors.length) throw new Error(errors.join("\n"));
   if (options?.dryRun !== false) return { skipped: 0, inserted: 0, validated: prepared.length, missingFile: false, dryRun: true };
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl || databaseUrl !== process.env.E2E_TEST_DATABASE_URL) throw new Error("Seed --apply chỉ cho phép trên database test cô lập.");
+  const database = new URL(databaseUrl);
+  if (!["localhost", "127.0.0.1", "::1"].includes(database.hostname) || !/^mori_e2e_[a-z0-9_]+$/.test(database.pathname.slice(1))) {
+    throw new Error("Seed --apply yêu cầu PostgreSQL test local mori_e2e_*.");
+  }
   for (const item of prepared) {
     const res = await createAdvisory(item, { skipDuplicate: true });
     if (!res.ok) throw new Error(`Không thể lưu bản nháp ${item.dedupe_key}. Đã lưu ${inserted}; có thể chạy lại an toàn.`);

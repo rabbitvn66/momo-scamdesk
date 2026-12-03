@@ -29,6 +29,9 @@ const MAX_GLOBAL_NEW_REPORTS = 300;
 const MAX_SUBJECT_NEW_REPORTS = 5;
 
 export async function POST(req: NextRequest) {
+  const session = await requireAnalyst();
+  if (session instanceof NextResponse) return session;
+
   const clientIp = extractClientIp(req.headers, "unknown");
   const ipHash = hashIp(clientIp);
   const ip12 = ipHash.slice(0, 12);

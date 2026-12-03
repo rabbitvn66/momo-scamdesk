@@ -94,18 +94,18 @@ Nếu hai tài liệu mâu thuẫn: `10_mvp_scope.md` thắng về phạm vi; `0
 
 Dừng lại, nêu: bạn đang cố làm gì, đã thử gì, giả định nào, và 2–3 lựa chọn kèm hệ quả. Đừng chọn đường vòng làm vi phạm mục 3.
 
-## 12. QUY TẮC TRIỂN KHAI VERCEL
+## 12. QUY TRÌNH TÍCH HỢP VÀ TRIỂN KHAI
 
-- Repo Mori đã tích hợp Vercel tự động deployment từ GitHub.
-- Agent chủ động commit và push lên nhánh được giao để tạo Preview.
-- Sau khi push, tự kiểm tra trạng thái deployment và lấy URL Preview mới nhất.
-- Kiểm tra /api/health và các chức năng thuộc phạm vi task.
-- Nếu owner vừa cập nhật Environment Variables, có thể tạo empty commit trên nhánh được giao để kích hoạt deployment mới.
-- Không yêu cầu owner Redeploy thủ công nếu có thể thực hiện thông qua Git.
+- Mọi PR tính năng và sửa lỗi phải hướng vào nhánh `merge`. Chỉ tạo PR tổng từ `merge` vào `main` sau khi reviewer/owner phê duyệt toàn bộ tích hợp.
+- PR tổng vào `main` phải sử dụng chiến lược **Create a merge commit**; không squash hoặc rebase để làm mất lịch sử tích hợp.
+- Chỉ triển khai Production một lần cho cả đợt sau khi PR tổng đã được phê duyệt.
+
+- Commit/push nhánh được giao, mở PR vào `merge` và giữ Draft đến khi nghiệm thu.
+- Không kích hoạt Preview bằng empty commit hoặc redeploy thủ công; chỉ kiểm tra deployment nếu hệ thống tự tạo.
 - Không tự merge vào main hoặc deploy Production khi chưa được owner cho phép.
 - Không yêu cầu owner gửi DATABASE_URL, GEMINI_API_KEY hoặc các secret qua chat.
 - Nếu deployment bị Blocked, báo nguyên nhân cụ thể, không tìm cách vượt qua kiểm soát bảo mật.
-- Khi báo cáo hoàn thành, đính kèm branch, commit SHA, PR URL, Preview URL và kết quả kiểm thử thực tế.
+- Khi báo cáo hoàn thành, đính kèm branch, commit SHA, PR URL, kiểm thử thực tế và Preview URL nếu có.
 ## 13. Ngoại lệ chốt nộp ngày 02/12/2026
 
-Owner chỉ cho phép 5 nhóm việc: cổng đăng nhập chung và admin; diễn tập do admin giao với duy nhất bảng mới `drill_assignments`; trang chủ mới; biên tập seed/nhãn UI; kiểm thử và sửa lỗi trong phạm vi. Làm trên `final/polish`, lấy từ `main`, push Preview, không merge Production trong đợt này. Đây là ngoại lệ cụ thể cho §3.1/§10; không cho phép thêm module, dependency mới, LMS, trang hay bảng ngoài các mục được duyệt. Dùng npm theo `package-lock.json`.
+Quyết định chốt nộp 02/12 là lịch sử. TASK 042/043 đã được owner duyệt mở rộng schema diễn tập và hàng đợi CNTT. Dùng npm theo `package-lock.json`. Không áp dụng migration hoặc seed trên Production khi chưa được phê duyệt riêng.

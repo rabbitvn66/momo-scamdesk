@@ -60,7 +60,7 @@ export function DefenseLab() {
   }
   async function start(ids: string[]) {
     if (lock.current) return;
-    if (!ids.length || mode === "ai" && ids.length > 5) { setError("Chọn 1–5 tình huống cho AI hoặc tối đa toàn bộ fixture khi chỉ chạy luật."); return; }
+    if (!ids.length || mode === "ai" && ids.length > 5) { setError("Chọn 1–5 tình huống cho AI hoặc tối đa toàn bộ tình huống khi chỉ chạy luật."); return; }
     lock.current = true; stop.current = false; setBusy(true); setError(""); setNotice("Đang tạo lần chạy mới...");
     try {
       const { run } = await readClientJson(await fetchClient(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode, fixture_ids: ids }) }), z.object({ run: RunSchema }));
@@ -92,7 +92,7 @@ export function DefenseLab() {
   const visibleRuns = data?.runs.filter(run => !viewMode || run.mode === viewMode) ?? [];
   return <div className="space-y-6" data-testid="defense-lab" aria-busy={busy || loading}>
     <header className="space-y-3"><h1 className="text-2xl font-bold text-plum-900 md:text-3xl">Phòng kiểm thử phòng vệ</h1>
-      <p>Đánh giá Mori bằng bộ synthetic, ghi nhận khoảng trống và kiểm chứng cải tiến có người rà soát.</p>
+      <p>Đánh giá Mori bằng bộ tình huống giả lập, ghi nhận khoảng trống và kiểm chứng cải tiến có người rà soát.</p>
       <p className="rounded-xl border border-warning bg-warning-bg p-4">Chỉ dành cho Admin. Kết quả không phải chứng nhận bảo mật thực tế; không tạo hồ sơ nghiệp vụ hoặc tự thay đổi quy tắc.</p>
     </header>
     {error && <p ref={errorRef} tabIndex={-1} role="alert" className="rounded-xl border border-danger bg-danger-bg p-4 text-danger">{error}</p>}
@@ -102,8 +102,8 @@ export function DefenseLab() {
     {data && <>
       <section className={cardClass}>
         <h2 className="text-xl font-bold text-plum-900">Chạy kiểm thử</h2>
-        <label className="block">Chế độ đánh giá<select className={fieldClass} value={mode} disabled={busy} onChange={event => setMode(event.target.value as DefenseRun["mode"])}><option value="rules">Chỉ luật — tái lập baseline</option><option value="ai">Luật + AI — chỉ chạy khi chủ động chọn</option></select></label>
-        <p className="text-sm text-ink-600">Tối đa 10 lần chạy/giờ/Admin; AI tối đa 4 lần chạy/giờ, 5 fixture/lần, thêm quota adapter. Chế độ AI có thể lỗi hoặc dùng dự phòng, không tính là thành công AI.</p>
+        <label className="block">Chế độ đánh giá<select className={fieldClass} value={mode} disabled={busy} onChange={event => setMode(event.target.value as DefenseRun["mode"])}><option value="rules">Chỉ luật — làm mốc so sánh</option><option value="ai">Luật + AI — chỉ chạy khi chủ động chọn</option></select></label>
+        <p className="text-sm text-ink-600">Tối đa 10 lần chạy/giờ/quản trị viên; AI tối đa 4 lần chạy/giờ, 5 tình huống/lần, thêm giới hạn của bộ điều phối AI. Chế độ AI có thể lỗi hoặc dùng dự phòng, không tính là thành công AI.</p>
         <div className="flex flex-wrap gap-3"><button className={primaryButton} disabled={busy || !selected.length} onClick={() => void start(selected)}>Chạy đã chọn ({selected.length})</button><button className={secondaryButton} disabled={busy || mode === "ai"} onClick={() => void start(data.fixtures.map(item => item.id))}>Chạy toàn bộ bằng luật</button>{busy && <button className={secondaryButton} onClick={() => { stop.current = true; }}>Dừng sau tình huống hiện tại</button>}</div>
         <div role="status" aria-live="polite" aria-atomic="true" ref={resultRef} tabIndex={-1}>{notice || "Chưa có lần chạy được khởi động trong phiên này."}</div>
       </section>

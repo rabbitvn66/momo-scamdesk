@@ -13,7 +13,7 @@ vi.mock("@/lib/db/client", () => ({ db: new Proxy({}, { get: () => readDatabase 
 beforeEach(() => { readDatabase.mockClear(); });
 const pages = [
   { path: "/analyst", run: async () => (await import("@/app/analyst/layout")).default({ children: null }) },
-  { path: "/analyst/security", run: async () => (await import("@/app/analyst/security/page")).default() },
+  { path: "/analyst/security", run: async () => (await import("@/app/analyst/security/page")).default({ searchParams: Promise.resolve({}) }) },
   { path: "/analyst/security/reports", run: async () => (await import("@/app/analyst/security/reports/page")).default() },
   { path: "/analyst/intel", run: async () => (await import("@/app/analyst/intel/page")).default() },
   { path: "/analyst/intel/id", run: async () => (await import("@/app/analyst/intel/[id]/page")).default({ params: Promise.resolve({ id: "id" }) }) },

@@ -8,13 +8,13 @@ import { generateStructured } from "@/lib/ai/adapter";
 import { GET, POST } from "@/app/api/practice/route";
 import { audit } from "@/lib/audit";
 import { checkRateLimit } from "@/lib/ratelimit";
-import { advanceDrillAssignment, getDrillAssignment, getWorkNotice, startDrillAssignment, type DrillAssignment } from "@/lib/db/queries/drills";
+import { advanceDrillAssignment, getDrillAssignment, getDrillVariantForAssignment, getWorkNotice, isDrillBatchActive, startDrillAssignment, type DrillAssignment } from "@/lib/db/queries/drills";
 
 const auth = vi.hoisted(() => ({ role: "analyst", userId: "staff-one" }));
 vi.mock("@/lib/auth/session", () => ({ requireAnalyst: vi.fn(async () => auth.role === "analyst" ? { ...auth } : NextResponse.json({ error: { code: "unauthorized" } }, { status: 401 })) }));
 vi.mock("@/lib/ai/adapter", () => ({ generateStructured: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
-vi.mock("@/lib/db/queries/drills", () => ({ advanceDrillAssignment: vi.fn(), getDrillAssignment: vi.fn(), getWorkNotice: vi.fn(), startDrillAssignment: vi.fn() }));
+vi.mock("@/lib/db/queries/drills", () => ({ advanceDrillAssignment: vi.fn(), getDrillAssignment: vi.fn(), getDrillVariantForAssignment: vi.fn(), getWorkNotice: vi.fn(), isDrillBatchActive: vi.fn(), startDrillAssignment: vi.fn() }));
 vi.mock("@/lib/ratelimit", () => ({ hashIp: vi.fn(() => "DEMO-HASH"), checkRateLimit: vi.fn() }));
 const assignmentId = "11111111-1111-4111-8111-111111111111";
 let stored: DrillAssignment;
@@ -31,6 +31,8 @@ beforeEach(() => {
   stored = { id: assignmentId, scenario_version: "staff_helpdesk.v1", status: "pending", created_by: "admin-one", created_at: new Date(), started_at: null, completed_at: null, result: null, is_synthetic: true };
   vi.mocked(getDrillAssignment).mockImplementation(async id => id === stored.id ? { ...stored } : null);
   vi.mocked(getWorkNotice).mockResolvedValue({ assignment: { id: assignmentId } });
+  vi.mocked(isDrillBatchActive).mockResolvedValue(false);
+  vi.mocked(getDrillVariantForAssignment).mockResolvedValue(null);
   vi.mocked(startDrillAssignment).mockImplementation(async (id, analystId) => {
     if (id !== stored.id || stored.status !== "pending") return null;
     stored = { ...stored, status: "in_progress", started_at: new Date(), result: { analyst_id: analystId, choices: [] } };
@@ -136,6 +138,21 @@ describe("completion, fallback and protected audit", () => {
     expect(generateStructured).toHaveBeenCalledTimes(1);
     const token = await signTrainingSession(["verify_channel", "pause", "report"], assignmentId, auth.userId);
     expect((await request({ action: "choose", token, choice: "report" })).status).toBe(400);
+  });
+  it("returns only a neutral completion receipt until the containing batch ends", async () => {
+    vi.mocked(isDrillBatchActive).mockResolvedValue(true);
+    let state = await start();
+    let receipt: unknown;
+    for (const choice of ["verify_channel", "pause", "report"]) {
+      const response = await choose(state, choice);
+      receipt = await response.json();
+      state = TrainingResponseSchema.parse(receipt);
+    }
+    expect(receipt).toMatchObject({ finished: true, result_pending: true });
+    expect(JSON.stringify(receipt)).not.toMatch(/is_synthetic|synthetic|diễn tập|mô phỏng|luyện tập|score|rubric|feedback|scenario_version/iu);
+    expect(await start()).toEqual(receipt);
+    vi.mocked(isDrillBatchActive).mockResolvedValue(false);
+    expect(await start()).toMatchObject({ finished: true, score: 100, is_synthetic: true });
   });
   it("supports early reveal without credit for unattempted criteria", async () => {
     const response = TrainingResponseSchema.parse(await (await choose(await start(), "verify_channel")).json());

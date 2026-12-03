@@ -44,11 +44,14 @@ export function AdvisoryStudioListClient({
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // The server already loaded the complete list when fewer than 100 rows exist.
+    // Request further pages only when the first page may have been truncated.
+    if (!dbReady || initialItems.length < 100) return;
     let mounted = true;
     void loadAllAdvisories().then(all => { if (mounted) setItems(all); })
       .catch(() => { if (mounted) setError("Không thể cập nhật đầy đủ danh sách. Vui lòng tải lại trang."); });
     return () => { mounted = false; };
-  }, []);
+  }, [dbReady, initialItems.length]);
 
   if (!dbReady) {
     return (

@@ -39,6 +39,8 @@ describe("audit paginated reader", () => {
     expect(where.sql).toContain("'drill_'");
     expect(where.sql).toContain("'drill_assignment'");
     expect(where.sql).toContain("'training_feedback'");
+    expect(where.sql).toContain("'drill_red_generation'");
+    expect(where.sql).toContain("'security_drill_run'");
     expect(where.sql).toContain("'practice'");
     expect(query.orderBy.mock.calls[0].map((value) => dialect.sqlToQuery(value).sql)).toEqual([
       '"audit_events"."created_at" desc',
@@ -55,6 +57,13 @@ describe("audit paginated reader", () => {
   it("rejects invalid pagination before accessing the database", async () => {
     await expect(getAuditEventsPage({ page: -1 })).rejects.toThrow();
     expect(query.select).not.toHaveBeenCalled();
+  });
+  it("excludes Red AI usage even when explicitly filtering generic AI events", async () => {
+    await getAuditEventsPage({ page: 1, action: "llm_generate", target_id: "drill_red_generation" });
+    const predicate = new PgDialect().sqlToQuery(query.where.mock.calls[0][0]);
+    expect(predicate.sql).toContain("'drill_red_generation'");
+    expect(predicate.sql).toContain("NOT (");
+    expect(predicate.params).toContain("llm_generate");
   });
   it("cannot reveal drill events through an explicit action filter", async () => {
     await getAuditEventsPage({ page: 1, action: "drill_created" });

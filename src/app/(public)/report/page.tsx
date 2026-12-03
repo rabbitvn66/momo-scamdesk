@@ -234,7 +234,7 @@ export default function ReportPage() {
           <div>
             <p className="mb-0.5 font-semibold">Lưu ý bảo mật &amp; Dữ liệu mô phỏng:</p>
             <p>
-              Chỉ nhập dữ liệu mẫu synthetic (định danh <code className="font-semibold">DEMO-*</code>, tên miền{" "}
+              Chỉ nhập dữ liệu giả lập (định danh <code className="font-semibold">DEMO-*</code>, tên miền{" "}
               <code className="font-semibold">.example</code>). Tuyệt đối không nhập thông tin cá nhân hoặc tài khoản thật của bạn.
             </p>
           </div>

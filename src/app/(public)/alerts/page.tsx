@@ -38,7 +38,7 @@ export default async function AlertsPage() {
         </div>
 
         <ul className="mt-4 grid gap-2 rounded-xl border border-primary-100 bg-surface p-3.5 text-xs leading-5 text-ink-600 md:grid-cols-3">
-          <li>• Dữ liệu trong bản demo là synthetic.</li>
+          <li>• Dữ liệu trong bản demo là giả lập.</li>
           <li>
             • Số liệu chỉ đếm các ca được chuyên viên xác nhận trong hệ thống, không phản ánh quy
             mô lừa đảo thực tế.

@@ -11,7 +11,7 @@ import { finishTraining, trainingTurn } from "@/lib/sim/training";
 import { readTrainingSession } from "@/lib/sim/training-session";
 import { scoreTraining } from "@/lib/sim/training-scenario";
 import {
-  advanceDrillAssignment, getDrillAssignment, getWorkNotice, startDrillAssignment,
+  advanceDrillAssignment, getDrillAssignment, getDrillVariantForAssignment, getWorkNotice, isDrillBatchActive, startDrillAssignment,
 } from "@/lib/db/queries/drills";
 import { getSessionSecret } from "@/lib/config/env";
 import { checkRateLimit, hashIp } from "@/lib/ratelimit";
@@ -23,6 +23,9 @@ export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "no-store" };
 const stale = () => createErrorResponse("invalid_input", "Yêu cầu đã thay đổi hoặc đã kết thúc. Vui lòng tải lại hộp thư.");
+// Pending completion is an ordinary work receipt, not a disclosure of the program.
+const pendingReveal = { finished: true, result_pending: true,
+  message: "Đã ghi nhận việc xử lý yêu cầu. Bạn có thể quay lại hàng đợi công việc." } as const;
 
 export async function GET() {
   const session = await requireAnalyst();
@@ -69,11 +72,13 @@ export async function POST(req: NextRequest) {
       if (assignment.status === "completed") {
         const saved = AssignmentResultSchema.safeParse(assignment.result);
         if (!saved.success || saved.data.analyst_id !== analystId) return stale();
+        if (await isDrillBatchActive(assignmentId)) return NextResponse.json(pendingReveal, { headers: noStore });
         return NextResponse.json(TrainingRevealSchema.parse(saved.data), { headers: noStore });
       }
       const progress = AssignmentProgressSchema.safeParse(assignment.result);
       if (assignment.status !== "in_progress" || !progress.success || progress.data.analyst_id !== analystId) return stale();
-      return NextResponse.json(await trainingTurn(progress.data.choices, assignmentId, analystId), { headers: noStore });
+      return NextResponse.json(await trainingTurn(progress.data.choices, assignmentId, analystId,
+        await getDrillVariantForAssignment(assignmentId)), { headers: noStore });
     }
     const progress = AssignmentProgressSchema.safeParse(assignment.result);
     if (assignment.status !== "in_progress" || !progress.success || progress.data.analyst_id !== analystId ||
@@ -84,10 +89,11 @@ export async function POST(req: NextRequest) {
       // Không đưa văn bản tự do vào prompt/log; sự kiện này chỉ quản trị viên đọc được.
       await audit({ actor: "analyst", action: "drill_input_flagged", targetType: "drill_assignment", targetId: assignmentId });
     }
-    const result = body.action === "finish" ? await finishTraining(choices) : await trainingTurn(choices, assignmentId, analystId);
+    const result = body.action === "finish" ? await finishTraining(choices) : await trainingTurn(choices, assignmentId, analystId,
+      await getDrillVariantForAssignment(assignmentId));
     const saved = await advanceDrillAssignment(assignmentId, analystId, progress.data.choices, choices, result.finished ? result : undefined);
     if (!saved) return stale();
-    return NextResponse.json(result, { headers: noStore });
+    return NextResponse.json(result.finished && await isDrillBatchActive(assignmentId) ? pendingReveal : result, { headers: noStore });
   } catch {
     return createErrorResponse("db_unavailable", "Chưa lưu được lựa chọn. Vui lòng thử lại hoặc tải lại hộp thư.");
   }
