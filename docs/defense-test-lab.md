@@ -64,6 +64,7 @@ Regression hiện có vẫn `precheck 60/60`, `url 45/46`, `security 29/29`; U30
 ### Giới hạn và triển khai
 
 - Chưa đo cải thiện từ Gemini thật trong checkout Mori mới; test thành công/cached/lỗi dùng mock, E2E DB kiểm tra fallback thật khi không có khóa. Không tuyên bố AI cải thiện 70% baseline. Pipeline production hiện chỉ bổ sung tín hiệu/tăng mức, không hạ false positive.
+- Cấu hình E2E cô lập đặt khóa/model Gemini rỗng trong tiến trình test/server để không vô tình dùng cấu hình cá nhân và tiêu quota. Các smoke yêu cầu Gemini thật phải được báo SKIP trong suite này, không coi là PASS.
 - Fixture là văn bản/URL và snapshot intelligence synthetic, không kiểm tra OCR ảnh, cross-case matching hoặc phản ứng nhân viên. Không truy cập URL, không đọc Lookup DB thật.
 - Vercel Preview cần DB Preview riêng đã có hai bảng mới. Không tự migrate Production hoặc DB dùng chung. Nếu chưa cấu hình, trang trả lỗi chuẩn thay dữ liệu demo giả; phải ghi rõ trạng thái này khi bàn giao.
 - Lịch sử tải 20 run và 100 đề xuất gần nhất, chưa có trang archive/retention; không tự xóa bằng chứng. Claim bị gián đoạn được xử lý khi Admin tiếp tục sau 90 giây, không có worker nền.
