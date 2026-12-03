@@ -5,6 +5,8 @@ test("@mock lookup announces and focuses a result without exposing case data", a
     result: "no_confirmed_match", notice: "Không có kết quả không đồng nghĩa an toàn.", is_synthetic: true,
   } }));
   await page.goto("/lookup");
+  await expect(page.getByRole("link", { name: "Gửi cảnh báo lừa đảo" })).toHaveAttribute("href", "/report");
+  await expect(page.getByRole("link", { name: "Kiểm tra chuyển tiền" })).toHaveCount(0);
   await page.getByLabel("Định danh", { exact: true }).fill("DEMO-ACC-046");
   await page.getByRole("button", { name: "Tra cứu", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Không tìm thấy");

@@ -39,8 +39,9 @@ export function LiveAlertsFeedClient({
     const interval = window.setInterval(() => void poll(), 60_000);
     const onVisible = () => { if (document.visibilityState === "visible") void poll(); };
     document.addEventListener("visibilitychange", onVisible);
-    // Refresh on mount, including after a client-side navigation.
-    void poll();
+    // A successful server render is fresh for this navigation. Retry an
+    // unavailable render immediately so a transient database error can recover.
+    if (initialUnavailable) void poll();
 
     return () => {
       active = false;
@@ -49,7 +50,7 @@ export function LiveAlertsFeedClient({
       inFlightRef.current?.abort();
       inFlightRef.current = null;
     };
-  }, []);
+  }, [initialUnavailable]);
 
   const filtered = feed.items.filter((it) => category === "all" || it.category === category);
 
