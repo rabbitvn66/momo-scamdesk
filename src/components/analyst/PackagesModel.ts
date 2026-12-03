@@ -22,8 +22,8 @@ export const PackageSchema = z.object({
 export type PackageView = z.infer<typeof PackageSchema>;
 export const PACKAGE_STATUS_LABELS = {
   draft: "Bản nháp",
-  reviewed: "Đã duyệt",
-  exported: "Đã xuất nội dung",
+  reviewed: "Đã xác nhận",
+  exported: "Đã xuất báo cáo",
 };
 
 export function generationLabel(content: StoredPackageContent): string {
@@ -41,12 +41,16 @@ export const PACKAGE_SECTIONS = [
   ["recommended_actions", "Đề xuất hành động"],
 ] as const;
 
+export function reportTypeLabel(recipient: PackageView["recipient"]): string {
+  return recipient === "legal" ? "Báo cáo tổng hợp bằng chứng" : "Báo cáo đánh giá rủi ro";
+}
+
 export function packageCopyText(pkg: PackageView): string {
   const content = pkg.content;
   return [
     "Mẫu minh họa — chưa được tổ chức nào xác minh",
     content.title,
-    content.recipient_label,
+    reportTypeLabel(pkg.recipient),
     generationLabel(content),
     ...(content.edited_by_analyst ? ["Đã được chuyên viên chỉnh sửa"] : []),
     `Kết luận hồ sơ tại lúc duyệt: ${content.case_outcome_at_review === undefined ? "Chưa ghi nhận" : displayLabel(content.case_outcome_at_review)}`,
@@ -55,7 +59,7 @@ export function packageCopyText(pkg: PackageView): string {
     `Thông tin còn thiếu:\n${(pkg.missing_fields ?? content.missing_fields).join("\n")}`,
     `Dữ liệu đã được che:\n${(pkg.redactions ?? content.redacted_fields).join("\n")}`,
     content.disclaimer,
-    "Chuyên viên tự gửi qua kênh chính thức; Mori không gửi hộ",
+    "Chuyên viên quyết định cách sử dụng báo cáo; Mori không gửi hộ",
   ].join("\n\n");
 }
 
@@ -78,6 +82,6 @@ export async function packagesRequest<T extends z.ZodTypeAny>(
     throw new Error(mapApiErrorToMessage(response.status, error.success ? error.data : null));
   }
   const parsed = schema.safeParse(data);
-  if (!parsed.success) throw new Error("Dữ liệu gói đề nghị không hợp lệ. Vui lòng tải lại.");
+  if (!parsed.success) throw new Error("Dữ liệu báo cáo không hợp lệ. Vui lòng tải lại.");
   return parsed.data;
 }
