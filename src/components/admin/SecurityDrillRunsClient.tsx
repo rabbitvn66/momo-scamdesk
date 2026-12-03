@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 type Run = { id: string; status: "draft" | "active" | "completed" | "ended"; created_at: Date };
-type Detail = { progress: { total: number; pending: number; in_progress: number; completed: number; not_activated: number; unprocessed: number; missed: number; error: number }; results: { completed: number; unprocessed: number; not_activated: number; missed: number; error: number; scores: { id: string; score: number | null; response_ms: number | null }[] } | null };
+type Detail = { progress: { total: number; pending: number; in_progress: number; completed: number; not_activated: number; unprocessed: number; missed: number; error: number }; results: { completed: number; unprocessed: number; not_activated: number; missed: number; error: number; red_ai: { success: number; cached: number; fallback: number }; scores: { id: string; score: number | null; response_ms: number | null }[] } | null };
 export function SecurityDrillRunsClient({ initialItems, ready }: { initialItems: Run[]; ready: boolean }) {
   const [items, setItems] = useState(initialItems);
   const [quantity, setQuantity] = useState(2);
@@ -51,7 +51,7 @@ export function SecurityDrillRunsClient({ initialItems, ready }: { initialItems:
           <button onClick={() => void inspect(item.id)} className="rounded border px-3 py-2">Xem tiến độ/kết quả</button>
         </div>
         {detail && <div className="mt-3 text-sm">Tổng: {detail.progress.total} · Chưa kích hoạt: {detail.progress.not_activated} · Chờ: {detail.progress.pending} · Đang xử lý: {detail.progress.in_progress} · Hoàn thành: {detail.progress.completed} · Chưa xử lý: {detail.progress.unprocessed} · Bỏ sót: {detail.progress.missed} · Lỗi: {detail.progress.error}
-          {detail.results ? <p>Kết quả đã hoàn thành: {detail.results.completed}; chưa xử lý: {detail.results.unprocessed}. Điểm có dữ liệu: {detail.results.scores.map(score => score.score ?? "Chưa đủ dữ liệu").join(", ") || "Chưa đủ dữ liệu"}.</p> : <p>Điểm và đáp án chỉ hiển thị sau khi kết thúc toàn bộ đợt.</p>}
+          {detail.results ? <p>Kết quả đã hoàn thành: {detail.results.completed}; chưa xử lý: {detail.results.unprocessed}. Red AI thành công: {detail.results.red_ai.success}; cache: {detail.results.red_ai.cached}; dự phòng: {detail.results.red_ai.fallback}. Điểm có dữ liệu: {detail.results.scores.map(score => score.score ?? "Chưa đủ dữ liệu").join(", ") || "Chưa đủ dữ liệu"}.</p> : <p>Điểm và đáp án chỉ hiển thị sau khi kết thúc toàn bộ đợt.</p>}
         </div>}
       </li>;
     })}</ul>

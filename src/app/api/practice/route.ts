@@ -11,7 +11,7 @@ import { finishTraining, trainingTurn } from "@/lib/sim/training";
 import { readTrainingSession } from "@/lib/sim/training-session";
 import { scoreTraining } from "@/lib/sim/training-scenario";
 import {
-  advanceDrillAssignment, getDrillAssignment, getWorkNotice, isDrillBatchActive, startDrillAssignment,
+  advanceDrillAssignment, getDrillAssignment, getDrillVariantForAssignment, getWorkNotice, isDrillBatchActive, startDrillAssignment,
 } from "@/lib/db/queries/drills";
 import { getSessionSecret } from "@/lib/config/env";
 import { checkRateLimit, hashIp } from "@/lib/ratelimit";
@@ -76,7 +76,8 @@ export async function POST(req: NextRequest) {
       }
       const progress = AssignmentProgressSchema.safeParse(assignment.result);
       if (assignment.status !== "in_progress" || !progress.success || progress.data.analyst_id !== analystId) return stale();
-      return NextResponse.json(await trainingTurn(progress.data.choices, assignmentId, analystId), { headers: noStore });
+      return NextResponse.json(await trainingTurn(progress.data.choices, assignmentId, analystId,
+        await getDrillVariantForAssignment(assignmentId)), { headers: noStore });
     }
     const progress = AssignmentProgressSchema.safeParse(assignment.result);
     if (assignment.status !== "in_progress" || !progress.success || progress.data.analyst_id !== analystId ||
@@ -87,7 +88,8 @@ export async function POST(req: NextRequest) {
       // Không đưa văn bản tự do vào prompt/log; sự kiện này chỉ quản trị viên đọc được.
       await audit({ actor: "analyst", action: "drill_input_flagged", targetType: "drill_assignment", targetId: assignmentId });
     }
-    const result = body.action === "finish" ? await finishTraining(choices) : await trainingTurn(choices, assignmentId, analystId);
+    const result = body.action === "finish" ? await finishTraining(choices) : await trainingTurn(choices, assignmentId, analystId,
+      await getDrillVariantForAssignment(assignmentId));
     const saved = await advanceDrillAssignment(assignmentId, analystId, progress.data.choices, choices, result.finished ? result : undefined);
     if (!saved) return stale();
     return NextResponse.json(result.finished && await isDrillBatchActive(assignmentId) ? pendingReveal : result, { headers: noStore });

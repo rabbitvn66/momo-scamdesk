@@ -20,6 +20,7 @@ import { PRECHECK_SYSTEM_PROMPT_V2, PRECHECK_PROMPT_VERSION_V2 } from "./prompts
 import { SECURITY_SYSTEM_PROMPT, SECURITY_PROMPT_VERSION } from "./prompts/security.v1";
 import { ADVISORY_SYSTEM_PROMPT, ADVISORY_PROMPT_VERSION } from "./prompts/advisory.v1";
 import { TRAINING_FEEDBACK_PROMPT_V1, PROMPT_VERSION as TRAINING_FEEDBACK_VERSION } from "./prompts/training-feedback.v1";
+import { RED_HELPDESK_PROMPT_V1, PROMPT_VERSION as RED_HELPDESK_VERSION } from "./prompts/red-helpdesk.v1";
 
 /**
  * @file adapter.ts
@@ -131,6 +132,10 @@ export class DefaultPromptRegistry implements PromptRegistry {
     this.registry.set(TRAINING_FEEDBACK_PROMPT_V1.trim(), {
       prompt_version: TRAINING_FEEDBACK_VERSION,
       taskType: "training_feedback",
+    });
+    this.registry.set(RED_HELPDESK_PROMPT_V1.trim(), {
+      prompt_version: RED_HELPDESK_VERSION,
+      taskType: "drill_red_generation",
     });
   }
 

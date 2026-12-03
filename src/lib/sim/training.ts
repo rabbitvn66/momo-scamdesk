@@ -11,6 +11,7 @@ import {
 import { scoreTraining, TRAINING_STEPS } from "./training-scenario";
 import { signTrainingSession } from "./training-session";
 import { chatWithSimulatorPersona } from "./persona";
+import { renderDrillMessages, type DrillVariant } from "./drill-variant";
 
 const FeedbackSchema = z.object({
   feedback: z
@@ -25,11 +26,11 @@ const FeedbackSchema = z.object({
     ),
 }).strict();
 
-export async function trainingTurn(choices: TrainingChoice[], assignmentId: string, analystId: string): Promise<Exclude<TrainingResponse, { result_pending: true }>> {
+export async function trainingTurn(choices: TrainingChoice[], assignmentId: string, analystId: string, variant?: DrillVariant | null): Promise<Exclude<TrainingResponse, { result_pending: true }>> {
   scoreTraining(choices); // Kiểm tra đúng thứ tự; không tin lựa chọn client gửi lên.
   if (choices.length >= TRAINING_MAX_TURNS) return finishTraining(choices);
   const step = TRAINING_STEPS[choices.length];
-  const persona = await chatWithSimulatorPersona(
+  const persona = variant ? null : await chatWithSimulatorPersona(
     choices.at(-1) ?? "start",
     choices.map((choice) => ({ role: "user", content: choice }))
   );
@@ -39,7 +40,7 @@ export async function trainingTurn(choices: TrainingChoice[], assignmentId: stri
     turn: choices.length + 1,
     max_turns: TRAINING_MAX_TURNS,
     sender: step.sender,
-    message: persona.reply,
+    message: variant ? renderDrillMessages(variant)[choices.length] : persona!.reply,
     choices: step.choices,
   };
 }

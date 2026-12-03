@@ -34,6 +34,10 @@ test("@db drill batches are atomic and private", async ({ page, context }) => {
     const created = await page.request.post("/api/admin/security-drills", { data: { quantity: 3 } });
     expect(created.status()).toBe(201);
     const { id } = await created.json();
+    const storedVariants = await sql`select input, ai_result from security_drill_scenarios where run_id = ${id}`;
+    expect(storedVariants).toHaveLength(3);
+    expect(new Set(storedVariants.map(row => row.input.variant.reference)).size).toBe(3);
+    expect(storedVariants.every(row => ["success", "cached", "fallback"].includes(row.ai_result.generator_status))).toBe(true);
     const starts = await Promise.all([page.request.patch(`/api/admin/security-drills/${id}`, { data: { action: "activate" } }),
       page.request.patch(`/api/admin/security-drills/${id}`, { data: { action: "activate" } })]);
     expect(starts.map(response => response.status()).sort()).toEqual([200, 400]);
@@ -51,6 +55,7 @@ test("@db drill batches are atomic and private", async ({ page, context }) => {
     expect(ends.map(response => response.status()).sort()).toEqual([200, 400]);
     const ended = await (await page.request.get(`/api/admin/security-drills/${id}`)).json();
     expect(ended.results).toMatchObject({ completed: 0, unprocessed: 3 });
+    expect(ended.results.red_ai.success + ended.results.red_ai.cached + ended.results.red_ai.fallback).toBe(3);
     expect(JSON.stringify(ended)).not.toContain("ground_truth");
     const after = await sql`select (select count(*) from cases)::int as cases, (select count(*) from advisories)::int as advisories`;
     expect(after).toEqual(before);
@@ -91,6 +96,9 @@ test("@db batch auto-completes; old APIs lock results and cannot cancel one link
     const assignments = await sql`select drill_assignment_id from security_drill_scenarios where run_id = ${id} order by id`;
     expect(assignments).toHaveLength(2);
     const first = String(assignments[0].drill_assignment_id), second = String(assignments[1].drill_assignment_id);
+    const [firstVariant] = await sql`select input from security_drill_scenarios where drill_assignment_id = ${first}`;
+    const opening = await analyst.request.post("/api/practice", { data: { action: "start", assignmentId: first } });
+    expect((await opening.json()).message).toContain(firstVariant.input.variant.reference);
     expect((await admin.request.post(`/api/admin/drills/${second}/cancel`)).status()).toBe(400);
     expect(await finishAssignment(analyst, first)).toMatchObject({ finished: true, result_pending: true });
     const pendingReplay = await analyst.request.post("/api/practice", { data: { action: "start", assignmentId: first } });

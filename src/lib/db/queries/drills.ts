@@ -8,6 +8,7 @@ import {
 } from "@/lib/sim/training-schema";
 
 import { serializeAdminAssignment } from "@/lib/admin/drill-view";
+import { DrillVariantSchema, type DrillVariant } from "@/lib/sim/drill-variant";
 
 export type DrillAssignment = typeof drillAssignments.$inferSelect;
 
@@ -22,6 +23,15 @@ export async function isDrillBatchActive(id: string): Promise<boolean> {
     .innerJoin(securityDrillRuns, eq(securityDrillRuns.id, securityDrillScenarios.run_id))
     .where(eq(securityDrillScenarios.drill_assignment_id, id)).limit(1);
   return row?.status === "active";
+}
+
+export async function getDrillVariantForAssignment(id: string): Promise<DrillVariant | null> {
+  const [scenario] = await db.select({ input: securityDrillScenarios.input }).from(securityDrillScenarios)
+    .where(eq(securityDrillScenarios.drill_assignment_id, id)).limit(1);
+  if (!scenario) return null;
+  if (!scenario.input || typeof scenario.input !== "object" || !("variant" in scenario.input))
+    throw new Error("Tình huống diễn tập thiếu biến thể đã lưu.");
+  return DrillVariantSchema.parse(scenario.input.variant);
 }
 
 /** Admin projection reads run state in the same query as assignment data. */

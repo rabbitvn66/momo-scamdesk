@@ -8,13 +8,13 @@ import { generateStructured } from "@/lib/ai/adapter";
 import { GET, POST } from "@/app/api/practice/route";
 import { audit } from "@/lib/audit";
 import { checkRateLimit } from "@/lib/ratelimit";
-import { advanceDrillAssignment, getDrillAssignment, getWorkNotice, isDrillBatchActive, startDrillAssignment, type DrillAssignment } from "@/lib/db/queries/drills";
+import { advanceDrillAssignment, getDrillAssignment, getDrillVariantForAssignment, getWorkNotice, isDrillBatchActive, startDrillAssignment, type DrillAssignment } from "@/lib/db/queries/drills";
 
 const auth = vi.hoisted(() => ({ role: "analyst", userId: "staff-one" }));
 vi.mock("@/lib/auth/session", () => ({ requireAnalyst: vi.fn(async () => auth.role === "analyst" ? { ...auth } : NextResponse.json({ error: { code: "unauthorized" } }, { status: 401 })) }));
 vi.mock("@/lib/ai/adapter", () => ({ generateStructured: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
-vi.mock("@/lib/db/queries/drills", () => ({ advanceDrillAssignment: vi.fn(), getDrillAssignment: vi.fn(), getWorkNotice: vi.fn(), isDrillBatchActive: vi.fn(), startDrillAssignment: vi.fn() }));
+vi.mock("@/lib/db/queries/drills", () => ({ advanceDrillAssignment: vi.fn(), getDrillAssignment: vi.fn(), getDrillVariantForAssignment: vi.fn(), getWorkNotice: vi.fn(), isDrillBatchActive: vi.fn(), startDrillAssignment: vi.fn() }));
 vi.mock("@/lib/ratelimit", () => ({ hashIp: vi.fn(() => "DEMO-HASH"), checkRateLimit: vi.fn() }));
 const assignmentId = "11111111-1111-4111-8111-111111111111";
 let stored: DrillAssignment;
@@ -32,6 +32,7 @@ beforeEach(() => {
   vi.mocked(getDrillAssignment).mockImplementation(async id => id === stored.id ? { ...stored } : null);
   vi.mocked(getWorkNotice).mockResolvedValue({ assignment: { id: assignmentId } });
   vi.mocked(isDrillBatchActive).mockResolvedValue(false);
+  vi.mocked(getDrillVariantForAssignment).mockResolvedValue(null);
   vi.mocked(startDrillAssignment).mockImplementation(async (id, analystId) => {
     if (id !== stored.id || stored.status !== "pending") return null;
     stored = { ...stored, status: "in_progress", started_at: new Date(), result: { analyst_id: analystId, choices: [] } };
