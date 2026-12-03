@@ -9,7 +9,7 @@ const labels: Record<string, string> = {
   "/me": "Tổng quan",
   "/report": "Gửi báo cáo",
   "/precheck": "Kiểm tra chuyển tiền",
-  "/lookup": "Tra cứu",
+  "/lookup": "Tra cứu dấu hiệu lừa đảo",
   "/alerts": "Cảnh báo",
   "/security-report": "Báo cáo sự cố bảo mật",
   "/analyst": "Bàn điều tra",
