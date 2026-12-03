@@ -134,7 +134,8 @@ describe("demo seed corpus", () => {
           confirmedBy: entity.confirmed_by,
           needsConfirmation: entity.needs_confirmation ?? true,
           distinctCasesCount: 2,
-        })).toEqual({ eligible: true, reason_code: "ok" });
+          hasConfirmedLink: false,
+        })).toEqual({ eligible: false, reason_code: "link_not_confirmed" });
       }
     }
     expect(live[0].entities.map((entity) => entity.value_normalized)).toEqual(

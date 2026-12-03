@@ -58,7 +58,12 @@ export async function generateMixedPlan(types: Exclude<MixedGroup, "helpdesk">[]
     occurrences[type] = index + 1;
     if (type === "scam_report") return reportCatalog.filter(item => item.truth === (index % 2 === 0 ? "positive" : "negative"));
     const catalog = type === "security_event" ? securityCatalog : transferCatalog;
-    return catalog.filter(item => item.truth === (index % 2 === 0 ? "positive" : "negative"));
+    const labeled = catalog.filter(item => item.truth === (index % 2 === 0 ? "positive" : "negative"));
+    // The first transfer exercise covers an alert the current rules actually emit.
+    // Later positive slots still include AI-dependent cases so misses remain observable.
+    return type === "transfer_precheck" && index === 0
+      ? labeled.filter(item => item.input.kind === "transfer_precheck" && ruleAssessment(item.input).level !== "low")
+      : labeled;
   });
   const response = await generateStructured({ schema: selectSchema, system: RED_BATCH_PROMPT,
     input: JSON.stringify({ slots: slots.map(slot => ({ allowed_ids: slot.map(item => item.id) })) }),

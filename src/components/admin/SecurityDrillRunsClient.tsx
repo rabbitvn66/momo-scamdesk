@@ -42,7 +42,10 @@ export function SecurityDrillRunsClient({ initialItems, ready }: { initialItems:
     try {
       const response = await fetch(`/api/admin/security-drills/${id}`, { cache: "no-store" });
       if (!response.ok) throw new Error("Không tải được chi tiết đợt.");
-      const detail: Detail = await response.json(); setDetails(previous => ({ ...previous, [id]: detail })); return detail;
+      const detail: Detail = await response.json();
+      setDetails(previous => ({ ...previous, [id]: detail }));
+      setItems(previous => previous.map(item => item.id === id ? { ...item, status: detail.status } : item));
+      return detail;
     } catch (error) { setMessage(error instanceof Error ? error.message : "Không thể kết nối."); }
   }
   async function evaluate(id: string) {
@@ -69,7 +72,7 @@ export function SecurityDrillRunsClient({ initialItems, ready }: { initialItems:
     <div className="rounded-xl border p-4"><label>Chế độ <select value={mode} disabled={busy || runningId !== null} onChange={event => { const next = event.target.value as typeof mode; setMode(next); setQuantity(next === "mixed" ? Math.max(3, groups.length) : 2); }} className="ml-2 rounded border p-2"><option value="mixed">Đa loại</option><option value="helpdesk">Chỉ hỗ trợ CNTT</option></select></label>
       {mode === "mixed" && <fieldset className="my-3 flex flex-wrap gap-3"><legend className="mb-1">Nhóm cần đánh giá (ít nhất hai nhóm)</legend>{Object.entries(typeLabel).map(([key, label]) => <label key={key} className="flex items-center gap-1 text-sm"><input type="checkbox" checked={groups.includes(key)} disabled={busy || runningId !== null || (groups.includes(key) && groups.length === 2)} onChange={event => setGroups(previous => event.target.checked ? [...previous, key] : previous.filter(value => value !== key))} />{label}</label>)}</fieldset>}
       <label className="ml-3">Số lượt ({mode === "mixed" ? "3–5" : "1–5"}) <input type="number" min={mode === "mixed" ? 3 : 1} max={5} disabled={busy || runningId !== null} value={quantity} onChange={event => setQuantity(Number(event.target.value))} className="ml-2 w-16 rounded border p-1" /></label>
-      <button disabled={busy || runningId !== null || !Number.isInteger(quantity) || quantity < (mode === "mixed" ? Math.max(3, groups.length) : 1) || quantity > 5 || (mode === "mixed" && Array.from({ length: quantity }, (_, index) => groups[index % groups.length]).filter(group => group === "scam_report").length > 2)} onClick={() => void act(null, "create")} className="ml-3 rounded border px-3 py-2">Tạo đợt mới</button></div>
+      <button disabled={busy || runningId !== null || !Number.isInteger(quantity) || quantity < (mode === "mixed" ? Math.max(3, groups.length) : 1) || quantity > 5 || (mode === "mixed" && Array.from({ length: quantity }, (_, index) => groups[index % groups.length]).filter(group => group === "scam_report").length > 4)} onClick={() => void act(null, "create")} className="ml-3 rounded border px-3 py-2">Tạo đợt mới</button></div>
     {message && <p role="alert">{message}</p>}
     <ul className="space-y-3">{items.map(item => {
       const detail = details[item.id];

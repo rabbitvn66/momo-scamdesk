@@ -12,6 +12,7 @@ describe("evaluateIndicatorEligibility", () => {
       confirmedBy: "analyst",
       needsConfirmation: false,
       distinctCasesCount: 2,
+      hasConfirmedLink: true,
     });
     expect(res).toEqual({ eligible: true, reason_code: "ok" });
   });
@@ -23,6 +24,7 @@ describe("evaluateIndicatorEligibility", () => {
         confirmedBy: "analyst",
         needsConfirmation: false,
         distinctCasesCount: 3,
+        hasConfirmedLink: false,
       })
     ).toEqual({ eligible: false, reason_code: "case_not_confirmed_scam" });
 
@@ -32,6 +34,7 @@ describe("evaluateIndicatorEligibility", () => {
         confirmedBy: "reporter",
         needsConfirmation: false,
         distinctCasesCount: 3,
+        hasConfirmedLink: false,
       })
     ).toEqual({ eligible: false, reason_code: "case_not_confirmed_scam" });
   });
@@ -43,6 +46,7 @@ describe("evaluateIndicatorEligibility", () => {
         confirmedBy: null,
         needsConfirmation: false,
         distinctCasesCount: 3,
+        hasConfirmedLink: false,
       })
     ).toEqual({ eligible: false, reason_code: "entity_not_confirmed" });
 
@@ -52,6 +56,7 @@ describe("evaluateIndicatorEligibility", () => {
         confirmedBy: "reporter",
         needsConfirmation: true,
         distinctCasesCount: 3,
+        hasConfirmedLink: false,
       })
     ).toEqual({ eligible: false, reason_code: "entity_not_confirmed" });
   });
@@ -63,7 +68,14 @@ describe("evaluateIndicatorEligibility", () => {
         confirmedBy: "analyst",
         needsConfirmation: false,
         distinctCasesCount: 1,
+        hasConfirmedLink: false,
       })
     ).toEqual({ eligible: false, reason_code: "insufficient_cases" });
+  });
+
+  it("không công bố định danh khi hai ca trùng thủ đoạn nhưng chưa xác nhận liên kết", () => {
+    expect(evaluateIndicatorEligibility({ caseOutcome: "confirmed_scam", confirmedBy: "analyst",
+      needsConfirmation: false, distinctCasesCount: 2, hasConfirmedLink: false }))
+      .toEqual({ eligible: false, reason_code: "link_not_confirmed" });
   });
 });

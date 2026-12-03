@@ -1,7 +1,7 @@
-import { and, countDistinct, eq, inArray, ne } from "drizzle-orm";
+import { and, countDistinct, eq, inArray, ne, or } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { evaluateIndicatorEligibility } from "@/lib/indicators/eligibility";
-import { cases, entities, auditEvents, type EntityType } from "@/lib/db/schema";
+import { cases, entities, caseLinks, auditEvents, type EntityType } from "@/lib/db/schema";
 
 /**
  * Điều kiện SQL dùng chung cho định nghĩa duy nhất "chỉ báo đã xác nhận" (D21).
@@ -88,12 +88,19 @@ export async function mutateCaseIndicators(caseId: string, input: IndicatorMutat
       if (parent.source === "sim" || !["ready","in_progress","closed"].includes(parent.status)) {
         skipped.push({ entity_id: id, reason_code: "case_not_eligible" }); continue;
       }
-      const [result] = await tx.select({count: countDistinct(entities.case_id)}).from(entities)
+      const matchingCases = await tx.selectDistinct({ caseId: entities.case_id }).from(entities)
         .innerJoin(cases, eq(entities.case_id, cases.id))
         .where(and(eq(entities.type,entity.type),eq(entities.value_normalized,entity.value_normalized),
-          ne(cases.source,"sim"),inArray(cases.status,["ready","in_progress","closed"])));
+          ne(cases.source,"sim"),eq(cases.outcome,"confirmed_scam"),inArray(cases.status,["ready","in_progress","closed"])));
+      const otherIds = matchingCases.map(row => row.caseId).filter((id): id is string => id !== null && id !== caseId);
+      const [confirmedLink] = otherIds.length ? await tx.select({ id: caseLinks.id }).from(caseLinks)
+        .where(and(eq(caseLinks.status, "confirmed_link"), or(
+          and(eq(caseLinks.case_a, caseId), inArray(caseLinks.case_b, otherIds)),
+          and(eq(caseLinks.case_b, caseId), inArray(caseLinks.case_a, otherIds))
+        ))).limit(1) : [];
       const rule = evaluateIndicatorEligibility({ caseOutcome: parent.outcome, confirmedBy: entity.confirmed_by,
-        needsConfirmation: Boolean(entity.needs_confirmation), distinctCasesCount: Number(result?.count ?? 0) });
+        needsConfirmation: Boolean(entity.needs_confirmation), distinctCasesCount: matchingCases.length,
+        hasConfirmedLink: Boolean(confirmedLink) });
       if (rule.eligible) eligible.push(id);
       else skipped.push({entity_id:id,reason_code:rule.reason_code});
     }
