@@ -3,8 +3,9 @@ import { db } from "@/lib/db/client";
 import { auditEvents, drillAssignments, securityDrillRuns, securityDrillScenarios } from "@/lib/db/schema";
 import { TRAINING_SCENARIO_VERSION } from "@/lib/sim/training-schema";
 import { generateDrillVariants } from "@/lib/sim/drill-variant";
-import { generateMixedPlan, classifyDetection } from "@/lib/sim/mixed-drill";
+import { generateMixedPlan, classifyDetection, type MixedGroup } from "@/lib/sim/mixed-drill";
 import { DetectionSchema, ExecutionClaimSchema, TruthSchema } from "@/lib/sim/mixed-drill-schema";
+const reportCapacity = 2; // Two approved synthetic report fixtures in the isolated catalog.
 
 export async function listSecurityDrillRuns() {
   return db.select({ id: securityDrillRuns.id, status: securityDrillRuns.status, created_at: securityDrillRuns.created_at })
@@ -12,14 +13,21 @@ export async function listSecurityDrillRuns() {
 }
 
 /** Existing staff assignment flow is reused; all writes and audit share one transaction. */
-export async function createSecurityDrillRun(adminId: string, quantity: number, mode: "helpdesk" | "mixed" = "helpdesk") {
+export async function createSecurityDrillRun(adminId: string, quantity: number, mode: "helpdesk" | "mixed" = "helpdesk", selectedGroups?: MixedGroup[]) {
   if (!Number.isInteger(quantity) || quantity < (mode === "mixed" ? 3 : 1) || quantity > 5) throw new Error("Số tình huống không hợp lệ.");
-  const generated = await generateDrillVariants(mode === "mixed" ? 1 : quantity);
-  const mixed = mode === "mixed" ? await generateMixedPlan(quantity) : null;
+  const groups: MixedGroup[] = mode === "mixed" ? selectedGroups ?? (quantity >= 4
+    ? ["helpdesk", "transfer_precheck", "security_event", "scam_report"] : ["helpdesk", "transfer_precheck", "security_event"]) : ["helpdesk"];
+  if (!groups.length || new Set(groups).size !== groups.length || groups.length > quantity || (mode === "mixed" && groups.length < 2)) throw new Error("Nhóm tình huống không hợp lệ.");
+  const planned = Array.from({ length: quantity }, (_, index) => groups[index % groups.length]);
+  if (planned.filter(type => type === "scam_report").length > reportCapacity) throw new Error("Số báo cáo giả lập vượt danh mục đã duyệt.");
+  const helpdeskCount = planned.filter(type => type === "helpdesk").length;
+  const generated = helpdeskCount ? await generateDrillVariants(helpdeskCount) : null;
+  const mixedTypes = planned.filter((type): type is Exclude<MixedGroup, "helpdesk"> => type !== "helpdesk");
+  const mixed = mixedTypes.length ? await generateMixedPlan(mixedTypes) : null;
   return db.transaction(async tx => {
     const [run] = await tx.insert(securityDrillRuns).values({ created_by: adminId }).returning();
     if (!run) throw new Error("Không tạo được đợt");
-    await tx.insert(securityDrillScenarios).values(generated.variants.map(variant => ({
+    if (generated) await tx.insert(securityDrillScenarios).values(generated.variants.map(variant => ({
       run_id: run.id, type: "helpdesk" as const, input: { scenario_version: TRAINING_SCENARIO_VERSION, variant },
       ground_truth: { rubric_version: "staff_rubric.v1" },
       ai_result: { generator_status: generated.aiStatus, reason: generated.reason },
@@ -29,7 +37,7 @@ export async function createSecurityDrillRun(adminId: string, quantity: number, 
       ground_truth: { truth: entry.truth, fixture_id: entry.fixtureId },
       ai_result: { generator_status: mixed.aiStatus, reason: mixed.reason },
     })));
-    await tx.insert(auditEvents).values({ actor: "system", action: "security_drill_created", target_type: "security_drill_run", target_id: run.id, detail: { admin_id: adminId, quantity, mode } });
+    await tx.insert(auditEvents).values({ actor: "system", action: "security_drill_created", target_type: "security_drill_run", target_id: run.id, detail: { admin_id: adminId, quantity, mode, groups } });
     return run;
   });
 }
@@ -100,7 +108,7 @@ export async function getSecurityDrillRun(id: string) {
   const terminal = run.status === "ended" || run.status === "completed";
   const matrix = { TP: 0, TN: 0, FP: 0, FN: 0, inconclusive: 0, error: 0 };
   const blue_ai = { success: 0, cached: 0, fallback: 0, timeout: 0, not_requested: 0 };
-  const reviews: { id: string; type: string; decision: string; response_ms: number }[] = [];
+  const reviews: { id: string; type: string; decision: string; response_ms: number; wait_ms: number }[] = [];
   const assessments: { id: string; type: string; detected: boolean; classification: string; ai_status: string; ai_reason: string | null; duration_ms: number; summary: string; evidence: string[] }[] = [];
   if (terminal) for (const item of scenarios) {
     if (item.type === "helpdesk") continue;
@@ -115,7 +123,8 @@ export async function getSecurityDrillRun(id: string) {
     assessments.push({ id: item.scenarioId, type: item.type, detected: value.detected, classification,
       ai_status: value.ai_status, ai_reason: value.ai_reason, duration_ms: value.duration_ms, summary: value.summary, evidence: value.evidence });
     if (value.review?.completed_at && value.review.decision) reviews.push({ id: item.scenarioId, type: item.type,
-      decision: value.review.decision, response_ms: Math.max(0, Date.parse(value.review.completed_at) - Date.parse(value.review.claimed_at)) });
+      decision: value.review.decision, response_ms: Math.max(0, Date.parse(value.review.completed_at) - Date.parse(value.review.claimed_at)),
+      wait_ms: value.queued_at ? Math.max(0, Date.parse(value.review.claimed_at) - Date.parse(value.queued_at)) : 0 });
   }
   const missed = matrix.FN;
   const rate = (numerator: number, denominator: number) => ({ numerator, denominator, value: denominator ? numerator / denominator : null });
@@ -132,7 +141,9 @@ export async function getSecurityDrillRun(id: string) {
       not_activated, unprocessed, missed, error },
     results: terminal ? { completed: completed.length, unprocessed,
       not_activated, missed, error, matrix, blue_ai, assessments, reviews,
-      rates: { detection: rate(matrix.TP, matrix.TP + matrix.FN), false_positive: rate(matrix.FP, matrix.FP + matrix.TN) },
+      distribution: scenarios.reduce<Record<string, number>>((counts, scenario) => { counts[scenario.type] = (counts[scenario.type] ?? 0) + 1; return counts; }, {}),
+      rates: { precision: rate(matrix.TP, matrix.TP + matrix.FP), recall: rate(matrix.TP, matrix.TP + matrix.FN),
+        detection: rate(matrix.TP, matrix.TP + matrix.FN), false_positive: rate(matrix.FP, matrix.FP + matrix.TN), miss: rate(matrix.FN, matrix.TP + matrix.FN) },
       red_ai: { success: generatorStatus("success"), cached: generatorStatus("cached"), fallback: generatorStatus("fallback") },
       scores: completed.filter(item => item.id).map(item => ({ id: item.id!,
         score: typeof item.result === "object" && item.result !== null && "score" in item.result && typeof item.result.score === "number" ? item.result.score : null,

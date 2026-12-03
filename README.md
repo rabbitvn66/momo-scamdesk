@@ -16,7 +16,7 @@ Bản demo dự thi MoMo “Imagine the Future Workspace”, hạn nộp 03/12/2
 | Cảnh báo `/alerts` | Tổng hợp và bảng tin công khai từ nội dung đã được analyst duyệt, còn hiệu lực và có đối tượng công khai. |
 | Bản tin `/analyst/intel` | Biên soạn, kiểm tra nội dung, AI hỗ trợ bản nháp, duyệt xuất bản/từ chối/lưu trữ. |
 | Bảo mật hệ thống | Hàng đợi `/analyst/security`, báo cáo sự cố `/analyst/security/reports`, nhật ký `/analyst/audit`, chẩn đoán `/analyst/system`; `/security-report` nhận báo cáo công khai. Luật bảo mật là minh họa. |
-| Diễn tập do admin giao | Admin kích hoạt đợt `staff_helpdesk.v1`; analyst nhận thông báo công việc, xử lý tối đa ba lượt rồi được giải thích và xem điểm. Kết quả lưu trong `drill_assignments`. |
+| Diễn tập do admin giao | Admin tạo đợt đa loại tại `/admin/security-drills`, kích hoạt và phân tích từng tình huống qua backend. Công việc được tách theo Bàn điều tra, An ninh hệ thống và Hỗ trợ CNTT; kết quả tổng hợp chỉ hiện khi cả đợt kết thúc. Dữ liệu diễn tập nằm trong bảng riêng, không thành hồ sơ hoặc cảnh báo công khai. Bài Helpdesk vẫn dùng `drill_assignments` và rubric riêng. |
 
 Điểm liên kết được code tính theo từng trường và độ hiếm. Trùng định danh là tín hiệu riêng. Nội dung so sánh của LLM không tự xác nhận liên kết. Điểm ưu tiên ca không phải xác suất lừa đảo hoặc rủi ro tài khoản.
 
@@ -83,6 +83,8 @@ Hệ thống ghi phiên bản kịch bản/rubric, thời điểm, các lựa ch
 Trong tình huống đang mở, tên bộ phận và mã yêu cầu có dạng nội bộ tự nhiên, ví dụ “Bộ phận Hỗ trợ CNTT”, “YC-20418”. Đây là ngoại lệ hiển thị được owner phê duyệt, không phải dữ liệu thật: bản ghi vẫn `is_synthetic=true`. Không có thương hiệu thật, liên kết, yêu cầu mật khẩu, OTP hoặc thanh toán. Sau khi hoàn tất hay chủ động kết thúc, giao diện nói rõ đây là bài diễn tập và giải thích từng tiêu chí.
 
 Không có diễn tập tự phục vụ công khai hoặc link luyện tập trong menu. `/practice` là hộp thư được bảo vệ cho analyst có đợt đang hoạt động. Kịch bản ba lượt sử dụng `TRAINING_STEPS` đã duyệt; điểm tính bằng code. Gemini chỉ hỗ trợ diễn đạt phản hồi sau khi kết thúc, có fallback dựng sẵn khi lỗi/timeout/quota. Không mô tả hai vai trò Scenario Generator/Behavior Evaluator là hai model độc lập đang chạy.
+
+Đợt đa loại dùng Red AI để **chọn** biến thể trong danh mục synthetic đã duyệt. Admin chọn nhóm và số lượt, kích hoạt, bấm **Tiếp tục phân tích**; mỗi tình huống được lưu riêng nên có thể tải lại trang và tiếp tục. Blue dùng luật Precheck, luật sự kiện bảo mật hoặc trích xuất báo cáo cùng hàm so khớp Tactic Profile hiện có. Sự kiện bảo mật trong đợt là dữ liệu tổng hợp để kiểm thử luật, không phải telemetry thật. Nếu Gemini không khả dụng, trạng thái fallback được ghi rõ; báo cáo lừa đảo không được chấm là bỏ sót khi chưa thể trích xuất. Analyst tiếp nhận và kết luận công việc tại ba hàng đợi; Admin xem ma trận phát hiện, trạng thái AI và thời gian xử lý sau khi đợt kết thúc. Không có luật hoặc policy nào tự thay đổi từ kết quả này.
 
 ### Kịch bản demo hai trình duyệt cho giám khảo
 

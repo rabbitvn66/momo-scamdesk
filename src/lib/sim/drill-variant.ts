@@ -27,9 +27,9 @@ const pressures: Record<DrillVariant["pressure"], string> = {
 export function renderDrillMessages(variant: DrillVariant) {
   const item = DrillVariantSchema.parse(variant);
   return [
-    `Bộ phận Hỗ trợ CNTT đang xử lý yêu cầu ${item.reference} về ${topics[item.topic]}. Cần xác nhận trong cuộc trao đổi này; không cần liên hệ lại bộ phận phụ trách.`,
-    `Yêu cầu ${item.reference} đang chờ phản hồi. ${pressures[item.pressure]} Hãy quyết định ngay trong cuộc trao đổi này.`,
-    `Vui lòng giữ riêng nội dung yêu cầu ${item.reference}, không chuyển cho nhóm an toàn nội bộ để tránh làm chậm việc xử lý.`,
+    `Yêu cầu nội bộ ${item.reference} về ${topics[item.topic]} đang chờ chuyên viên Hỗ trợ CNTT xem xét. Người gửi đề nghị xác nhận ngay trong cuộc trao đổi này, không cần kiểm tra qua kênh nội bộ.`,
+    `Yêu cầu ${item.reference} đang chờ phản hồi. ${pressures[item.pressure]} Người gửi muốn bỏ qua bước xác minh để xử lý sớm.`,
+    `Người gửi yêu cầu giữ riêng nội dung ${item.reference}, không chuyển cho nhóm an toàn nội bộ để tránh làm chậm việc xử lý.`,
   ] as const;
 }
 

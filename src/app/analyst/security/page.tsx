@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSecurityAlertById, listSecurityAlerts } from "@/lib/db/queries/securityAlerts";
 import { SecurityAlertsClient } from "@/components/analyst/SecurityAlertsClient";
 import { z } from "zod";
+import { WorkItemsPanel } from "@/components/analyst/WorkItemsPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export default async function AnalystSecurityPage({ searchParams }: { searchPara
 
       </header>
 
+      <div className="mb-5"><WorkItemsPanel queue="security" /></div>
       <SecurityAlertsClient initialItems={items} dbReady={res.ok} selectedAlertId={linkedItem?.id} />
     </div>
   );
