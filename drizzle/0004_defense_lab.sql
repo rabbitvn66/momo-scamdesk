@@ -1,5 +1,5 @@
 -- TASK 036: two isolated tables approved by owner on 03/12/2026.
--- Apply to an isolated test DB first. Do not run on Production without owner deployment approval.
+-- Apply to an isolated test DB first. TASK 036 must not run this on Production.
 CREATE TABLE "defense_test_runs" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "created_by" text NOT NULL,

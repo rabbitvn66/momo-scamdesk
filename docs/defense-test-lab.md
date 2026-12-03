@@ -66,7 +66,7 @@ Regression hiện có vẫn `precheck 60/60`, `url 45/46`, `security 29/29`; U30
 - Chưa đo cải thiện từ Gemini thật trong checkout Mori mới; test thành công/cached/lỗi dùng mock, E2E DB kiểm tra fallback thật khi không có khóa. Không tuyên bố AI cải thiện 70% baseline. Pipeline production hiện chỉ bổ sung tín hiệu/tăng mức, không hạ false positive.
 - Cấu hình E2E cô lập đặt khóa/model Gemini rỗng trong tiến trình test/server để không vô tình dùng cấu hình cá nhân và tiêu quota. Các smoke yêu cầu Gemini thật phải được báo SKIP trong suite này, không coi là PASS.
 - Fixture là văn bản/URL và snapshot intelligence synthetic, không kiểm tra OCR ảnh, cross-case matching hoặc phản ứng nhân viên. Không truy cập URL, không đọc Lookup DB thật.
-- Owner xác nhận ngày 03/12/2026 hiện chỉ có DB dùng chung, chưa có DB Preview riêng. E2E có ghi dữ liệu bắt buộc chạy DB loopback cô lập theo §11 của task; không chạy suite này trên DB dùng chung. Chưa áp dụng migration lên DB remote nào. Để dùng đầy đủ trên Preview, cần owner chỉ định DB không phải Production và chuẩn bị hai bảng mới; chưa coi schema approval là cho phép migrate một DB chưa xác định. Khi thiếu bảng, API trả lỗi chuẩn thay dữ liệu demo giả.
+- Owner xác nhận ngày 03/12/2026 DB dùng chung là development/staging tách Production và duyệt migration 0004 trên DB đó. E2E có ghi dữ liệu vẫn bắt buộc chạy DB loopback cô lập theo §11 của task. Checkout Mori chưa nạp được DATABASE_URL tại thời điểm bàn giao, nên chưa áp dụng migration lên DB remote nào; chờ cấu hình staging hoặc owner áp dụng SQL. Khi thiếu bảng, API trả lỗi chuẩn thay dữ liệu demo giả.
 - Lịch sử tải 20 run và 100 đề xuất gần nhất, chưa có trang archive/retention; không tự xóa bằng chứng. Claim bị gián đoạn được xử lý khi Admin tiếp tục sau 90 giây, không có worker nền.
 - Rule engine và ground truth không đổi trong task, nên retest rule-only tương thích thường không đổi. Không tạo ví dụ cải thiện hoặc verified giả. Trạng thái verified hợp lệ được kiểm tra bằng unit test với bằng chứng kiểm soát, còn E2E thật kiểm tra từ chối retest vẫn FAIL.
 
@@ -77,3 +77,20 @@ Regression hiện có vẫn `precheck 60/60`, `url 45/46`, `security 29/29`; U30
 ![Kết quả desktop](assets/defense-lab/desktop.png)
 
 ![Kết quả mobile](assets/defense-lab/mobile.png)
+
+### Kết quả kiểm tra bản đồng bộ main
+
+Bản code `d4c897a` đã đồng bộ `main` tại `bee003c`; các thay đổi tiếp theo trong báo cáo/ảnh/comment SQL không thay đổi mã chạy.
+
+- `npm run typecheck`: PASS.
+- `npm run lint`: 0 errors, 2 warnings `<img>` có sẵn tại trang chi tiết ca analyst.
+- `npm test -- --maxWorkers=1`: 88 Test Files passed, 690 Tests passed. Lượt chạy đồng thời build/E2E trước đó có một timeout 5 giây trong `server-page-access.test.ts` (689 pass/1 fail); chạy riêng giữ nguyên test đã qua.
+- `npm run build`: PASS trên worktree riêng, tạo 29/29 trang static; không dùng chung `.next` với server E2E.
+- E2E toàn bộ trên DB cô lập: 58 passed, 2 failed, 1 skipped (9.9m). Riêng Lab 3/3 PASS, gồm PostgreSQL thật, engine thật, workflow review/retest, so sánh, quota, audit và đối chiếu bảng nghiệp vụ không đổi. Không gọi provider Gemini.
+- Hai lỗi E2E ngoài Lab: `auth.spec.ts` kiểm tra homepage còn đòi câu cũ “tên thủ tục do người mạo danh tự dựng lên” sau khi main đổi copy; bài “Public subpages have a safe return route” vượt tổng timeout 30 giây. Không sửa landing page hoặc assertion đó trong TASK 036. Smoke P0 cần Gemini thật SKIP.
+- Chạy lại riêng bài điều hướng bằng `npx playwright test e2e/auth.spec.ts --config e2e/defense-lab.config.ts --grep "Public subpages have a safe return route" --timeout 90000`: 1 passed (40.0s; test 20.6s). Đây là kiểm tra UI local không cấu hình DB, không thay thế suite PostgreSQL ở trên và không xóa kết quả hai lỗi của lượt đầy đủ.
+- Trước khi đồng bộ những thay đổi main cuối cùng, suite đầy đủ đạt 60 passed / 1 skipped (6.0m). Không dùng kết quả đó để tuyên bố suite bản cuối xanh.
+
+PR: https://github.com/rabbitvn66/mori/pull/28 (draft, không tự merge).
+
+Preview: https://momo-scamdesk-git-task-t9-defense-test-lab-rabbitvn66s-projects.vercel.app . Deployment của `d4c897a` thành công; health 200, trang Lab chưa đăng nhập 307 về login, API Lab chưa đăng nhập 401. Chưa kiểm chứng chạy Lab trên Preview vì schema staging chưa được chuẩn bị. Đây chưa phải nghiệm thu cuối TASK 035.
