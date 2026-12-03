@@ -25,6 +25,7 @@ vi.mock("@/lib/cases/process", () => ({
 
 vi.mock("@/lib/db/queries/analystConfirmation", () => ({ confirmCaseAsReporter: vi.fn().mockResolvedValue("ready"), confirmCaseAsAnalyst: vi.fn() }));
 vi.mock("@/lib/cases/matching-hook", () => ({ runMatchingAfterConfirm: vi.fn().mockResolvedValue("no_profile") }));
+vi.mock("@/lib/precheck/referral", () => ({ isPrecheckReferral: vi.fn().mockResolvedValue(false) }));
 
 vi.mock("@/lib/cases/review", () => ({
   buildReporterReview: vi.fn(),

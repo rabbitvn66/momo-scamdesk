@@ -7,6 +7,15 @@ import {
 } from "@/lib/security/rules";
 
 describe("security rules (Part B)", () => {
+  it("synthetic normal activity stays below alert threshold; labeled burst triggers", () => {
+    const rule = SECURITY_RULES_V1.rules.find((r) => r.rule_code === "login_brute_force");
+    expect(rule).toBeDefined();
+    if (!rule) return;
+    const normal = { eventCount: 1, distinctTargets: 0, countsByCode: { sec_login_failed: 1 } };
+    const syntheticBurst = { eventCount: 5, distinctTargets: 0, countsByCode: { sec_login_failed: 5 } };
+    expect(evaluateRuleThreshold(rule, normal)).toBeNull();
+    expect(evaluateRuleThreshold(rule, syntheticBurst)).not.toBeNull();
+  });
   it("kiểm tra biên ngưỡng login_brute_force", () => {
     const rule = SECURITY_RULES_V1.rules.find((r) => r.rule_code === "login_brute_force")!;
     expect(

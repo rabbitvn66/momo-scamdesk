@@ -14,6 +14,7 @@ vi.mock("@/lib/db/queries/caseFiles", () => ({
 vi.mock("@/lib/ratelimit", () => ({ hashIp: () => "DEMO-hash", checkRateLimit: async () => ({ allowed: true }) }));
 vi.mock("@/lib/security/events", () => ({ computeTargetHash: () => "DEMO-target-hash", recordSecurityEvent: vi.fn() }));
 vi.mock("@/lib/db/queries/precheck", () => ({ lookupConfirmedRecipient: vi.fn(), lookupConfirmedDomain: vi.fn() }));
+vi.mock("@/lib/config/env", () => ({ getSessionSecret: () => "local-unit-test-session-secret-at-least-32-characters" }));
 
 import { generateStructured } from "@/lib/ai/adapter";
 import { getCaseById } from "@/lib/db/queries/cases";
@@ -57,6 +58,8 @@ describe.each(["timeout", "invalid_output", "quota", "provider_error"] as const)
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body).toMatchObject({ level: "high", degraded: true, illustrative: true });
+    expect(typeof body.assessment_token).toBe("string");
+    expect(response.headers.get("Cache-Control")).toContain("no-store");
     expect(body.explanation_vi.length).toBeGreaterThan(0);
     expect(JSON.stringify(body)).not.toContain("DEMO-private-provider-error");
   });

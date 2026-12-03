@@ -18,6 +18,7 @@ import { createErrorResponse } from "@/lib/http/errors";
 import { AnalystConfirmSchema, ConfirmationError } from "@/lib/cases/analyst-confirm";
 import { confirmCaseAsAnalyst, confirmCaseAsReporter } from "@/lib/db/queries/analystConfirmation";
 import { planReporterConfirmation } from "@/lib/cases/reporter-confirm";
+import { isPrecheckReferral } from "@/lib/precheck/referral";
 import { CASE_STATUSES, CASE_OUTCOMES, ENTITY_TYPES } from "@/lib/db/schema";
 import type { CaseStatus } from "@/lib/db/schema";
 
@@ -80,8 +81,9 @@ export async function GET(
 
   // 3. Phản hồi cho Reporter: chỉ trả review object (không lộ access_token, không lộ raw tactic_profile)
   if (!isAnalyst && isAuthorizedReporter) {
+    if (await isPrecheckReferral(id)) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
     const review = await buildReporterReview(id);
-    return NextResponse.json({ review });
+    return NextResponse.json({ review }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
   // 4. Phản hồi cho Analyst: trả đầy đủ chi tiết ca
@@ -103,7 +105,7 @@ export async function GET(
       linked_count: linkedCount,
       files: filesList,
     },
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 const PATCH_MAX_BODY_BYTES = 64 * 1024;
@@ -263,6 +265,7 @@ export async function PATCH(
   // ==========================================
   if (body.action === "reporter_confirm") {
     if (!reporterTokenHash) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
+    if (await isPrecheckReferral(id)) return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
     try {
       // Fail early without mutation; the transaction repeats validation under row locks.
       planReporterConfirmation(body, caseRow, await getEntitiesByCaseId(id));

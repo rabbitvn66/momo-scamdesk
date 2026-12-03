@@ -35,6 +35,9 @@ export async function confirmCaseAsReporter(id: string, input: ReporterConfirmIn
   return db.transaction(async tx => {
     const [row] = await tx.select().from(cases).where(eq(cases.id, id)).for("update");
     if (!row || row.source !== "reporter" || !row.access_token || row.access_token !== expectedTokenHash) return "not_found" as const;
+    const [referral] = await tx.select({ id: auditEvents.id }).from(auditEvents)
+      .where(and(eq(auditEvents.action, "precheck_referred"), eq(auditEvents.target_type, "case"), eq(auditEvents.target_id, id))).limit(1);
+    if (referral) return "not_found" as const;
     const existing = await tx.select().from(entities).where(eq(entities.case_id, id)).for("update");
     const plan = planReporterConfirmation(input, row, existing);
     for (const [entityId, values] of plan.updates) {

@@ -5,8 +5,10 @@ import { useResultFocus } from "@/lib/client/use-result-focus";
 import { z } from "zod";
 import { fetchClient, readClientJson } from "@/lib/client/json";
 import { PrecheckResponseSchema } from "@/lib/client/response-schemas";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
+import { caseReference } from "@/lib/analyst/labels";
 import { PRECHECK_SAMPLES } from "@/lib/precheck/samples";
 import { URL_SIGNAL_REASONS } from "@/lib/precheck/score";
 import type { PrecheckInput, PrecheckResult } from "@/lib/precheck/types";
@@ -60,6 +62,11 @@ export function PrecheckClient() {
   const [secondConfirmOpen, setSecondConfirmOpen] = useState(false);
   const [simActionNote, setSimActionNote] = useState<string | null>(null);
   const [referLoading, setReferLoading] = useState(false);
+  const referLock = useRef(false);
+  const checkGeneration = useRef(0);
+  const [checkedSnapshot, setCheckedSnapshot] = useState<{ payload: string; key: string; secret: string; assessment: string | null } | null>(null);
+  const [referredCaseId, setReferredCaseId] = useState<string | null>(null);
+  const [referredAt, setReferredAt] = useState<string | null>(null);
   const focusResult = useResultFocus(result || errorMsg || simActionNote);
 
   useEffect(() => {
@@ -69,6 +76,8 @@ export function PrecheckClient() {
   }, [countdown]);
 
   function applySample(input: PrecheckInput) {
+    if (referLock.current) return;
+    invalidateCheck();
     setRecipient(input.recipient);
     setRecipientBank(input.recipient_bank ?? "");
     setAmountStr(String(input.amount_vnd));
@@ -80,88 +89,95 @@ export function PrecheckClient() {
     );
     setGuidedByThirdParty(input.context.guided_by_third_party);
     setErrorMsg(null);
-    setResult(null);
-    setSimActionNote(null);
-    setSecondConfirmOpen(false);
+    setReferredCaseId(null);
+    setReferredAt(null);
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (loading) return;
-    setErrorMsg(null);
-    setSimActionNote(null);
+  function invalidateCheck() {
+    checkGeneration.current += 1;
+    setResult(null);
+    setCheckedSnapshot(null);
     setSecondConfirmOpen(false);
+    setCountdown(0);
+    setSimActionNote(null);
+  }
 
+  function currentInput(): PrecheckInput {
     const amount = Number(amountStr.replace(/[^\d]/g, ""));
     const typical = typicalAmountStr.trim()
       ? Number(typicalAmountStr.replace(/[^\d]/g, ""))
       : null;
+    return {
+      recipient: recipient.trim(), recipient_bank: recipientBank.trim() || undefined,
+      amount_vnd: amount, memo, link: link.trim() || undefined,
+      context: { first_time_recipient: firstTime, typical_amount_vnd: typical, guided_by_third_party: guidedByThirdParty },
+    };
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (loading || referLock.current) return;
+    invalidateCheck();
+    const generation = checkGeneration.current;
+    setErrorMsg(null);
+    setReferredCaseId(null);
+    setReferredAt(null);
+
+    const input = currentInput();
 
     setLoading(true);
     try {
       const res = await fetchClient("/api/precheck", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          recipient: recipient.trim(),
-          recipient_bank: recipientBank.trim() || undefined,
-          amount_vnd: amount,
-          memo,
-          link: link.trim() || undefined,
-          context: {
-            first_time_recipient: firstTime,
-            typical_amount_vnd: typical,
-            guided_by_third_party: guidedByThirdParty,
-          },
-        }),
+        body: JSON.stringify(input),
       });
 
       const precheckResult = await readClientJson(res, PrecheckResponseSchema);
+      if (generation !== checkGeneration.current) return;
       setResult(precheckResult);
+      const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, "0")).join("");
+      setCheckedSnapshot({ payload: JSON.stringify(input), key: randomHex(), secret: randomHex(), assessment: precheckResult.assessment_token ?? null });
       if (precheckResult.level === "medium") {
         setCountdown(30);
       } else {
         setCountdown(0);
       }
     } catch (error) {
-      setErrorMsg(error instanceof Error ? error.message : "Lỗi kết nối khi kiểm tra giao dịch mô phỏng.");
+      if (generation === checkGeneration.current) setErrorMsg(error instanceof Error ? error.message : "Lỗi kết nối khi kiểm tra giao dịch mô phỏng.");
     } finally {
       setLoading(false);
     }
   }
 
   async function handleRefer() {
-    const amount = Number(amountStr.replace(/[^\d]/g, ""));
-    const typical = typicalAmountStr.trim()
-      ? Number(typicalAmountStr.replace(/[^\d]/g, ""))
-      : null;
-
+    if (referLock.current || loading || referredCaseId || !result || result.level === "low" || !checkedSnapshot?.assessment) return;
+    referLock.current = true;
+    if (JSON.stringify(currentInput()) !== checkedSnapshot.payload) {
+      referLock.current = false;
+      setSimActionNote("Thông tin đã thay đổi. Vui lòng kiểm tra rủi ro lại trước khi gửi chuyên viên.");
+      return;
+    }
     setReferLoading(true);
     try {
       const res = await fetchClient("/api/precheck/refer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          recipient: recipient.trim(),
-          recipient_bank: recipientBank.trim() || undefined,
-          amount_vnd: amount,
-          memo,
-          link: link.trim() || undefined,
-          context: {
-            first_time_recipient: firstTime,
-            typical_amount_vnd: typical,
-            guided_by_third_party: guidedByThirdParty,
-          },
-        }),
+        body: JSON.stringify({ ...JSON.parse(checkedSnapshot.payload), idempotency_key: checkedSnapshot.key,
+          requester_secret: checkedSnapshot.secret, assessment_token: checkedSnapshot.assessment }),
       });
-      const data = await readClientJson(res, z.object({ message: z.string() }));
+      const data = await readClientJson(res, z.object({ message: z.string(), case_id: z.string().uuid(), access_token: z.string().min(1), submitted_at: z.string(), status: z.string() }));
+      sessionStorage.setItem(`case:${data.case_id}`, data.access_token);
+      setReferredCaseId(data.case_id);
+      setReferredAt(data.submitted_at);
       setSimActionNote(
-        data?.message ?? "Đã gửi chuyên viên xem xét (mô phỏng). Hệ thống không tự chặn hay hoàn tiền."
+        `${data.message} Mã hồ sơ: ${caseReference(data.case_id)}. Trạng thái hiện tại: ${data.status === "needs_confirmation" ? "chờ chuyên viên xác nhận" : data.status === "ready" ? "sẵn sàng xử lý" : "đang xử lý"}. Chưa có giao dịch thật nào được thực hiện.`
       );
     } catch (error) {
       setSimActionNote(error instanceof Error ? error.message : "Lỗi kết nối khi gửi chuyên viên xem xét.");
     } finally {
       setReferLoading(false);
+      referLock.current = false;
     }
   }
 
@@ -179,6 +195,7 @@ export function PrecheckClient() {
             <button
               key={sample.id}
               type="button"
+              disabled={referLoading}
               onClick={() => applySample(sample.input)}
               className="rounded-lg border border-line bg-bg px-3 py-2 text-left text-xs font-medium text-ink-900 hover:border-primary hover:bg-primary-50"
             >
@@ -204,7 +221,8 @@ export function PrecheckClient() {
               minLength={6}
               maxLength={20}
               value={recipient}
-              onChange={(e) => setRecipient(e.target.value)}
+              disabled={referLoading}
+              onChange={(e) => { invalidateCheck(); setRecipient(e.target.value); }}
               placeholder="Ví dụ: DEMO-ACC-9001"
               className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
             />
@@ -219,7 +237,8 @@ export function PrecheckClient() {
               type="text"
               maxLength={80}
               value={recipientBank}
-              onChange={(e) => setRecipientBank(e.target.value)}
+              disabled={referLoading}
+              onChange={(e) => { invalidateCheck(); setRecipientBank(e.target.value); }}
               placeholder="Ví dụ: Ngân hàng Mẫu A"
               className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
             />
@@ -238,7 +257,8 @@ export function PrecheckClient() {
               min={1}
               max={10000000000}
               value={amountStr}
-              onChange={(e) => setAmountStr(e.target.value)}
+              disabled={referLoading}
+              onChange={(e) => { invalidateCheck(); setAmountStr(e.target.value); }}
               placeholder="Ví dụ: 5000000"
               className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
             />
@@ -254,7 +274,8 @@ export function PrecheckClient() {
               min={1}
               max={10000000000}
               value={typicalAmountStr}
-              onChange={(e) => setTypicalAmountStr(e.target.value)}
+              disabled={referLoading}
+              onChange={(e) => { invalidateCheck(); setTypicalAmountStr(e.target.value); }}
               placeholder="Ví dụ: 2000000"
               className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
             />
@@ -270,7 +291,8 @@ export function PrecheckClient() {
             rows={2}
             maxLength={300}
             value={memo}
-            onChange={(e) => setMemo(e.target.value)}
+            disabled={referLoading}
+            onChange={(e) => { invalidateCheck(); setMemo(e.target.value); }}
             placeholder="Ví dụ: Tien an trua"
             className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
           />
@@ -285,7 +307,8 @@ export function PrecheckClient() {
             type="text"
             maxLength={500}
             value={link}
-            onChange={(e) => setLink(e.target.value)}
+            disabled={referLoading}
+            onChange={(e) => { invalidateCheck(); setLink(e.target.value); }}
             placeholder="Ví dụ: https://kiemtra-hoso.example"
             className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink-900 focus:border-primary focus:outline-none"
           />
@@ -303,7 +326,8 @@ export function PrecheckClient() {
             <input
               type="checkbox"
               checked={firstTime}
-              onChange={(e) => setFirstTime(e.target.checked)}
+              disabled={referLoading}
+              onChange={(e) => { invalidateCheck(); setFirstTime(e.target.checked); }}
               className="size-4 accent-primary"
             />
             Đây là lần đầu chuyển tiền cho người nhận này
@@ -312,7 +336,8 @@ export function PrecheckClient() {
             <input
               type="checkbox"
               checked={guidedByThirdParty}
-              onChange={(e) => setGuidedByThirdParty(e.target.checked)}
+              disabled={referLoading}
+              onChange={(e) => { invalidateCheck(); setGuidedByThirdParty(e.target.checked); }}
               className="size-4 accent-primary"
             />
             Đang có người hướng dẫn hoặc nhờ chuyển tiền qua điện thoại / tin nhắn
@@ -326,11 +351,24 @@ export function PrecheckClient() {
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={loading} className={primaryButton}>
+          <button type="submit" disabled={loading || referLoading} className={primaryButton}>
             {loading ? "Đang kiểm tra..." : "Kiểm tra rủi ro (mô phỏng)"}
           </button>
         </div>
       </form>
+
+      {referredCaseId && (
+        <section className="rounded-2xl border border-primary-100 bg-primary-50 p-4 text-sm" role="status">
+          <h2 className="text-lg font-bold text-plum-900">Đã gửi yêu cầu xem xét</h2>
+          <p>Mã hồ sơ: <strong>{caseReference(referredCaseId)}</strong></p>
+          <p>Thời điểm gửi: {referredAt ? new Date(referredAt).toLocaleString("vi-VN") : "Đang cập nhật"}</p>
+          <p>Trạng thái: Cần chuyên viên xác nhận.</p>
+          <p>Hãy tạm dừng giao dịch và xác minh qua kênh chính thức trong khi chờ phản hồi.</p>
+          <Link className="mt-3 inline-block font-semibold text-primary underline" href={`/precheck/cases/${referredCaseId}`}>
+            Xem tiến độ và phản hồi
+          </Link>
+        </section>
+      )}
 
       {result && (
         <section
@@ -469,9 +507,9 @@ export function PrecheckClient() {
                 </button>
               )}
 
-              {result.level === "high" && (
+              {(result.level === "high" || result.level === "medium") && (
                 <>
-                  <button
+                  {result.level === "high" && <button
                     type="button"
                     onClick={() =>
                       setSimActionNote(
@@ -481,22 +519,22 @@ export function PrecheckClient() {
                     className={primaryButton}
                   >
                     Tạm dừng
-                  </button>
+                  </button>}
                   <button
                     type="button"
-                    disabled={referLoading}
+                    disabled={referLoading || referredCaseId !== null || !checkedSnapshot?.assessment}
                     onClick={handleRefer}
                     className={secondaryButton}
                   >
-                    {referLoading ? "Đang gửi..." : "Gửi chuyên viên xem xét"}
+                    {referLoading ? "Đang gửi..." : referredCaseId ? "Đã gửi yêu cầu" : "Gửi chuyên viên xem xét"}
                   </button>
-                  <button
+                  {result.level === "high" && <button
                     type="button"
                     onClick={() => setSecondConfirmOpen(true)}
                     className={secondaryButton}
                   >
                     Tôi hiểu rủi ro, vẫn tiếp tục (mô phỏng)
-                  </button>
+                  </button>}
                 </>
               )}
             </div>

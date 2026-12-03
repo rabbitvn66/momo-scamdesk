@@ -14,6 +14,8 @@ import {
 import { computeTargetHash, recordSecurityEvent } from "@/lib/security/events";
 import { detectInjectionSignals } from "@/lib/security/injection";
 import { normalizeAccount, normalizePhone } from "@/lib/matching/normalize";
+import { issueAssessment } from "@/lib/precheck/assessment";
+import { getSessionSecret } from "@/lib/config/env";
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get("x-forwarded-for");
@@ -112,5 +114,7 @@ export async function POST(req: NextRequest) {
   const baseResult = scorePrecheck(parsed.data, intel, urlFindings, urlIntel);
   const result = await explainPrecheck(parsed.data, baseResult, { ip: clientIp });
 
-  return NextResponse.json(result, { status: 200 });
+  const assessment_token = issueAssessment(parsed.data, baseResult, result, getSessionSecret());
+  return NextResponse.json({ ...result, assessment_token },
+    { status: 200, headers: { "Cache-Control": "private, no-store" } });
 }
