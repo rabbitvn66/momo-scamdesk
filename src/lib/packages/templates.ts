@@ -26,7 +26,7 @@ export const ACTION_PACKAGE_TEMPLATES: Record<ActionPackageRecipient, PackageTem
   risk_lead: {
     id: "tpl_risk_lead_v1",
     recipient: "risk_lead",
-    name: "Khuyến nghị Kiểm soát Rủi ro Thanh toán",
+    name: "Đề nghị rà soát và kiểm soát rủi ro",
     label: "illustrative",
     description: "Bản nháp đề xuất rà soát giao dịch nội bộ, xem xét đưa vào danh sách theo dõi tăng cường (Watchlist) và đối soát ngân hàng đối tác.",
     required_fields: ["facts_established", "recommended_actions"],
@@ -46,7 +46,7 @@ export const ACTION_PACKAGE_TEMPLATES: Record<ActionPackageRecipient, PackageTem
   legal: {
     id: "tpl_legal_v1",
     recipient: "legal",
-    name: "Hồ sơ Bằng chứng Phối hợp Điều tra & Pháp chế",
+    name: "Hồ sơ bằng chứng phục vụ phối hợp pháp chế",
     label: "illustrative",
     description: "Bản nháp hồ sơ tổng hợp chứng cứ và định danh mạo danh phục vụ công văn phối hợp cơ quan chức năng.",
     required_fields: ["facts_established", "evidence_summary", "redacted_fields"],
