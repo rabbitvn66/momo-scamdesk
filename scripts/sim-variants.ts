@@ -14,8 +14,8 @@ import { saveSimVariants } from "../src/lib/db/queries/sim";
 
 export async function generateVariants(): Promise<void> {
   const variants = SCENARIOS.flatMap((scenario) => generateVariantsFromScenario(scenario.id));
-  await saveSimVariants(variants);
-  process.stdout.write(`Đã lưu ${variants.length} biến thể synthetic từ ${SCENARIOS.length} họ kịch bản.\n`);
+  const result = await saveSimVariants(variants);
+  process.stdout.write(`Tạo mới ${result.inserted}, giữ nguyên ${result.unchanged} biến thể synthetic từ ${SCENARIOS.length} họ kịch bản.\n`);
 }
 
 if (require.main === module) {
