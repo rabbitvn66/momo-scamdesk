@@ -1,5 +1,11 @@
 # Manifest dữ liệu demo synthetic
 
+## Bản tin và liên kết phục vụ demo
+
+`node --import tsx scripts/seed-advisories.ts` kiểm tra 10 bản tin báo chí, nguồn allowlist và giấy phép ảnh mà không ghi database. Lệnh `--apply` chỉ được dùng với database test cô lập; seed tạo **bản nháp**, không xuất bản. Vì bảng tin người dùng chỉ đọc bản tin `published`, một database mới nạp seed sẽ hiển thị trạng thái trống cho đến khi chuyên viên duyệt từng bản tin qua editor. Danh sách cần owner xét duyệt: toàn bộ 10 mục trong `advisories.news.json` (2 mục có ảnh tư liệu, 8 mục không ảnh). Không tự xuất bản hàng loạt.
+
+`node --import tsx scripts/seed-demo-links.ts` kiểm tra ngoại tuyến các cặp hồ sơ có cùng định danh giả lập. Hiện có 12 cặp ứng viên duy nhất từ 37 ca seed. Chỉ chạy `--apply` sau khi đã nạp ca vào PostgreSQL test local `mori_e2e_*`, với `DATABASE_URL` trùng `E2E_TEST_DATABASE_URL`. Script chỉ tạo liên kết **nghi vấn** cho hai ca seed hợp lệ, dùng so sánh trường enum và cách tính điểm hiện có; không gọi AI, không xác nhận liên kết, không tạo cạnh cho ca không liên quan. Chạy lại không tạo trùng hoặc ghi đè quyết định đã có. Chuyên viên cần đọc bằng chứng và phản chứng trước khi xác nhận hoặc từ chối. Với database demo dùng chung, reviewer cần quy trình nạp riêng được phê duyệt; không dùng cờ `--apply` của script test để ghi vào đó.
+
 Toàn bộ ca là dữ liệu hư cấu, `source = seed`, `is_synthetic = true`; UI tiếp tục gắn nhãn dữ liệu mô phỏng. Bản chốt `seed-polish.v1` ngày 02/12/2026 viết lại lời kể và hồ sơ của **37 ca duy nhất**: 9 ca trong `cases.seed.json`, 28 ca trong `cases.demo.json`. `cases.new.json` giữ bản sao đồng nhất của 7 ca đã ghép vào kho gốc; không nạp hai lần.
 
 Giữ nguyên toàn bộ **id, entities và scenario_family** so với bản trước. Lời kể dùng độ dài, cách viết, kênh và thời điểm khác nhau; tên đơn vị hư cấu, tài khoản/số điện thoại vẫn có tiền tố `DEMO`, domain vẫn là `.example`. Zalo/Facebook/Telegram chỉ mô tả kênh mà người báo kể lại, không giả mạo hoặc tuyên bố tích hợp với các nền tảng đó.
