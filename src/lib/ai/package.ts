@@ -5,7 +5,7 @@ import { ACTION_PACKAGE_TEMPLATES } from "../packages/templates";
 import type { StoredPackageContent } from "../packages/workflow";
 import { PACKAGE_DISCLAIMER, recipientLabel, prepareStoredPackageContent } from "../packages/storage";
 import { displayLabel } from "../analyst/labels";
-import { BuiltPackageInput, maskKnownIdentifiers, IdentifierToMask } from "../packages/input";
+import { BuiltPackageInput, maskKnownIdentifiers, IdentifierToMask, verifiedEvidenceLines } from "../packages/input";
 
 /**
  * @file package.ts
@@ -70,14 +70,10 @@ export function buildFallbackPackageDraft(
     );
   }
 
-  const evidence: string[] = input.evidence_excerpts.length > 0
-    ? input.evidence_excerpts.slice(0, 5).map((exc) => `Trích đoạn văn bản đã đối chiếu (đã che): "${exc}"`)
-    : [];
+  const evidence: string[] = verifiedEvidenceLines(input.evidence_excerpts.slice(0, 5));
 
   if (input.confirmed_links.length > 0) {
-    evidence.push(
-      `Có ${input.confirmed_links.length} liên kết hồ sơ được chuyên viên xác nhận.`
-    );
+    facts.push(`Có ${input.confirmed_links.length} liên kết hồ sơ được chuyên viên xác nhận.`);
   }
 
   const recommendations: string[] = input.case_outcome === "not_scam"
@@ -166,7 +162,8 @@ export async function draftActionPackage(
 
     const sanitizedDraft: ActionPackageContent = {
       ...draft,
-      evidence_summary: input.evidence_excerpts.length ? draft.evidence_summary : [],
+      facts_established: buildFallbackPackageDraft(input).facts_established,
+      evidence_summary: verifiedEvidenceLines(input.evidence_excerpts.slice(0, 5)),
       missing_fields: Array.from(new Set([...missingByCode, ...(input.evidence_excerpts.length ? [] : ["Chưa có trích đoạn văn bản được xác minh trong dữ liệu soạn thảo"]), ...(input.unverified_evidence_count ? ["Có trích đoạn chưa được kiểm chứng, cần đối chiếu tài liệu gốc"] : [])])),
       redacted_fields: combinedRedactions,
       disclaimer: secureDisclaimer,

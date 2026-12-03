@@ -66,6 +66,7 @@ describe("package presentation", () => {
   it("validates actual POST/GET content and includes safety notes when copying", () => {
     const pkg = PackageSchema.parse({
       id: "DEMO-PACKAGE-01",
+      revision: "0".repeat(64),
       recipient: "legal",
       status: "exported",
       content: {
@@ -77,10 +78,11 @@ describe("package presentation", () => {
         recommended_actions: [],
         missing_fields: ["DEMO thiếu"],
         redacted_fields: ["DEMO che"],
+        disclaimer: "Tài liệu minh họa (illustrative), chuyên viên đối chiếu trước khi dùng.",
       },
     });
     const text = packageCopyText(pkg);
-    expect(text).toContain("ILLUSTRATIVE");
+    expect(text).toContain("illustrative");
     expect(text).toContain("DEMO thiếu");
     expect(text).toContain("DEMO che");
     expect(text).toContain("Mori không gửi hộ");

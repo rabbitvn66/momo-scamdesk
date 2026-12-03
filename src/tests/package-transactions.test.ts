@@ -18,7 +18,7 @@ const packageId = "00000000-0000-4000-8000-000000000002";
 const now = new Date("2026-12-03T00:00:00Z");
 const base: StoredPackageContent = {
   title: "Đề nghị mô phỏng", recipient_label: "Quản lý rủi ro", executive_summary: "Tóm tắt hồ sơ",
-  facts_established: ["Dữ kiện ghi nhận"], evidence_summary: ["Trích đoạn đã đối chiếu"], recommended_actions: ["Rà soát"],
+  facts_established: ["Dữ kiện ghi nhận"], evidence_summary: ["Trích đoạn văn bản đã đối chiếu (đã che): \"Lời kể đã đối chiếu\""], recommended_actions: ["Rà soát"],
   missing_fields: [], redacted_fields: [], disclaimer: "Mẫu minh họa", generation_mode: "fallback",
   case_outcome_at_draft: "confirmed_scam",
 };
@@ -30,7 +30,7 @@ const row = { id: packageId, case_id: caseId, recipient: "risk_lead" as const, s
 const parent = { id: caseId, status: "closed", outcome: "confirmed_scam", updated_at: now };
 
 beforeEach(() => {
-  state.rows = [[parent], [row], []];
+  state.rows = [[parent], [row], [], [{ source: "text", verified_verbatim: true, provenance: "reported", excerpt: "Lời kể đã đối chiếu" }]];
   state.writes = [];
   state.locks = [];
   state.auditFails = false;
@@ -71,6 +71,32 @@ describe("package DB transaction boundary (mocked SQL, no external database)", (
   it("rejects a stale revision before any write", async () => {
     await expect(mutatePackage(caseId, packageId, { status: "reviewed", revision: "0".repeat(64) }, "analyst-02")).rejects.toThrow("phiên khác");
     expect(state.writes).toHaveLength(0);
+  });
+  it("rejects invented evidence in a draft edit", async () => {
+    state.rows = [[parent], [row], [], [{ source: "text", verified_verbatim: true, provenance: "reported", excerpt: "Lời kể đã đối chiếu" }]];
+    await expect(mutatePackage(caseId, packageId, { action: "edit", revision: packageRevision(row), content: {
+      title: content.title, executive_summary: content.executive_summary,
+      facts_established: content.facts_established, evidence_summary: ["Biên lai chưa có trong hồ sơ"],
+      recommended_actions: content.recommended_actions, missing_fields: content.missing_fields,
+    } }, "analyst-02")).rejects.toThrow("Chỉ giữ trích đoạn");
+    expect(state.writes).toHaveLength(0);
+  });
+  it("rejects historical invented evidence before review", async () => {
+    const historical = { ...row, content: { ...content, evidence_summary: ["Biên lai chưa có trong hồ sơ"] } };
+    state.rows = [[parent], [historical], [], [{ source: "text", verified_verbatim: true, provenance: "reported", excerpt: "Lời kể đã đối chiếu" }]];
+    await expect(mutatePackage(caseId, packageId, { status: "reviewed", revision: packageRevision(historical) }, "analyst-02")).rejects.toThrow("Chỉ giữ trích đoạn");
+    expect(state.writes).toHaveLength(0);
+  });
+  it("allows saving a verified text excerpt and records the edit audit", async () => {
+    state.rows = [[parent], [row], [], [{ source: "text", verified_verbatim: true, provenance: "reported", excerpt: "Lời kể đã đối chiếu" }]];
+    const edited = await mutatePackage(caseId, packageId, { action: "edit", revision: packageRevision(row), content: {
+      title: "Đề nghị đã sửa", executive_summary: content.executive_summary,
+      facts_established: content.facts_established,
+      evidence_summary: ["Trích đoạn văn bản đã đối chiếu (đã che): \"Lời kể đã đối chiếu\""],
+      recommended_actions: content.recommended_actions, missing_fields: content.missing_fields,
+    } }, "analyst-02");
+    expect(edited.content).toMatchObject({ title: "Đề nghị đã sửa" });
+    expect(state.writes.map(write => write.table)).toEqual([ownerActionPackages, auditEvents]);
   });
   it("does not skip review", async () => {
     await expect(mutatePackage(caseId, packageId, { status: "exported", revision: packageRevision(row) }, "analyst-02")).rejects.toThrow("Chỉ được duyệt");

@@ -38,7 +38,7 @@ export function PackagesDraftEditor({ pkg, busy, onSave, onCancel }: {
   }
   return <form onSubmit={submit} className="space-y-3 rounded-xl border border-line bg-bg p-3" aria-label="Chỉnh sửa bản nháp">
     <h4 className="font-semibold text-plum-900">Chỉnh sửa trước khi duyệt</h4>
-    <p className="text-xs text-ink-600">Chỉ nhập dữ liệu mô phỏng đã đối chiếu. Mỗi mục một dòng; nếu chưa có căn cứ, ghi vào thông tin còn thiếu. Người nhận, cảnh báo minh họa và thông tin che do hệ thống quản lý.</p>
+    <p className="text-xs text-ink-600">Chỉ nhập dữ liệu mô phỏng đã đối chiếu. Mỗi mục một dòng; bằng chứng chỉ được giữ hoặc bỏ các trích đoạn văn bản đã xác minh. Nếu chưa có căn cứ, ghi vào thông tin còn thiếu. Người nhận, cảnh báo minh họa và thông tin che do hệ thống quản lý.</p>
     <fieldset disabled={busy} className="min-w-0 space-y-3">
       <label className="block text-sm font-medium">Tiêu đề<input className={fieldClass} value={title} maxLength={240} required onChange={e => setTitle(e.target.value)} /></label>
       <label className="block text-sm font-medium">Tóm tắt<textarea className={fieldClass} rows={4} maxLength={4000} value={summary} required onChange={e => setSummary(e.target.value)} /></label>

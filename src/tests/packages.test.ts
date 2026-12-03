@@ -225,7 +225,7 @@ describe("T4: Owner Action Package", () => {
           { type: "account", value_normalized: "1234567890", value_masked: "123***7890" },
           { type: "phone", value_normalized: "0912345678", value_masked: "091***5678" },
         ],
-        evidence: [],
+        evidence: [{ field_path: "report", source: "text", provenance: "reported", verified_verbatim: true, excerpt: "Người gửi đã báo cuộc gọi lạ" }],
         links: [],
       });
 
@@ -254,8 +254,10 @@ describe("T4: Owner Action Package", () => {
       expect(result.executive_summary.includes("1234567890")).toBe(false);
       expect(result.executive_summary.includes("123***7890")).toBe(true);
 
-      expect(result.facts_established[0].includes("0912345678")).toBe(false);
-      expect(result.facts_established[0].includes("091***5678")).toBe(true);
+      expect(result.facts_established.join(" ")).not.toContain("0912345678");
+      expect(result.facts_established.join(" ")).toContain("091***5678");
+      expect(result.evidence_summary).toEqual(["Trích đoạn văn bản đã đối chiếu (đã che): \"Người gửi đã báo cuộc gọi lạ\""]);
+      expect(result.evidence_summary.join(" ")).not.toContain("Biên lai chuyển khoản");
     });
 
     it("khi LLM degraded: không throw, tự động tạo bản nháp fallback từ khung mẫu xác định", async () => {

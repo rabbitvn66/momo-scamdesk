@@ -67,6 +67,10 @@ export interface BuiltPackageInput {
   redacted_fields: string[];
 }
 
+export function verifiedEvidenceLines(excerpts: string[]): string[] {
+  return excerpts.map(exc => `Trích đoạn văn bản đã đối chiếu (đã che): "${exc}"`);
+}
+
 /**
  * Hàm thuần che các định danh đã biết trong văn bản.
  * Thay thế mọi lần xuất hiện của value_normalized (và dạng đã bỏ khoảng trắng / dấu chấm)

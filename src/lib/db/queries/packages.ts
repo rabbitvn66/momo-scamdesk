@@ -1,9 +1,10 @@
 import { db } from "../client";
-import { ownerActionPackages, cases, entities, auditEvents } from "../schema";
+import { ownerActionPackages, cases, entities, evidenceRefs, auditEvents } from "../schema";
 import type { PackageRecipient } from "../schema";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { canCreatePackage, MAX_PACKAGES_PER_RECIPIENT, nextPackageStatus, StoredPackageContentSchema, type PackageMutation } from "@/lib/packages/workflow";
 import { PackageWorkflowError, packageRevision, prepareStoredPackageContent, serializePackage } from "@/lib/packages/storage";
+import { redactPackageText, verifiedEvidenceLines } from "@/lib/packages/input";
 
 export interface InsertPackageParams {
   case_id: string;
@@ -67,6 +68,16 @@ export async function mutatePackage(caseId: string, packageId: string, mutation:
     const parsed = StoredPackageContentSchema.safeParse(row.content);
     if (!parsed.success) throw new PackageWorkflowError("invalid_input", "Nội dung đề nghị cũ không hợp lệ. Vui lòng soạn bản nháp mới.");
     const identifiers = await tx.select().from(entities).where(eq(entities.case_id, caseId));
+    if (row.status === "draft" && ("action" in mutation || mutation.status === "reviewed")) {
+      const evidence = await tx.select().from(evidenceRefs).where(eq(evidenceRefs.case_id, caseId));
+      const allowedEvidence = new Set(verifiedEvidenceLines(evidence
+        .filter(ref => ref.source === "text" && ref.verified_verbatim === true && ref.provenance !== "inferred" && typeof ref.excerpt === "string" && ref.excerpt.trim())
+        .map(ref => redactPackageText(ref.excerpt as string, identifiers))));
+      const lines = "action" in mutation ? mutation.content.evidence_summary : parsed.data.evidence_summary;
+      if (lines.some(line => !allowedEvidence.has(line))) {
+        throw new PackageWorkflowError("invalid_input", "Chỉ giữ trích đoạn bằng chứng văn bản đã xác minh; hãy chuyển nhận định khác sang thông tin còn thiếu.");
+      }
+    }
     let changes: Partial<typeof ownerActionPackages.$inferInsert>;
     let action: string;
     if ("action" in mutation) {
