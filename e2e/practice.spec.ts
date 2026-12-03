@@ -59,7 +59,7 @@ test("@mock admin activates; analyst gets a work notice; only completion reveals
     const admin = await adminContext.newPage();
     const analyst = await analystContext.newPage();
     await admin.goto("/admin");
-    await admin.getByRole("navigation", { name: "Điều hướng không gian", exact: true }).getByRole("link", { name: "Quản lý diễn tập", exact: true }).click();
+    await admin.getByRole("navigation", { name: "Diễn tập an ninh", exact: true }).getByRole("link", { name: "Tình huống", exact: true }).click();
     await expect(admin).toHaveURL(/\/admin\/drills$/);
     await expect(admin.getByText("Chưa có đợt diễn tập.", { exact: false })).toBeVisible();
     await admin.getByRole("button", { name: "Kích hoạt diễn tập", exact: true }).click();
@@ -80,7 +80,7 @@ test("@mock admin activates; analyst gets a work notice; only completion reveals
     await expect(analyst.getByTestId("work-result")).toContainText("100/100");
     await expect(analyst.getByTestId("work-result")).toBeFocused();
     await analyst.screenshot({ path: testInfo.outputPath("work-reveal-mobile.png"), fullPage: true });
-    await admin.getByRole("navigation", { name: "Điều hướng không gian", exact: true }).getByRole("link", { name: "Kết quả", exact: true }).click();
+    await admin.getByRole("navigation", { name: "Diễn tập an ninh", exact: true }).getByRole("link", { name: "Kết quả", exact: true }).click();
     await expect(admin).toHaveURL(/\/admin\/results$/);
     await admin.getByRole("link", { name: `Xem chi tiết ${assignmentId}`, exact: true }).click();
     await expect(admin).toHaveURL(new RegExp(`/admin/results/${assignmentId}`));
@@ -122,7 +122,7 @@ test("W14 backend thật: admin kích hoạt → analyst thực hiện → kết
     const admin = await adminContext.newPage();
     const analyst = await analystContext.newPage();
     await admin.goto("/admin");
-    await admin.getByRole("navigation", { name: "Điều hướng không gian", exact: true }).getByRole("link", { name: "Quản lý diễn tập", exact: true }).click();
+    await admin.getByRole("navigation", { name: "Diễn tập an ninh", exact: true }).getByRole("link", { name: "Tình huống", exact: true }).click();
     await expect(admin).toHaveURL(/\/admin\/drills$/);
     const activation = admin.waitForResponse(response => response.url().endsWith("/api/admin/drills") && response.request().method() === "POST");
     await admin.getByRole("button", { name: "Kích hoạt diễn tập", exact: true }).click();
@@ -139,7 +139,7 @@ test("W14 backend thật: admin kích hoạt → analyst thực hiện → kết
     const state = await adminContext.request.get("/api/admin/drills");
     const body: { assignments: Array<{ id: string; status: string; result: { score: number } | null }> } = await state.json();
     expect(body.assignments.find(item => item.id === id)).toMatchObject({ status: "completed", result: { score: 100 } });
-    await admin.getByRole("navigation", { name: "Điều hướng không gian", exact: true }).getByRole("link", { name: "Kết quả", exact: true }).click();
+    await admin.getByRole("navigation", { name: "Diễn tập an ninh", exact: true }).getByRole("link", { name: "Kết quả", exact: true }).click();
     await expect(admin).toHaveURL(/\/admin\/results$/);
     await admin.getByRole("link", { name: `Xem chi tiết ${id}`, exact: true }).click();
     await expect(admin).toHaveURL(new RegExp(`/admin/results/${id}$`));

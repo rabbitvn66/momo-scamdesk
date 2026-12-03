@@ -18,9 +18,9 @@ for (const path of ["/admin", "/admin/drills", "/admin/results", "/admin/audit",
 }
 
 for (const account of [
-  { role: "user", prefix: "USER", home: "/me", label: "Người dùng", otherLabel: "Quản trị viên", menu: ["/me", "/report", "/precheck", "/lookup", "/alerts"], denied: ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/analyst"], deniedApis: ["/api/admin/drills", "/api/admin/drills/audit", "/api/admin/drills/11111111-1111-4111-8111-111111111111", "/api/cases", "/api/health/details"] },
-  { role: "analyst", prefix: "ANALYST", home: "/analyst", label: "Nhân viên", otherLabel: "Người dùng", menu: ["/analyst", "/analyst/intel", "/analyst/security", "/analyst/audit"], denied: ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/me"], deniedApis: ["/api/admin/drills", "/api/me"] },
-  { role: "admin", prefix: "ADMIN", home: "/admin", label: "Quản trị viên", otherLabel: "Nhân viên", menu: ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/admin/defense-lab"], denied: ["/analyst", "/me"], deniedApis: ["/api/cases", "/api/health/details", "/api/me"] },
+  { role: "user", prefix: "USER", home: "/me", label: "Người dùng", otherLabel: "Quản trị viên", menu: ["/me", "/report", "/precheck", "/lookup", "/alerts"], denied: ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/analyst", "/security-report"], deniedApis: ["/api/admin/drills", "/api/admin/security-drills", "/api/admin/drills/audit", "/api/admin/drills/11111111-1111-4111-8111-111111111111", "/api/analyst/helpdesk", "/api/cases", "/api/health/details"] },
+  { role: "analyst", prefix: "ANALYST", home: "/analyst", label: "Nhân viên", otherLabel: "Người dùng", menu: ["/analyst", "/analyst/intel", "/analyst/security", "/analyst/helpdesk", "/analyst/audit"], denied: ["/admin", "/admin/drills", "/admin/results", "/admin/audit", "/me"], deniedApis: ["/api/admin/drills", "/api/admin/security-drills", "/api/me"] },
+  { role: "admin", prefix: "ADMIN", home: "/admin", label: "Quản trị viên", otherLabel: "Nhân viên", menu: ["/admin"], denied: ["/analyst", "/me"], deniedApis: ["/api/analyst/helpdesk", "/api/cases", "/api/health/details", "/api/me"] },
 ] as const) {
   test("@db unified login and isolated " + account.role + " permissions", async ({ page }, testInfo) => {
     test.setTimeout(120000);
@@ -51,6 +51,10 @@ for (const account of [
       await page.goto(path);
       await expect(page).toHaveURL(new RegExp(account.home + "$"));
     });
+    if (account.role === "admin") {
+      await page.goto("/security-report");
+      await expect(page).toHaveURL(/\/login(?:\?|$)/);
+    }
     for (const path of account.deniedApis) await test.step("Chặn API " + path, async () => {
       expect((await page.request.get(path, { timeout: 15000 })).status()).toBe(401);
     });

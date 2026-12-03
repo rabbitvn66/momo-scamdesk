@@ -50,12 +50,12 @@ export function LabCases({ fixtures, run, busy, selected, onSelect, onRun, onDet
 export function LabCaseDetail({ fixture, result, run }: { fixture: DefenseFixture; result?: DefenseResult; run?: DefenseRun }) {
   return <section className={cardClass} aria-label="Chi tiết kiểm thử">
     <h2 className="text-xl font-bold text-plum-900">Chi tiết: {fixture.id} — {fixture.title}</h2>
-    <p>{fixture.purpose}</p><p className="rounded-xl bg-warning-bg p-3">Dữ liệu synthetic · {fixture.version} · Không truy cập liên kết hoặc thực hiện giao dịch.</p>
-    <details><summary className="min-h-11 cursor-pointer font-semibold">Đầu vào synthetic và snapshot chỉ báo</summary><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-bg p-3 text-xs">{JSON.stringify({ input: fixture.input, intelligence: fixture.intelligence }, null, 2)}</pre></details>
-    <h3 className="font-bold">Ground truth đã chốt</h3><p>{fixture.expected.rationale}</p><p>Tín hiệu kỳ vọng: {fixture.expected.signals.join(", ") || "Không yêu cầu tín hiệu rủi ro"}</p>
+    <p>{fixture.purpose}</p><p className="rounded-xl bg-warning-bg p-3">Dữ liệu giả lập · {fixture.version} · Không truy cập liên kết hoặc thực hiện giao dịch.</p>
+    <details><summary className="min-h-11 cursor-pointer font-semibold">Đầu vào giả lập và bản chụp chỉ báo</summary><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-bg p-3 text-xs">{JSON.stringify({ input: fixture.input, intelligence: fixture.intelligence }, null, 2)}</pre></details>
+    <h3 className="font-bold">Đáp án chuẩn đã chốt</h3><p>{fixture.expected.rationale}</p><p>Tín hiệu kỳ vọng: {fixture.expected.signals.join(", ") || "Không yêu cầu tín hiệu rủi ro"}</p>
     {result ? <>
       <p><strong>{verdictLabels[result.status]}</strong> · {result.classification}: {classLabels[result.classification]}</p>
-      <div className="grid gap-3 sm:grid-cols-2"><p>Rule baseline: {result.baseline ? `${riskLabels[result.baseline.level]} (${result.baseline.score} điểm)` : "Chưa có"}</p><p>Kết quả cuối: {result.actual ? `${riskLabels[result.actual.level]} (${result.actual.score} điểm)` : "Chưa có"}</p></div>
+      <div className="grid gap-3 sm:grid-cols-2"><p>Kết quả theo luật: {result.baseline ? `${riskLabels[result.baseline.level]} (${result.baseline.score} điểm)` : "Chưa có"}</p><p>Kết quả cuối: {result.actual ? `${riskLabels[result.actual.level]} (${result.actual.score} điểm)` : "Chưa có"}</p></div>
       {result.actual && result.baseline && (run?.mode === "ai" ? <p>Chênh lệch điểm sau AI: {result.actual.score - result.baseline.score}. Mức: {riskLabels[result.baseline.level]} → {riskLabels[result.actual.level]}.</p> : <p>Chế độ chỉ luật: kết quả cuối trùng baseline theo thiết kế, không đánh giá cải thiện từ AI.</p>)}
       <p>{aiLabels[result.ai_status]}{result.ai_reason ? ` · ${result.ai_reason}` : ""} · {result.duration_ms} ms</p>
       {result.error && <p role="alert" className="text-danger">{result.error}</p>}
@@ -64,7 +64,7 @@ export function LabCaseDetail({ fixture, result, run }: { fixture: DefenseFixtur
       <ul className="space-y-2">{result.actual?.signals.map(signal => <li key={signal.code} className="rounded-lg bg-bg p-3"><strong>{signal.code}: +{signal.points}</strong><p>{signal.reason_vi}</p></li>)}</ul>
       {!result.actual?.signals.length && <p>Chưa có tín hiệu từ engine.</p>}
       <p>Tín hiệu kỳ vọng còn thiếu: {result.missing_signals.join(", ") || "Không có"}.</p><p>Tín hiệu ngoài kỳ vọng (cần rà soát, chưa kết luận sai): {result.extra_signals.join(", ") || "Không có"}.</p>
-      <p className="break-all text-sm text-ink-600">Engine: {run?.engine_version}; cấu hình: {run?.config_hash.slice(0, 12)}; fixture: {result.fixture_version} / {result.fixture_hash.slice(0, 12)}.</p>
+      <p className="break-all text-sm text-ink-600">Bộ xử lý: {run?.engine_version}; cấu hình: {run?.config_hash.slice(0, 12)}; tình huống: {result.fixture_version} / {result.fixture_hash.slice(0, 12)}.</p>
       {result.status !== "pass" && <p>Quan sát: kết quả lệch nhãn/tín hiệu, chưa đủ dữ liệu hoặc thực thi suy giảm. Nguyên nhân cần người rà soát; không tự kết luận do luật hay AI.</p>}
     </> : <p role="status">Chưa có kết quả. Chọn chạy tình huống để xem dữ liệu thật.</p>}
   </section>;
