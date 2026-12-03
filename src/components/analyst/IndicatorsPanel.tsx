@@ -93,7 +93,7 @@ export function IndicatorsPanel({
         </h2>
         {isSynthetic && (
           <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900">
-            Dữ liệu synthetic
+            Dữ liệu giả lập
           </span>
         )}
       </div>
@@ -146,6 +146,13 @@ export function IndicatorsPanel({
                     ? "Đã đưa vào danh sách tra cứu"
                     : "Chưa đưa vào danh sách tra cứu"}
                 </div>
+                {!ent.lookup_eligible && (
+                  <p className="mt-1 max-w-md text-xs leading-5 text-ink-600">
+                    {caseOutcome !== "confirmed_scam"
+                      ? "Cần chuyên viên xác minh và kết luận ca là lừa đảo trước khi đưa định danh vào tra cứu."
+                      : "Cần xác nhận định danh và có ít nhất hai hồ sơ khác nhau cùng định danh. Hệ thống sẽ kiểm tra lại khi thao tác."}
+                  </p>
+                )}
               </div>
 
               <div className="flex gap-2">

@@ -165,11 +165,8 @@ export function LookupPanel() {
         </div>
       )}
       <div className="flex flex-wrap gap-4 text-sm">
-        <Link href="/precheck" className="font-semibold text-primary underline underline-offset-2">
-          Kiểm tra chuyển tiền
-        </Link>
         <Link href="/report" className="font-semibold text-primary underline underline-offset-2">
-          Gửi báo cáo nghi ngờ lừa đảo
+          Gửi cảnh báo lừa đảo
         </Link>
       </div>
       {error && (
