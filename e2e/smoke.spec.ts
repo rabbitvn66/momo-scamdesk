@@ -78,12 +78,19 @@ test("P0 backend thật: gửi ca → xác nhận → analyst → liên kết �
   expect(draftedResponse.status()).toBe(201);
   const packageData: { id: string } = await draftedResponse.json();
   await expect(
-    page.getByText("ILLUSTRATIVE — mẫu minh họa chưa được tổ chức nào xác minh", { exact: true })
+    page.getByTestId(`package-${packageData.id}`).getByText("Mẫu minh họa", { exact: true })
   ).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("p0-package.png"), fullPage: true });
+  const card = page.getByTestId(`package-${packageData.id}`);
+  await card.getByTestId(`package-edit-${packageData.id}`).click();
+  await card.getByLabel("Tóm tắt", { exact: true }).fill("Bản nháp đã được chuyên viên rà soát trong bài kiểm thử mô phỏng.");
+  await card.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
+  await expect(card.getByText("Bản nháp đã được chuyên viên rà soát trong bài kiểm thử mô phỏng.", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(card.getByText("Bản nháp đã được chuyên viên rà soát trong bài kiểm thử mô phỏng.", { exact: true })).toBeVisible();
   const advance = page.getByTestId(`package-advance-${packageData.id}`);
   await advance.click();
-  await expect(advance).toHaveText("Đánh dấu đã xuất");
+  await expect(advance).toHaveText("Xuất nội dung (chưa gửi)");
   await advance.click();
   await expect(page.getByTestId(`package-copy-${packageData.id}`)).toBeVisible();
   await page.goto(`/analyst/audit?actor=analyst&action=export_package&target_id=${encodeURIComponent(packageData.id)}`);

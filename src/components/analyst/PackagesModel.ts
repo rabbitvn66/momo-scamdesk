@@ -1,17 +1,21 @@
 import { z } from "zod";
 import {
-  ActionPackageContentSchema,
   ActionPackageRecipientSchema,
   ActionPackageStatusSchema,
-  type ActionPackageStatus,
 } from "@/lib/ai/schemas/package";
 import { mapApiErrorToMessage } from "@/lib/client/api";
+import { displayLabel } from "@/lib/analyst/labels";
+import { StoredPackageContentSchema, type StoredPackageContent } from "@/lib/packages/workflow";
+export { nextPackageStatus } from "@/lib/packages/workflow";
 
 export const PackageSchema = z.object({
   id: z.string(),
   recipient: ActionPackageRecipientSchema,
   status: ActionPackageStatusSchema,
-  content: ActionPackageContentSchema,
+  content: StoredPackageContentSchema,
+  revision: z.string().regex(/^[a-f0-9]{64}$/),
+  privacy_review_required: z.boolean().optional(),
+  outcome_review_required: z.boolean().optional(),
   missing_fields: z.array(z.string()).nullish(),
   redactions: z.array(z.string()).nullish(),
 });
@@ -19,11 +23,16 @@ export type PackageView = z.infer<typeof PackageSchema>;
 export const PACKAGE_STATUS_LABELS = {
   draft: "Bản nháp",
   reviewed: "Đã duyệt",
-  exported: "Đã xuất",
+  exported: "Đã xuất nội dung",
 };
 
-export function nextPackageStatus(status: ActionPackageStatus): "reviewed" | "exported" | null {
-  return status === "draft" ? "reviewed" : status === "reviewed" ? "exported" : null;
+export function generationLabel(content: StoredPackageContent): string {
+  switch (content.generation_mode) {
+    case "ai": return "AI hỗ trợ soạn thảo";
+    case "fallback": return "Khung mẫu dự phòng (AI không khả dụng)";
+    case "template": return "Khung mẫu theo kết luận hồ sơ";
+    default: return "Nguồn soạn thảo chưa được ghi nhận";
+  }
 }
 
 export const PACKAGE_SECTIONS = [
@@ -35,9 +44,12 @@ export const PACKAGE_SECTIONS = [
 export function packageCopyText(pkg: PackageView): string {
   const content = pkg.content;
   return [
-    "ILLUSTRATIVE — mẫu minh họa chưa được tổ chức nào xác minh",
+    "Mẫu minh họa — chưa được tổ chức nào xác minh",
     content.title,
     content.recipient_label,
+    generationLabel(content),
+    ...(content.edited_by_analyst ? ["Đã được chuyên viên chỉnh sửa"] : []),
+    `Kết luận hồ sơ tại lúc duyệt: ${content.case_outcome_at_review === undefined ? "Chưa ghi nhận" : displayLabel(content.case_outcome_at_review)}`,
     content.executive_summary,
     ...PACKAGE_SECTIONS.map(([key, label]) => `${label}:\n${content[key].join("\n")}`),
     `Thông tin còn thiếu:\n${(pkg.missing_fields ?? content.missing_fields).join("\n")}`,

@@ -1,5 +1,6 @@
 import { ActionPackageRecipient } from "../ai/schemas/package";
-import { TacticProfile } from "../ai/schemas/tactic-profile";
+import { TacticProfileSchema, type TacticProfile } from "../ai/schemas/tactic-profile";
+import { maskIdentifier } from "../matching/normalize";
 
 /**
  * @file input.ts
@@ -47,6 +48,7 @@ export interface CaseRowForPackage {
   scenario_family: string | null;
   amount_vnd: number | null;
   transaction_time: Date | null;
+  outcome?: string | null;
 }
 
 export interface BuiltPackageInput {
@@ -57,10 +59,16 @@ export interface BuiltPackageInput {
   scenario_family: string | null;
   amount_vnd: number | null;
   transaction_time: string | null;
+  case_outcome?: string | null;
+  unverified_evidence_count?: number;
   entities_masked: PackageInputEntity[];
   confirmed_links: PackageInputLink[];
   evidence_excerpts: string[];
   redacted_fields: string[];
+}
+
+export function verifiedEvidenceLines(excerpts: string[]): string[] {
+  return excerpts.map(exc => `Trích đoạn văn bản đã đối chiếu (đã che): "${exc}"`);
 }
 
 /**
@@ -85,24 +93,38 @@ export function maskKnownIdentifiers(
 
   for (const ent of sortedEntities) {
     const val = ent.value_normalized;
-    const masked = ent.value_masked;
-    if (!val || !masked || val.length < 3) continue;
+    if (!val || val.length < 3) continue;
+    const masked = ent.value_masked && ent.value_masked.toLowerCase() !== val.toLowerCase() ? ent.value_masked : maskIdentifier(val);
 
     // 1. Dạng nguyên bản của value_normalized
     const escapedVal = val.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regexVal = new RegExp(escapedVal, "gi");
-    maskedText = maskedText.replace(regexVal, masked);
+    maskedText = maskedText.replace(regexVal, () => masked);
 
     // 2. Dạng đã bỏ khoảng trắng / dấu chấm nếu có
     const stripped = val.replace(/[\s.]/g, "");
     if (stripped !== val && stripped.length >= 3) {
       const escapedStripped = stripped.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const regexStripped = new RegExp(escapedStripped, "gi");
-      maskedText = maskedText.replace(regexStripped, masked);
+      maskedText = maskedText.replace(regexStripped, () => masked);
+    }
+    if (/^\d{6,}$/.test(stripped)) {
+      const separated = new RegExp("(?<!\\d)" + stripped.split("").join("[ .-]*") + "(?!\\d)", "g");
+      maskedText = maskedText.replace(separated, () => masked);
     }
   }
 
   return maskedText;
+}
+
+export function redactPackageText(text: string, identifiers: IdentifierToMask[]): string {
+  return maskKnownIdentifiers(text, identifiers)
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email đã che]")
+    .replace(/https?:\/\/[^\s<>"']+/gi, "[đường dẫn đã che]")
+    .replace(/\b(?:[a-z0-9-]+\.)+(?:example|com|net|org|vn|io|info|xyz|top|site)\b/gi, "[tên miền đã che]")
+    .replace(/\bDEMO-(?:ACC|PHONE|CARD|CCCD|ID)-[A-Z0-9-]+\b/gi, "[định danh mẫu đã che]")
+    .replace(/\b\d{9,}\b(?!\s*(?:VND|VNĐ|đồng|₫)\b)/gi, "[dãy số đã che]")
+    .replace(/(?<![\d.,-])\b(?:0|84)(?:[ .-]*\d){8,10}\b(?!\s*(?:VND|VNĐ|đồng|₫)\b)/gi, "[số liên hệ đã che]");
 }
 
 /**
@@ -112,31 +134,31 @@ export function maskTacticProfile(
   profile: TacticProfile | null,
   entities: IdentifierToMask[]
 ): TacticProfile | null {
-  if (!profile || typeof profile !== "object" || entities.length === 0) {
+  if (!profile || typeof profile !== "object") {
     return profile;
   }
 
-  const jsonStr = JSON.stringify(profile);
-  const maskedJson = maskKnownIdentifiers(jsonStr, entities);
-  try {
-    return JSON.parse(maskedJson) as TacticProfile;
-  } catch {
-    return profile;
+  function walk(value: unknown): unknown {
+    if (typeof value === "string") return redactPackageText(value, entities);
+    if (Array.isArray(value)) return value.map(walk);
+    if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, walk(item)]));
+    return value;
   }
+  return walk(profile) as TacticProfile;
 }
 
 export function buildPackageInput(params: {
   recipient: ActionPackageRecipient;
   caseRow: CaseRowForPackage;
   entities: Array<{ type: string; value_normalized?: string; value_masked: string; bank?: string | null }>;
-  evidence: Array<{ field_path: string; source: string; excerpt?: string | null }>;
+  evidence: Array<{ field_path: string; source: string; excerpt?: string | null; verified_verbatim?: boolean | null; provenance?: string }>;
   links: Array<{ status: string; case_a: string; case_b: string; score: number }>;
 }): BuiltPackageInput {
   const { recipient, caseRow, entities, evidence, links } = params;
 
   // Chuẩn bị danh sách định danh cần che
   const identifiersToMask: IdentifierToMask[] = entities
-    .filter((e) => e.value_normalized && e.value_masked)
+    .filter((e) => e.value_normalized)
     .map((e) => ({
       value_normalized: e.value_normalized as string,
       value_masked: e.value_masked,
@@ -158,28 +180,30 @@ export function buildPackageInput(params: {
   // 2. Format entities ở dạng masked
   const entitiesMasked: PackageInputEntity[] = entities.map((e) => ({
     type: e.type,
-    value_masked: e.value_masked,
-    bank: e.bank ?? null,
+    value_masked: redactPackageText(e.value_masked || (e.value_normalized ? maskIdentifier(e.value_normalized) : "****"), identifiersToMask),
+    bank: e.bank ? redactPackageText(e.bank, identifiersToMask) : null,
   }));
 
   // 3. Lấy excerpts từ evidence và che định danh đầy đủ
-  const rawExcerpts = evidence
+  const verified = evidence.filter(ev => ev.source === "text" && ev.verified_verbatim === true && ev.provenance !== "inferred");
+  const rawExcerpts = verified
     .map((ev) => ev.excerpt)
     .filter((exc): exc is string => typeof exc === "string" && exc.trim().length > 0);
 
   const evidenceExcerpts = rawExcerpts.map((exc) =>
-    maskKnownIdentifiers(exc, identifiersToMask)
+    redactPackageText(exc, identifiersToMask)
   );
 
   // 4. Che định danh trong case_summary
-  const rawSummary = caseRow.summary || "Báo cáo ca lừa đảo tài chính";
-  const maskedSummary = maskKnownIdentifiers(rawSummary, identifiersToMask);
+  const rawSummary = caseRow.summary || "Hồ sơ cần đối chiếu";
+  const maskedSummary = redactPackageText(rawSummary, identifiersToMask);
 
   // 5. Che định danh trong tactic_profile
-  const rawTacticProfile =
-    caseRow.tactic_profile && typeof caseRow.tactic_profile === "object"
-      ? (caseRow.tactic_profile as unknown as TacticProfile)
-      : null;
+  const parsedProfile = TacticProfileSchema.safeParse(caseRow.tactic_profile);
+  // The profile carries hypotheses, not verified excerpts. Keep provenance but remove
+  // embedded excerpts; verified text is supplied separately from evidence_refs.
+  const strippedProfile = parsedProfile.success ? TacticProfileSchema.safeParse(Object.fromEntries(Object.entries(parsedProfile.data).map(([key, value]) => [key, typeof value === "object" && value !== null && "evidence" in value ? { ...value, evidence: [] } : value]))) : null;
+  const rawTacticProfile = strippedProfile?.success ? strippedProfile.data : null;
   const maskedTacticProfile = maskTacticProfile(rawTacticProfile, identifiersToMask);
 
   // 6. Danh sách redacted_fields suy ra từ entities THỰC SỰ có trong ca (theo type)
@@ -201,7 +225,7 @@ export function buildPackageInput(params: {
   if (hasDomains) {
     redactedFields.push("Tên miền website đầy đủ (đã che)");
   }
-  redactedFields.push("Thông tin định danh cá nhân và lời khai gốc của người báo cáo (đã ẩn)");
+  redactedFields.push("Không đưa toàn văn lời khai gốc vào yêu cầu soạn thảo; dùng tóm tắt và trích đoạn đã rà soát định danh.");
 
   return {
     case_id: caseRow.id,
@@ -211,6 +235,8 @@ export function buildPackageInput(params: {
     scenario_family: caseRow.scenario_family,
     amount_vnd: caseRow.amount_vnd,
     transaction_time: caseRow.transaction_time ? caseRow.transaction_time.toISOString() : null,
+    case_outcome: caseRow.outcome ?? null,
+    unverified_evidence_count: evidence.length - verified.length,
     entities_masked: entitiesMasked,
     confirmed_links: confirmedLinks,
     evidence_excerpts: evidenceExcerpts,
