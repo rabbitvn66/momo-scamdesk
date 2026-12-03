@@ -158,3 +158,33 @@ describe("API body limits (TASK 039C)", () => {
     expect(res.status).not.toBe(413);
   });
 });
+
+describe("advisory AI route body limit (TASK 039C)", () => {
+  it("draft: rejects an oversized body with 413 before any AI call or DB write", async () => {
+    const aiDraft = vi.fn();
+    const dbUpdate = vi.fn();
+    const dbGet = vi.fn(async (_id: string) => ({ ok: true, item: { origin: "ai", status: "suggested", updated_at: "2026-12-03T00:00:00.000Z" } }));
+    vi.doMock("@/lib/auth/session", () => ({
+      requireAnalyst: async () => ({ role: "analyst", userId: "demo-analyst-01" }),
+    }));
+    vi.doMock("@/lib/advisories/draft", () => ({ draftAdvisoryWithAI: (...args: unknown[]) => aiDraft(...args) }));
+    vi.doMock("@/lib/db/queries/advisories", () => ({
+      getAdvisoryById: (id: string) => dbGet(id),
+      updateAdvisory: (...args: unknown[]) => dbUpdate(...args),
+    }));
+    const { POST: draftPOST } = await import("@/app/api/advisories/[id]/draft/route");
+    const body = oversizedJson({ expected_updated_at: "2026-12-03T00:00:00.000Z" }, 17 * 1024);
+    const req = new NextRequest("http://localhost:3000/api/advisories/11111111-1111-4111-8111-111111111111/draft", {
+      method: "POST",
+      headers: { "content-type": "application/json", "content-length": String(Buffer.byteLength(body)) },
+      body,
+    });
+    const res = await draftPOST(req, { params: Promise.resolve({ id: "11111111-1111-4111-8111-111111111111" }) });
+    await expectTooLarge(res);
+    expect(aiDraft).not.toHaveBeenCalled();
+    expect(dbUpdate).not.toHaveBeenCalled();
+    vi.doUnmock("@/lib/advisories/draft");
+    vi.doUnmock("@/lib/db/queries/advisories");
+    vi.doUnmock("@/lib/auth/session");
+  });
+});

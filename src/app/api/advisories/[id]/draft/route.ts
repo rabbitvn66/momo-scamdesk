@@ -1,3 +1,4 @@
+import { BODY_LIMITS, readBoundedJson } from "@/lib/http/body";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAnalyst } from "@/lib/auth/session";
 import { createErrorResponse } from "@/lib/http/errors";
@@ -20,7 +21,9 @@ export async function POST(
   if (existing.item.origin === "news" || !["suggested", "draft"].includes(existing.item.status)) {
     return createErrorResponse("invalid_input", "Không soạn lại tin tham khảo báo chí hoặc bản tin đã kết thúc bằng mẫu tổng hợp AI.");
   }
-  const parsed = AdvisoryVersionSchema.safeParse(await req.json().catch(() => null));
+  const bodyRead = await readBoundedJson(req, BODY_LIMITS.statusUpdate);
+  if (!bodyRead.ok && bodyRead.code === "too_large") return createErrorResponse("too_large", "Dữ liệu yêu cầu vượt quá giới hạn cho phép.");
+  const parsed = AdvisoryVersionSchema.safeParse(bodyRead.ok ? bodyRead.body : null);
   if (!parsed.success || !matchesAdvisoryVersion(existing.item.updated_at, parsed.data.expected_updated_at)) return createErrorResponse("invalid_input", "Bản tin đã thay đổi. Vui lòng tải lại.");
   const drafted = await draftAdvisoryWithAI(existing.item);
   const updated = await updateAdvisory(id, {
