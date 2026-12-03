@@ -1,3 +1,4 @@
+import { BODY_LIMITS, readJsonBodyOrError } from "@/lib/http/body";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAnalyst } from "@/lib/auth/session";
@@ -22,31 +23,12 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
   if (session instanceof NextResponse) return session;
   const { id } = await context.params;
   if (!z.string().uuid().safeParse(id).success) return createErrorResponse("not_found", "Không tìm thấy hồ sơ.");
-  // Bound the request before schema traversal.
-  const limit = 16 * 1024;
-  if (Number(req.headers.get("content-length") ?? 0) > limit) {
-    await req.body?.cancel().catch(() => {});
-    return createErrorResponse("too_large", "Dữ liệu cập nhật quá lớn.");
-  }
-  const reader = req.body?.getReader();
-  if (!reader) return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ.");
-  let body: unknown;
-  try {
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    while (true) {
-      const {done,value} = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > limit) {
-        await reader.cancel().catch(() => {});
-        return createErrorResponse("too_large", "Dữ liệu cập nhật quá lớn.");
-      }
-      chunks.push(value);
-    }
-    body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  } catch { return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ."); }
-  finally { reader.releaseLock(); }
+  const bodyRead = await readJsonBodyOrError(req, BODY_LIMITS.statusUpdate, {
+    tooLarge: "Dữ liệu cập nhật quá lớn.",
+    invalid: "Dữ liệu JSON không hợp lệ.",
+  });
+  if (!bodyRead.ok) return bodyRead.response;
+  const body: unknown = bodyRead.body;
   const parsed = IndicatorsActionSchema.safeParse(body);
   if (!parsed.success) return createErrorResponse("invalid_input", parsed.error.issues[0]?.message ?? "Dữ liệu đầu vào không hợp lệ.");
   try {

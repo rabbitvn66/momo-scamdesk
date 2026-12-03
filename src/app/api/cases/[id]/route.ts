@@ -1,3 +1,4 @@
+import { BODY_LIMITS, readJsonBodyOrError } from "@/lib/http/body";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { z } from "zod";
@@ -108,39 +109,16 @@ export async function GET(
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
-const PATCH_MAX_BODY_BYTES = 64 * 1024;
 const MAX_CONFIRM_ENTITIES = 20;
-const patchTooLarge = () => createErrorResponse("too_large", "Dữ liệu cập nhật vượt quá giới hạn 64 KB.");
 
-/** Chặn theo byte trước JSON/Zod, kể cả khi client không gửi Content-Length. */
+/** Đọc PATCH theo giới hạn byte thực tế dùng chung (TASK 039B), giữ nguyên thông báo cũ. */
 async function readPatchBody(req: NextRequest): Promise<unknown> {
-  const declaredLength = req.headers.get("content-length");
-  if (declaredLength !== null && Number(declaredLength) > PATCH_MAX_BODY_BYTES) {
-    await req.body?.cancel().catch(() => {});
-    return patchTooLarge();
-  }
-  if (!req.body) return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ");
-
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let byteLength = 0;
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      byteLength += value.byteLength;
-      if (byteLength > PATCH_MAX_BODY_BYTES) {
-        await reader.cancel().catch(() => {});
-        return patchTooLarge();
-      }
-      chunks.push(value);
-    }
-    return JSON.parse(Buffer.concat(chunks, byteLength).toString("utf8")) as unknown;
-  } catch {
-    return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ");
-  } finally {
-    reader.releaseLock();
-  }
+  const result = await readJsonBodyOrError(req, BODY_LIMITS.contentEdit, {
+    tooLarge: "Dữ liệu cập nhật vượt quá giới hạn 64 KB.",
+    invalid: "Dữ liệu JSON không hợp lệ",
+  });
+  if (!result.ok) return result.response;
+  return result.body;
 }
 
 const EntityValueSchema = z.string().trim()

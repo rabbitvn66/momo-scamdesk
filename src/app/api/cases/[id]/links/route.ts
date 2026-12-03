@@ -1,3 +1,4 @@
+import { BODY_LIMITS, readJsonBodyOrError } from "@/lib/http/body";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth/session";
@@ -100,12 +101,9 @@ export async function POST(
     return createErrorResponse("not_found", "Không tìm thấy ca yêu cầu");
   }
 
-  let bodyUnknown: unknown;
-  try {
-    bodyUnknown = await req.json();
-  } catch {
-    return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ");
-  }
+  const bodyRead = await readJsonBodyOrError(req, BODY_LIMITS.statusUpdate, { invalid: "Dữ liệu JSON không hợp lệ" });
+  if (!bodyRead.ok) return bodyRead.response;
+  const bodyUnknown: unknown = bodyRead.body;
 
   const parseResult = PostDecisionSchema.safeParse(bodyUnknown);
   if (!parseResult.success) {

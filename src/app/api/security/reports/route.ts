@@ -1,3 +1,4 @@
+import { BODY_LIMITS, readJsonBodyOrError } from "@/lib/http/body";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAnalyst } from "@/lib/auth/session";
 import { audit } from "@/lib/audit";
@@ -49,12 +50,9 @@ export async function POST(req: NextRequest) {
     return createRateLimitResponse(retryAfter);
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ.");
-  }
+  const bodyRead = await readJsonBodyOrError(req, BODY_LIMITS.securityReport, { invalid: "Dữ liệu JSON không hợp lệ." });
+  if (!bodyRead.ok) return bodyRead.response;
+  const body: unknown = bodyRead.body;
 
   const parsed = SecurityReportInputSchema.safeParse(body);
   if (!parsed.success) {

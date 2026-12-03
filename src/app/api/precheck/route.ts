@@ -1,3 +1,4 @@
+import { BODY_LIMITS, readJsonBodyOrError } from "@/lib/http/body";
 import { extractClientIp } from "@/lib/http/ip";
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit, hashIp } from "@/lib/ratelimit";
@@ -36,12 +37,9 @@ export async function POST(req: NextRequest) {
     return createRateLimitResponse(retryAfterSeconds);
   }
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return createErrorResponse("invalid_input", "Dữ liệu JSON không hợp lệ.");
-  }
+  const bodyRead = await readJsonBodyOrError(req, BODY_LIMITS.precheck, { invalid: "Dữ liệu JSON không hợp lệ." });
+  if (!bodyRead.ok) return bodyRead.response;
+  const body: unknown = bodyRead.body;
 
   const parsed = PrecheckInputSchema.safeParse(body);
   if (!parsed.success) {

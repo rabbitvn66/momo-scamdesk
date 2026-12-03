@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { BODY_LIMITS, readBoundedJson } from "@/lib/http/body";
 import { LookupInputSchema, LOOKUP_NOTICE, lookupCandidates, lookupHost } from "@/lib/lookup/model";
 import { lookupConfirmedDomain } from "@/lib/db/queries/precheck";
 import { confirmedHostCandidates, defang } from "@/lib/precheck/url-check";
@@ -33,7 +34,10 @@ async function unavailable(response: NextResponse<ErrorResponseBody>) {
  */
 
 export async function POST(req: NextRequest) {
-  const input = LookupInputSchema.safeParse(await req.json().catch(() => null));
+  const bodyRead = await readBoundedJson(req, BODY_LIMITS.lookup);
+  if (!bodyRead.ok && bodyRead.code === "too_large")
+    return createErrorResponse("too_large", "Dữ liệu tra cứu vượt quá giới hạn cho phép.");
+  const input = LookupInputSchema.safeParse(bodyRead.ok ? bodyRead.body : null);
   if (!input.success)
     return createErrorResponse(
       "invalid_input",

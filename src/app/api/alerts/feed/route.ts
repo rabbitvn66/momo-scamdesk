@@ -32,6 +32,9 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const catParam = searchParams.get("category");
   const familyParam = searchParams.get("scenario_family")?.trim() || undefined;
+  if (familyParam && familyParam.length > 64) {
+    return createErrorResponse("invalid_input", "Nhóm thủ đoạn không hợp lệ.");
+  }
   const limit = Number(searchParams.get("limit") ?? 20);
   const offset = Number(searchParams.get("offset") ?? 0);
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50 || !Number.isSafeInteger(offset) || offset < 0 || offset > 1000000) {
