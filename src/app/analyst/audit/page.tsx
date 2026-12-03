@@ -12,7 +12,7 @@ import {
   parseAuditFilters,
   type AuditSearchParams,
 } from "@/components/analyst/AuditModel";
-import { caseReference } from "@/lib/analyst/labels";
+import { auditTargetReference, isUuid, shortReference } from "@/lib/analyst/references";
 
 export const dynamic = "force-dynamic";
 const actorColors = {
@@ -48,7 +48,17 @@ export default async function AuditPage({
       <p className="text-sm text-ink-600">
         Mới nhất trước · 50 dòng mỗi trang · Giờ Việt Nam. Chỉ hiển thị thông tin thao tác; nội dung người dùng được ẩn.
       </p>
-      <form method="get" className="grid items-end gap-3 rounded-2xl border border-line bg-surface p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
+      <form method="get" className="grid items-end gap-3 rounded-2xl border border-line bg-surface p-4 md:grid-cols-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_auto_auto]">
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
+          Mã hồ sơ / sự kiện / đối tượng
+          <input
+            type="search"
+            name="target_id"
+            defaultValue={filters.target_id ?? ""}
+            placeholder="HS-…, NK-… hoặc UUID"
+            className={filterClass}
+          />
+        </label>
         <label className="min-w-0 text-xs font-semibold text-ink-600">
           Người thực hiện
           <select
@@ -74,6 +84,14 @@ export default async function AuditPage({
             <option value="">Tất cả</option>
             {Object.entries(AUDIT_ACTION_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
+        </label>
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
+          Từ ngày
+          <input type="date" name="from" defaultValue={filters.from ?? ""} className={filterClass} />
+        </label>
+        <label className="min-w-0 text-xs font-semibold text-ink-600">
+          Đến ngày
+          <input type="date" name="to" defaultValue={filters.to ?? ""} className={filterClass} />
         </label>
         <button className={primaryButton}>Lọc</button>
         <Link href="/analyst/audit" className={`${auditLink} justify-self-start md:self-center`}>
@@ -120,7 +138,8 @@ export default async function AuditPage({
                     </td>
                     <td className="min-w-28 break-words px-3 py-2">{AUDIT_ACTION_LABELS[event.action] ?? "Cập nhật hệ thống"}</td>
                     <td className="px-3 py-2 font-mono text-xs">
-                      {event.target_type === "case" ? "Hồ sơ" : event.target_type === "package" ? "Gói đề nghị" : "Hoạt động"} · {caseReference(event.target_id)}
+                      {event.target_type === "case" ? "Hồ sơ" : event.target_type === "owner_action_package" ? "Gói đề nghị" : "Hoạt động"} · {event.target_type === "case" && isUuid(event.target_id) ? <Link href={`/analyst/cases/${event.target_id}`} className={auditLink}>{auditTargetReference(event.target_type, event.target_id)}</Link> : auditTargetReference(event.target_type, event.target_id)}
+                      <p className="mt-1 text-xs text-ink-600">Sự kiện {shortReference("NK", event.id)}</p>
                     </td>
                     <td className="min-w-56 px-3 py-2">
                       <p className="max-w-sm break-words text-xs text-ink-600">{auditDetailSummary(event.detail)}</p>
