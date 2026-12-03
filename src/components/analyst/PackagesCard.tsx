@@ -5,6 +5,7 @@ import { PackagesDraftEditor } from "./PackagesDraftEditor";
 import type { DraftEdit } from "@/lib/packages/workflow";
 import {
   generationLabel,
+  reportTypeLabel,
   PACKAGE_SECTIONS,
   PACKAGE_STATUS_LABELS,
   nextPackageStatus,
@@ -40,12 +41,12 @@ export function PackagesCard({
         <span> — chưa được tổ chức nào xác minh</span>
       </p>
       <h3 className="break-words text-lg font-bold text-plum-900">{pkg.content.title}</h3>
-      <p className="break-words text-ink-600">{pkg.content.recipient_label}</p>
+      <p className="break-words text-ink-600">{reportTypeLabel(pkg.recipient)}</p>
       <p className="text-xs text-ink-600">{generationLabel(pkg.content)}{pkg.content.edited_by_analyst ? " · Đã được chuyên viên chỉnh sửa" : ""}</p>
       {pkg.status === "draft" && <p className="text-xs text-ink-600">Kết luận tại lúc lưu bản nháp: {pkg.content.case_outcome_at_draft === undefined ? "Chưa ghi nhận (cần lưu lại)" : displayLabel(pkg.content.case_outcome_at_draft)}</p>}
       {pkg.status !== "draft" && <p className="text-xs text-ink-600">Kết luận hồ sơ tại lúc duyệt: {pkg.content.case_outcome_at_review === undefined ? "Chưa ghi nhận" : displayLabel(pkg.content.case_outcome_at_review)}</p>}
-      {pkg.outcome_review_required && <p role="alert" className="rounded-xl bg-warning-bg p-3 text-sm">Kết luận hiện tại khác lúc soạn/duyệt hoặc bản cũ chưa ghi nhận kết luận. {pkg.status === "draft" ? "Đối chiếu hồ sơ và lưu lại bản nháp trước khi duyệt." : "Nội dung lịch sử chỉ để tham khảo; cần đề nghị mới."}</p>}
-      {pkg.privacy_review_required && <p role="alert" className="rounded-xl bg-warning-bg p-3 text-sm">Nội dung cũ cần che bổ sung. {pkg.status === "draft" ? "Chỉnh sửa và lưu trước khi duyệt." : "Chỉ hiển thị bản đã che để tham khảo; cần đề nghị mới để xuất hoặc sao chép."}</p>}
+      {pkg.outcome_review_required && <p role="alert" className="rounded-xl bg-warning-bg p-3 text-sm">Kết luận hiện tại khác lúc soạn/duyệt hoặc bản cũ chưa ghi nhận kết luận. {pkg.status === "draft" ? "Đối chiếu hồ sơ và lưu lại bản nháp trước khi duyệt." : "Nội dung lịch sử chỉ để tham khảo; cần báo cáo mới."}</p>}
+      {pkg.privacy_review_required && <p role="alert" className="rounded-xl bg-warning-bg p-3 text-sm">Nội dung cũ cần che bổ sung. {pkg.status === "draft" ? "Chỉnh sửa và lưu trước khi duyệt." : "Chỉ hiển thị bản đã che để tham khảo; cần báo cáo mới để xuất hoặc sao chép."}</p>}
       <section>
         <h4 className="font-semibold">Tóm tắt</h4>
         <p className="whitespace-pre-wrap break-words">{pkg.content.executive_summary}</p>
@@ -92,10 +93,10 @@ export function PackagesCard({
           onClick={onAdvance}
           className={`w-full ${primaryButton}`}
         >
-          {next === "reviewed" ? "Đánh dấu đã duyệt" : "Xuất nội dung (chưa gửi)"}
+          {next === "reviewed" ? "Xác nhận nội dung" : "Xuất báo cáo"}
         </button>
       )}
-      {pkg.status === "exported" && <p className="text-xs text-ink-600">Đã xuất nội dung, chưa xác nhận đã gửi hoặc xử lý.</p>}
+      {pkg.status === "exported" && <p className="text-xs text-ink-600">Đã xuất báo cáo; không đồng nghĩa với việc đã xử lý vụ việc.</p>}
       {pkg.status === "exported" && !pkg.privacy_review_required && !pkg.outcome_review_required && (
         <button
           type="button"
