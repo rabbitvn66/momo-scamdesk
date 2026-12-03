@@ -14,7 +14,7 @@ export function errorResult(fixture: DefenseFixture, message: string, duration =
 }
 
 /** Production URL analysis and scoring with fixed synthetic intelligence; no operational API/DB calls. */
-export function ruleAssessment(fixture: DefenseFixture) {
+export function ruleAssessment(fixture: Pick<DefenseFixture, "input" | "intelligence">) {
   const findings: UrlFinding[] = [];
   const candidates = [fixture.input.link, ...extractUrls(fixture.input.memo)];
   for (const candidate of candidates) {

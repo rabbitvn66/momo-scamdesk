@@ -21,6 +21,7 @@ import { SECURITY_SYSTEM_PROMPT, SECURITY_PROMPT_VERSION } from "./prompts/secur
 import { ADVISORY_SYSTEM_PROMPT, ADVISORY_PROMPT_VERSION } from "./prompts/advisory.v1";
 import { TRAINING_FEEDBACK_PROMPT_V1, PROMPT_VERSION as TRAINING_FEEDBACK_VERSION } from "./prompts/training-feedback.v1";
 import { RED_HELPDESK_PROMPT_V1, PROMPT_VERSION as RED_HELPDESK_VERSION } from "./prompts/red-helpdesk.v1";
+import { RED_BATCH_PROMPT, PROMPT_VERSION as RED_BATCH_VERSION } from "./prompts/red-batch.v1";
 
 /**
  * @file adapter.ts
@@ -36,6 +37,8 @@ export interface GenerateStructuredOptions<T extends z.ZodTypeAny> {
   images?: Array<{ mimeType: string; dataBase64: string }>;
   cacheKey?: string;
   timeoutMs?: number;
+  /** Internal-only usage/cache namespace; never supplied by an HTTP client. Quota stays on the original task. */
+  auditScope?: "security_drill";
 }
 
 export type LLMResponseReason =
@@ -137,6 +140,7 @@ export class DefaultPromptRegistry implements PromptRegistry {
       prompt_version: RED_HELPDESK_VERSION,
       taskType: "drill_red_generation",
     });
+    this.registry.set(RED_BATCH_PROMPT.trim(), { prompt_version: RED_BATCH_VERSION, taskType: "drill_red_generation" });
   }
 
   resolve(system: string): PromptMetadata | null {
@@ -203,7 +207,8 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
     const modelName = process.env["GEMINI_MODEL"];
     let failure: { errorKind?: string; httpStatus?: number } = {};
     const logUsage = (p: Parameters<typeof usageStore.recordUsage>[0]) =>
-      usageStore.recordUsage({ ...p, modelName: p.cached ? undefined : modelName, ...failure });
+      usageStore.recordUsage({ ...p, taskType: options.auditScope === "security_drill" ? `drill_blue_${p.taskType}` : p.taskType,
+        modelName: p.cached ? undefined : modelName, ...failure });
 
     try {
       // 1. Kiểm tra Cache (chỉ khi prompt đã được đăng ký và xác định được version)
@@ -213,7 +218,7 @@ export function createAiAdapter(dependencies?: Partial<AiAdapterDependencies>) {
           promptVersion: promptMeta.prompt_version,
           input: options.input,
           images: options.images,
-          customKey: options.cacheKey,
+          customKey: options.auditScope === "security_drill" ? `security-drill:${options.cacheKey ?? ""}` : options.cacheKey,
         });
 
         const cachedRaw = await cacheStore.get(cacheKey, promptMeta.prompt_version);

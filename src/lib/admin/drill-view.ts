@@ -14,7 +14,8 @@ export const drillAuditLabels: Record<string, string> = {
   drill_choice_recorded: "Ghi nhận lựa chọn", drill_completed: "Lưu kết quả",
   drill_input_flagged: "Ghi chú có dấu hiệu chỉ dẫn ngoài phạm vi",
   drill_rate_limited: "Giới hạn số lượt yêu cầu", drill_feedback_generated: "Tạo phản hồi cuối bài",
-  drill_red_generated: "Tạo biến thể tình huống",
+  drill_red_generated: "Tạo biến thể tình huống", drill_blue_evaluated: "Phân tích phòng vệ",
+  security_drill_evaluated: "Đánh giá tình huống", security_drill_work_claimed: "Tiếp nhận công việc", security_drill_work_completed: "Hoàn tất công việc",
 };
 export function drillReference(id: string): string { return "DT-" + id.slice(-8).toUpperCase(); }
 export function formatDrillTime(value: string | null): string {
