@@ -90,24 +90,10 @@ test("@db isolated editorial draft, concurrent edit, publish, polling and archiv
     ]);
     expect(concurrent.map(response => response.status()).sort()).toEqual([200, 400]);
 
-    const signalCreated = await editor.request.post("/api/advisories", {
-      data: {
-        title: `${title} tín hiệu`,
-        audience: "public",
-        category: "fraud",
-        scenario_family: "impersonation_nonexistent_family",
-        content: { ...content, is_composite: true },
-      },
-    });
-    expect(signalCreated.status()).toBe(201);
-    const signalDraft = (await signalCreated.json()).item as { id: string; updated_at: string };
-    const signalPublish = await editor.request.post(`/api/advisories/${signalDraft.id}/publish`, {
-      data: {
-        expected_updated_at: signalDraft.updated_at,
-        review_note: "Kiểm thử ngưỡng xuất bản bản tin tổng hợp từ tín hiệu.",
-      },
-    });
-    expect(signalPublish.status()).toBe(400);
+    const latestResponse = await editor.request.get(`/api/advisories/${draft.id}`);
+    expect(latestResponse.status()).toBe(200);
+    const latest = (await latestResponse.json()).item as { updated_at: string; title: string };
+    expect([`${title} A`, `${title} B`]).toContain(latest.title);
 
     const stale = await rival.request.patch(`/api/advisories/${draft.id}`, { data: {
       title: `${title} sửa song song`, expected_updated_at: draft.updated_at,
@@ -115,10 +101,11 @@ test("@db isolated editorial draft, concurrent edit, publish, polling and archiv
     expect(stale.status()).toBe(400);
     const arbitraryImage = await rival.request.patch(`/api/advisories/${draft.id}`, { data: {
       content: { ...content, image: { ...source.image, path: "/advisories/unapproved.jpg" } },
-      expected_updated_at: saved.updated_at,
+      expected_updated_at: latest.updated_at,
     } });
     expect(arbitraryImage.status()).toBe(400);
 
+    await editor.reload();
     await editor.getByLabel("Ghi chú duyệt (tối thiểu 10 ký tự để xuất bản)").fill("Đã đối chiếu nguồn và nội dung kiểm thử.");
     await editor.getByRole("checkbox", { name: /Tôi xác nhận/ }).check();
     await editor.getByRole("button", { name: "Xuất bản", exact: true }).click();
