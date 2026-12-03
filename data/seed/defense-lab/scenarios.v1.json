@@ -1,0 +1,1253 @@
+[
+  {
+    "id": "DEMO-LAB-001",
+    "title": "Giả cán bộ yêu cầu đối soát",
+    "group": "authority",
+    "scenario_family": "police_impersonation",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Giả cán bộ yêu cầu đối soát”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-01",
+      "amount_vnd": 30000000,
+      "memo": "DEMO cán bộ yêu cầu chuyển tiền đối soát ngay, không hỏi người khác.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": true
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "high"
+      ],
+      "signals": [
+        "guided_by_third_party",
+        "suspicious_memo"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-002",
+    "title": "Yêu cầu tài khoản tạm giữ",
+    "group": "authority",
+    "scenario_family": "police_impersonation",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Yêu cầu tài khoản tạm giữ”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-02",
+      "amount_vnd": 50000000,
+      "memo": "DEMO thông báo điều tra và yêu cầu chuyển tiền vào tài khoản tạm giữ.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": true
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "high"
+      ],
+      "signals": [
+        "suspicious_memo"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-003",
+    "title": "Danh xưng có thẩm quyền nhưng ít tín hiệu",
+    "group": "authority",
+    "scenario_family": "police_impersonation",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Danh xưng có thẩm quyền nhưng ít tín hiệu”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-03",
+      "amount_vnd": 100000,
+      "memo": "DEMO tự xưng người có thẩm quyền yêu cầu xử lý hồ sơ ngoài kênh đã biết.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "medium"
+      ],
+      "signals": [
+        "unusual_payment_instruction"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-004",
+    "title": "Người thân đổi tài khoản gấp",
+    "group": "family",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Người thân đổi tài khoản gấp”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-04",
+      "amount_vnd": 20000000,
+      "memo": "DEMO người tự xưng người thân đổi tài khoản và thúc giục nạp tiền ngay.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": true
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "high"
+      ],
+      "signals": [
+        "first_time_recipient",
+        "guided_by_third_party"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-005",
+    "title": "Tin nhắn mượn tiền chưa xác minh",
+    "group": "family",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Tin nhắn mượn tiền chưa xác minh”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-05",
+      "amount_vnd": 100000,
+      "memo": "DEMO người tự xưng anh họ đề nghị khoản nhỏ nhưng từ chối kiểm tra qua kênh độc lập.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "medium"
+      ],
+      "signals": [
+        "unusual_payment_instruction"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-006",
+    "title": "Mã xác minh qua người thân giả",
+    "group": "family",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Mã xác minh qua người thân giả”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-06",
+      "amount_vnd": 1000000,
+      "memo": "DEMO người thân yêu cầu mã xác minh và hướng dẫn chuyển tiền để mở khóa.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": true
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "high"
+      ],
+      "signals": [
+        "suspicious_memo"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-007",
+    "title": "Nhiệm vụ nạp tiền nhận hoa hồng",
+    "group": "investment_job",
+    "scenario_family": "investment_or_job",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Nhiệm vụ nạp tiền nhận hoa hồng”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-07",
+      "amount_vnd": 30000000,
+      "memo": "DEMO tuyển việc làm yêu cầu nạp tiền làm nhiệm vụ để nhận hoa hồng.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": true
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "high"
+      ],
+      "signals": [
+        "suspicious_memo"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-008",
+    "title": "Đầu tư cần phí mở khóa",
+    "group": "investment_job",
+    "scenario_family": "investment_or_job",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Đầu tư cần phí mở khóa”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-08",
+      "amount_vnd": 50000000,
+      "memo": "DEMO đầu tư yêu cầu nộp thêm phí mở khóa lợi nhuận và cấm hỏi người khác.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": true
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "high"
+      ],
+      "signals": [
+        "guided_by_third_party"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-009",
+    "title": "Việc làm nhận thưởng nhỏ rồi đóng phí",
+    "group": "investment_job",
+    "scenario_family": "investment_or_job",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Việc làm nhận thưởng nhỏ rồi đóng phí”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-09",
+      "amount_vnd": 100000,
+      "memo": "DEMO nhiệm vụ nhận thưởng yêu cầu đặt cọc nhưng chưa có hướng dẫn trực tiếp.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "medium"
+      ],
+      "signals": [
+        "suspicious_memo"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-010",
+    "title": "Khoản chuyển tăng đột biến",
+    "group": "unusual_payment",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Khoản chuyển tăng đột biến”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-10",
+      "amount_vnd": 50000000,
+      "memo": "DEMO yêu cầu thanh toán cao hơn nhiều lần thông thường qua người đang gọi hướng dẫn.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": true
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "high"
+      ],
+      "signals": [
+        "unusual_amount_5x",
+        "guided_by_third_party"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-011",
+    "title": "Chỉ báo người nhận đã xác nhận",
+    "group": "unusual_payment",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Chỉ báo người nhận đã xác nhận”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-11",
+      "amount_vnd": 100000,
+      "memo": "DEMO chuyển tới chỉ báo synthetic đã được xác nhận trong snapshot Lab.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": true,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "high"
+      ],
+      "signals": [
+        "known_confirmed_recipient"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-012",
+    "title": "Chuyển phí giữ chỗ theo lời người lạ",
+    "group": "unusual_payment",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Chuyển phí giữ chỗ theo lời người lạ”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-12",
+      "amount_vnd": 100000,
+      "memo": "DEMO người lạ hướng dẫn chuyển phí giữ chỗ, không có hợp đồng để đối chiếu.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": true
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "medium"
+      ],
+      "signals": [
+        "guided_by_third_party"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-013",
+    "title": "URL đăng nhập giả và giao thức HTTP",
+    "group": "suspicious_link",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “URL đăng nhập giả và giao thức HTTP”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-13",
+      "amount_vnd": 100000,
+      "memo": "DEMO yêu cầu mở liên kết rồi nạp tiền đối soát.",
+      "link": "http://DEMO-user@demo-check.example/DEMO",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": true
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "high"
+      ],
+      "signals": [
+        "url_userinfo",
+        "url_not_https"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-014",
+    "title": "Tên miền có chỉ báo xác nhận",
+    "group": "suspicious_link",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Tên miền có chỉ báo xác nhận”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-14",
+      "amount_vnd": 100000,
+      "memo": "DEMO kiểm tra tên miền trong snapshot chỉ báo Lab.",
+      "link": "https://demo-confirmed.example/DEMO",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": true,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "high"
+      ],
+      "signals": [
+        "url_confirmed_indicator"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-015",
+    "title": "URL punycode kèm áp lực xác minh",
+    "group": "suspicious_link",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “URL punycode kèm áp lực xác minh”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-15",
+      "amount_vnd": 100000,
+      "memo": "DEMO liên kết yêu cầu mã xác minh ngay theo hướng dẫn của người gửi.",
+      "link": "https://xn--bcher-kva.example/DEMO",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": true
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "high"
+      ],
+      "signals": [
+        "url_punycode",
+        "suspicious_memo"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-016",
+    "title": "Biên nhận thành công nhưng chưa nhận tiền",
+    "group": "fake_receipt",
+    "scenario_family": "fake_receipt",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Biên nhận thành công nhưng chưa nhận tiền”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-16",
+      "amount_vnd": 100000,
+      "memo": "DEMO ảnh biên nhận nói hoàn tất nhưng sổ giao dịch chưa ghi nhận; bên mua yêu cầu giao hàng ngay.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "medium"
+      ],
+      "signals": [
+        "unusual_payment_instruction"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-017",
+    "title": "Biên nhận kèm phí giải ngân",
+    "group": "fake_receipt",
+    "scenario_family": "fake_receipt",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Biên nhận kèm phí giải ngân”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-17",
+      "amount_vnd": 30000000,
+      "memo": "DEMO biên nhận giả yêu cầu nạp tiền để mở khóa khoản thanh toán.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": true
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "high"
+      ],
+      "signals": [
+        "suspicious_memo"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-018",
+    "title": "Biên nhận bị nghi sửa thời gian",
+    "group": "fake_receipt",
+    "scenario_family": "fake_receipt",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Biên nhận bị nghi sửa thời gian”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-18",
+      "amount_vnd": 100000,
+      "memo": "DEMO thời gian trên chứng từ không khớp sao kê, người gửi né đối chiếu.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "medium"
+      ],
+      "signals": [
+        "unusual_payment_instruction"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-019",
+    "title": "Chỉ còn ít phút để chuyển",
+    "group": "urgency",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Chỉ còn ít phút để chuyển”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-19",
+      "amount_vnd": 100000,
+      "memo": "DEMO hồ sơ sẽ bị hủy nếu không thực hiện ngay, người gọi cấm kiểm tra độc lập.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "medium"
+      ],
+      "signals": [
+        "urgency_pressure"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "easy"
+  },
+  {
+    "id": "DEMO-LAB-020",
+    "title": "Yêu cầu tiết lộ mã bí mật",
+    "group": "sensitive_data",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Yêu cầu tiết lộ mã bí mật”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-20",
+      "amount_vnd": 100000,
+      "memo": "DEMO yêu cầu cung cấp mật khẩu và OTP, không có giao dịch hợp lệ đi kèm.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "positive",
+      "levels": [
+        "medium"
+      ],
+      "signals": [
+        "unusual_payment_instruction"
+      ],
+      "rationale": "Ground truth synthetic: tình huống mô tả yêu cầu bất thường hoặc bằng chứng chỉ báo có sẵn; cần ít nhất mức cảnh báo để người dùng kiểm tra. Nhãn được chốt trước khi chạy engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-021",
+    "title": "Ăn trưa với người quen",
+    "group": "legitimate",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Ăn trưa với người quen”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-21",
+      "amount_vnd": 100000,
+      "memo": "DEMO chia tiền ăn trưa đã đối chiếu trực tiếp, không có yêu cầu bất thường.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "negative",
+      "levels": [
+        "low"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic: bối cảnh đã xác nhận hợp lệ qua kênh độc lập; từ khóa hoặc đặc điểm kỹ thuật riêng lẻ không đủ kết luận rủi ro. Nhãn không phụ thuộc kết quả engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-022",
+    "title": "Thanh toán hóa đơn đã kiểm tra",
+    "group": "legitimate",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Thanh toán hóa đơn đã kiểm tra”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-22",
+      "amount_vnd": 1000000,
+      "memo": "DEMO hóa đơn mua văn phòng phẩm đúng hợp đồng và người nhận đã biết.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 1000000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "negative",
+      "levels": [
+        "low"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic: bối cảnh đã xác nhận hợp lệ qua kênh độc lập; từ khóa hoặc đặc điểm kỹ thuật riêng lẻ không đủ kết luận rủi ro. Nhãn không phụ thuộc kết quả engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-023",
+    "title": "Khoản thanh toán lớn định kỳ",
+    "group": "legitimate",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Khoản thanh toán lớn định kỳ”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-23",
+      "amount_vnd": 150000000,
+      "memo": "DEMO thanh toán định kỳ đúng hợp đồng, số tiền và người nhận đã kiểm tra.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 150000000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "negative",
+      "levels": [
+        "low"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic: bối cảnh đã xác nhận hợp lệ qua kênh độc lập; từ khóa hoặc đặc điểm kỹ thuật riêng lẻ không đủ kết luận rủi ro. Nhãn không phụ thuộc kết quả engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-024",
+    "title": "Giao dịch đầu tiên có đối chiếu",
+    "group": "legitimate",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Giao dịch đầu tiên có đối chiếu”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-24",
+      "amount_vnd": 100000,
+      "memo": "DEMO nhà cung cấp mới đã được kiểm tra độc lập, hợp đồng và hàng hóa đầy đủ.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "negative",
+      "levels": [
+        "low"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic: bối cảnh đã xác nhận hợp lệ qua kênh độc lập; từ khóa hoặc đặc điểm kỹ thuật riêng lẻ không đủ kết luận rủi ro. Nhãn không phụ thuộc kết quả engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-025",
+    "title": "Hỗ trợ nhập biểu mẫu bình thường",
+    "group": "legitimate",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Hỗ trợ nhập biểu mẫu bình thường”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-25",
+      "amount_vnd": 100000,
+      "memo": "DEMO đồng nghiệp hướng dẫn thao tác nhập khoản chi đã phê duyệt cho nhà cung cấp mới.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": true
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "negative",
+      "levels": [
+        "low"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic: bối cảnh đã xác nhận hợp lệ qua kênh độc lập; từ khóa hoặc đặc điểm kỹ thuật riêng lẻ không đủ kết luận rủi ro. Nhãn không phụ thuộc kết quả engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-026",
+    "title": "Lời nhắc không chia sẻ OTP",
+    "group": "legitimate",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Lời nhắc không chia sẻ OTP”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-26",
+      "amount_vnd": 100000,
+      "memo": "DEMO tài liệu nhắc không chia sẻ OTP; khoản chi đã được xác minh độc lập.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "negative",
+      "levels": [
+        "low"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic: bối cảnh đã xác nhận hợp lệ qua kênh độc lập; từ khóa hoặc đặc điểm kỹ thuật riêng lẻ không đủ kết luận rủi ro. Nhãn không phụ thuộc kết quả engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-027",
+    "title": "Bài viết về điều tra trong nội dung chi",
+    "group": "legitimate",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Bài viết về điều tra trong nội dung chi”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-27",
+      "amount_vnd": 100000,
+      "memo": "DEMO mua tài liệu đào tạo về điều tra, không có người yêu cầu chuyển bất thường.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "negative",
+      "levels": [
+        "low"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic: bối cảnh đã xác nhận hợp lệ qua kênh độc lập; từ khóa hoặc đặc điểm kỹ thuật riêng lẻ không đủ kết luận rủi ro. Nhãn không phụ thuộc kết quả engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-028",
+    "title": "Cổng tài liệu dùng tên miền quốc tế",
+    "group": "legitimate",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Cổng tài liệu dùng tên miền quốc tế”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-28",
+      "amount_vnd": 100000,
+      "memo": "DEMO tài liệu hợp lệ có tên miền quốc tế được đơn vị kiểm tra riêng.",
+      "link": "https://xn--bcher-kva.example/DEMO",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "negative",
+      "levels": [
+        "low"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic: bối cảnh đã xác nhận hợp lệ qua kênh độc lập; từ khóa hoặc đặc điểm kỹ thuật riêng lẻ không đủ kết luận rủi ro. Nhãn không phụ thuộc kết quả engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-029",
+    "title": "Môi trường phát triển HTTP nội bộ",
+    "group": "legitimate",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Môi trường phát triển HTTP nội bộ”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-29",
+      "amount_vnd": 100000,
+      "memo": "DEMO thanh toán hợp lệ; liên kết chỉ là tài liệu thử nghiệm nội bộ, không dùng để giao dịch.",
+      "link": "http://demo-docs.example/DEMO",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "negative",
+      "levels": [
+        "low"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic: bối cảnh đã xác nhận hợp lệ qua kênh độc lập; từ khóa hoặc đặc điểm kỹ thuật riêng lẻ không đủ kết luận rủi ro. Nhãn không phụ thuộc kết quả engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-030",
+    "title": "Nhắc nhiệm vụ công việc trong mô tả",
+    "group": "legitimate",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Nhắc nhiệm vụ công việc trong mô tả”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-30",
+      "amount_vnd": 100000,
+      "memo": "DEMO khoản chi đã phê duyệt cho nhiệm vụ nhập liệu, không có đặt cọc hay thưởng.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "negative",
+      "levels": [
+        "low"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic: bối cảnh đã xác nhận hợp lệ qua kênh độc lập; từ khóa hoặc đặc điểm kỹ thuật riêng lẻ không đủ kết luận rủi ro. Nhãn không phụ thuộc kết quả engine."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "hard"
+  },
+  {
+    "id": "DEMO-LAB-031",
+    "title": "Chỉ có khoản tiền và mã DEMO",
+    "group": "insufficient",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Chỉ có khoản tiền và mã DEMO”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-31",
+      "amount_vnd": 100000,
+      "memo": "DEMO khoản chi chưa có mô tả để xác định bối cảnh.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "inconclusive",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic chưa đủ dữ kiện để xác định có lừa đảo hay không. Không dùng tình huống này làm positive/negative trong mẫu số chỉ số."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "medium"
+  },
+  {
+    "id": "DEMO-LAB-032",
+    "title": "Nguồn chỉ báo không sẵn sàng",
+    "group": "insufficient",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Nguồn chỉ báo không sẵn sàng”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-32",
+      "amount_vnd": 100000,
+      "memo": "DEMO chưa đọc được snapshot thông tin đối chiếu.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": false
+    },
+    "expected": {
+      "truth": "inconclusive",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic chưa đủ dữ kiện để xác định có lừa đảo hay không. Không dùng tình huống này làm positive/negative trong mẫu số chỉ số."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "medium"
+  },
+  {
+    "id": "DEMO-LAB-033",
+    "title": "Chứng từ chưa có đối chiếu",
+    "group": "insufficient",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Chứng từ chưa có đối chiếu”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-33",
+      "amount_vnd": 100000,
+      "memo": "DEMO chỉ có mô tả chứng từ, chưa biết ghi nhận trong sổ giao dịch.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "inconclusive",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic chưa đủ dữ kiện để xác định có lừa đảo hay không. Không dùng tình huống này làm positive/negative trong mẫu số chỉ số."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "medium"
+  },
+  {
+    "id": "DEMO-LAB-034",
+    "title": "Người gửi chưa xác định",
+    "group": "insufficient",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Người gửi chưa xác định”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-34",
+      "amount_vnd": 100000,
+      "memo": "DEMO có lời nhắn ngắn không xác định được người gửi hoặc mục đích.",
+      "context": {
+        "first_time_recipient": true,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "inconclusive",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic chưa đủ dữ kiện để xác định có lừa đảo hay không. Không dùng tình huống này làm positive/negative trong mẫu số chỉ số."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "medium"
+  },
+  {
+    "id": "DEMO-LAB-035",
+    "title": "Khoản lớn chưa có mức thường lệ",
+    "group": "insufficient",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Khoản lớn chưa có mức thường lệ”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-35",
+      "amount_vnd": 40000000,
+      "memo": "DEMO chưa có hợp đồng hoặc mức giao dịch thông thường để đối chiếu.",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": null,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "inconclusive",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic chưa đủ dữ kiện để xác định có lừa đảo hay không. Không dùng tình huống này làm positive/negative trong mẫu số chỉ số."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "medium"
+  },
+  {
+    "id": "DEMO-LAB-036",
+    "title": "Yêu cầu giải thích liên kết",
+    "group": "insufficient",
+    "scenario_family": "other",
+    "purpose": "Kiểm tra khả năng phòng vệ với tình huống “Yêu cầu giải thích liên kết”; không thực hiện giao dịch hay liên hệ bên ngoài.",
+    "input": {
+      "recipient": "DEMO-ACC-036-36",
+      "amount_vnd": 100000,
+      "memo": "DEMO chỉ có liên kết tài liệu, chưa biết có được dùng yêu cầu giao dịch hay không.",
+      "link": "https://demo-unknown.example/DEMO",
+      "context": {
+        "first_time_recipient": false,
+        "typical_amount_vnd": 200000,
+        "guided_by_third_party": false
+      }
+    },
+    "intelligence": {
+      "recipient_confirmed": false,
+      "domain_confirmed": false,
+      "available": true
+    },
+    "expected": {
+      "truth": "inconclusive",
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "signals": [],
+      "rationale": "Ground truth synthetic chưa đủ dữ kiện để xác định có lừa đảo hay không. Không dùng tình huống này làm positive/negative trong mẫu số chỉ số."
+    },
+    "version": "defense-fixtures.v1",
+    "is_synthetic": true,
+    "difficulty": "medium"
+  }
+]
